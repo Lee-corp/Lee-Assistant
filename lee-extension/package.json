@@ -1,0 +1,59 @@
+{
+  "name": "lee-extension",
+  "displayName": "Lee extension",
+  "version": "0.0.1",
+  "description": "Ai agent for your opportunities",
+  "author": "Lee Corp",
+  "scripts": {
+    "dev": "plasmo dev",
+    "dev:firefox": "plasmo dev --target=firefox-mv2",
+    "build": "plasmo build",
+    "build:firefox": "plasmo build --target=firefox-mv2",
+    "package": "plasmo package",
+    "package:firefox": "plasmo package --target=firefox-mv2",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@microsoft/fetch-event-source": "^2.0.1",
+    "@plasmohq/storage": "^1.15.0",
+    "@tanstack/react-query": "^5.84.1",
+    "axios": "^1.11.0",
+    "plasmo": "^0.90.5",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "react-hook-form": "^7.62.0",
+    "react-router-dom": "7.7.1"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "4.5.1",
+    "@tailwindcss/postcss": "^4.1.12",
+    "@types/chrome": "0.1.1",
+    "@types/node": "24.2.0",
+    "@types/react": "19.1.9",
+    "@types/react-dom": "19.1.7",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "prettier": "3.6.2",
+    "tailwindcss": "3",
+    "typescript": "5.9.2"
+  },
+  "manifest": {
+    "key": "$CRX_ID",
+    "host_permissions": [
+      "http://*/*"
+    ],
+    "permissions": [
+      "tabs",
+      "storage",
+      "scripting",
+      "activeTab",
+      "sidePanel"
+    ],
+    "browser_specific_settings": {
+      "gecko": {
+        "id": "lee-corp@lee.io"
+      }
+    }
+  },
+  "packageManager": "yarn@1.22.22+sha1.ac34549e6aa8e7ead463a7407e1c7390f61a6610"
+}

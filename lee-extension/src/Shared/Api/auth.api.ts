@@ -1,0 +1,17 @@
+import type { AuthenticationPayload, ValidateUserPayload } from "~Shared/Types";
+import { client } from "./client.api";
+
+export const login = async ( payload: AuthenticationPayload) => {
+  const response = await client.post(`/auth/login`, payload);
+  return response.data
+};
+
+export const validate = async ( payload: ValidateUserPayload) => {
+  const response = await client.post(`/auth/validate`, payload);
+  return response.data
+};
+export const register = async (payload: AuthenticationPayload) => {
+  const response = await client.post('/auth/register', payload)
+
+  return response.data
+}

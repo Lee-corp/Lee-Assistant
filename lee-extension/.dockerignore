@@ -1,0 +1,6 @@
+.git/
+.github/
+.plasmo/
+node_modules/
+postman/
+test/

@@ -1,0 +1,38 @@
+import * as jsforce from '@jsforce/jsforce-node';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { SalesForceOpportunity } from 'src/types';
+
+@Injectable()
+export class SalesforceService {
+  async getOpportunities(SFConnectionToken: string, instanceUrl: string): Promise<SalesForceOpportunity[]> {
+    try {
+      const connection = new jsforce.Connection({
+        instanceUrl,
+        accessToken: SFConnectionToken,
+      });
+
+      // Get the current user's ID
+      const identity = await connection.identity();
+      const userId = identity.user_id;
+
+      const query = `SELECT
+        Id, OwnerId, AccountId, CreatedById, LastModifiedById,
+        Name, StageName, ForecastCategoryName,
+        Amount, Type, Probability, LeadSource, ForecastCategory, NextStep, Description,
+        CloseDate, CreatedDate, LastViewedDate, LastReferencedDate, LastModifiedDate, SystemModstamp,
+        IsDeleted, IsClosed, IsWon, HasOpenActivity, HasOverdueTask, HasOpportunityLineItem,
+        FiscalQuarter, FiscalYear, Fiscal
+      FROM Opportunity`;
+
+      const result = await connection.query<SalesForceOpportunity>(query, {
+        autoFetch: true,
+        maxFetch: 100000
+      });
+
+      return result.records
+    } catch (err: unknown) {
+      console.log(err)
+      throw new HttpException("Unable to get opportunities", HttpStatus.BAD_REQUEST, {cause: err})
+    }
+  }
+}

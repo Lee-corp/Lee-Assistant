@@ -1,0 +1,38 @@
+import { Controller, Get, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { GetOpportunitiesFilters, OpportunityService, OpportunitySortField, SortOrder } from './opportunity.service';
+
+@Controller('opportunities')
+export class OpportunityController {
+  constructor(private readonly opportunityService: OpportunityService) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Post('sync')
+  sync(@Request() req) {
+    const userId = req.user.userId;
+    return this.opportunityService.syncWithSF(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get()
+  getAll(
+    @Request() req,
+    @Query('onlyClosed') onlyClosed?: string,
+    @Query('onlyOpen') onlyOpen?: string,
+    @Query('onlyWon') onlyWon?: string,
+    @Query('sortBy') sortBy?: OpportunitySortField,
+    @Query('sortOrder') sortOrder?: SortOrder,
+  ) {
+    const userId = req.user.userId;
+
+    const filters: GetOpportunitiesFilters = {
+      onlyClosed: onlyClosed === 'true',
+      onlyOpen: onlyOpen === 'true',
+      onlyWon: onlyWon === 'true',
+      sortBy,
+      sortOrder,
+    };
+
+    return this.opportunityService.getAllByUserId(userId, filters);
+  }
+}

@@ -1,0 +1,161 @@
+import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { InjectRepository } from '@nestjs/typeorm';
+import * as bcrypt from 'bcrypt';
+import { Repository } from 'typeorm';
+import { LoginDto, RegisterDto } from '../../dto';
+import { User } from '../users/user.entity';
+import { Account } from './account.entity';
+import { ConfigService } from '@nestjs/config';
+import * as jsforce from '@jsforce/jsforce-node'
+import { createHash } from 'node:crypto';
+import { SFOAuthConfig } from 'src/config/salesforce-oauth.config';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private jwtService: JwtService,
+    private configService: ConfigService,
+    @InjectRepository(Account)
+    private accountRepository: Repository<Account>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
+  ) {}
+
+  async login({username, password}: LoginDto) {
+    const account = await this.accountRepository.findOne({ where: { username }, relations: ['user'] });
+    if (!account) {
+      throw new UnauthorizedException('Invalid username or password');
+    }
+    if (!(await bcrypt.compare(password, account.hashedPassword))) {
+      throw new UnauthorizedException('Invalid username or password');
+    }
+    const payload = { username: account.username, sub: account.user.id};
+    return {
+      access_token: this.jwtService.sign(payload),
+    };
+  }
+
+  async register({username, password}: RegisterDto) {
+    // Check if username already exists
+    const existingAccount = await this.accountRepository.findOne({ where: { username }});
+    if(existingAccount) {
+      throw new ConflictException('Username already exists');
+    }
+
+    try {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const user: User = this.userRepository.create({});
+      await this.userRepository.save(user);
+      let account: Account = this.accountRepository.create({ username, hashedPassword, user });
+      account = await this.accountRepository.save(account);
+
+      const payload = { username: account.username, sub: account.user.id}
+
+      return {
+        access_token: this.jwtService.sign(payload)
+      };
+    } catch (error) {
+      // Handle database constraint violation for unique username
+      if (error.code === '23505' || error.code === 'ER_DUP_ENTRY') {
+        throw new ConflictException('Username already exists');
+      }
+      throw error;
+    }
+  }
+
+  async validateSession(token: string): Promise<any> {
+    try {
+      // Verify the JWT token (pass) and decode payload
+      const payload = this.jwtService.verify(token);
+      // Optionally, you can check if the username matches the payload
+      const username = payload.username
+      if (!username) {
+        throw new Error('Invalid token for the given username');
+      }
+      // Optionally, fetch the user from the database to return user info
+      const account = await this.accountRepository.findOne({ where: { username }, relations: ['user'] });
+      if (!account) {
+        throw new Error('Account does not exist');
+      }
+      return { username: account.username, userId: account.user.id };
+    } catch (err) {
+      // Token is invalid or expired
+      console.log(err)
+      throw new Error('Invalid or expired token');
+    }
+  }
+
+  async validateUser(username: string, pass: string): Promise<any> {
+    const account = await this.accountRepository.findOne({ where: { username }, relations: ['user'] });
+    
+    if (account && account.hashedPassword === pass) {
+      const { hashedPassword, ...result } = account;
+      return result;
+    }
+    return Error('Invalid credentials');
+  }
+
+  async getAll() {
+    return await this.accountRepository.find({ relations: ['user'] });
+  }
+
+  async createOAuth2(loginUrl?: string) {
+    return new jsforce.OAuth2({
+      clientId: this.configService.get('SF_CLIENT_ID'),
+      clientSecret: this.configService.get('SF_CLIENT_ID'),
+      redirectUri: this.configService.get("SF_REDIRECT_URI"),
+      loginUrl: loginUrl || 'https://login.salesforce.com',
+      useVerifier: true
+    })
+  }
+
+  getSHA256CodeChallenge(verifier: string) {
+    const hash = createHash('sha256').update(verifier).digest('base64');
+    return hash;
+  }
+
+  async getAuthUrl(payload: {username: string, sub: string}) {
+    const oauth2 = this.configService.get<SFOAuthConfig>('SFOAuth')!.getOAuth2()
+    const token = this.jwtService.sign(payload)
+
+    return oauth2.getAuthorizationUrl({
+      scope: 'api refresh_token offline_access',
+      // code_challenge: 'GdglWcDV4qNhsezoV-YCGcTTaULiQEsMCui2OkeyidY',
+      state: token,
+    })
+  }
+
+  async authorizeWithCode(code: string) {
+    const oauth2 = this.configService.get<SFOAuthConfig>('SFOAuth')!.getOAuth2()
+    const conn = new jsforce.Connection({ oauth2 })
+
+    const userInfo = await conn.authorize(code)
+
+    if (!conn.accessToken || !conn.refreshToken) {
+      throw new HttpException("access_token or refresh_token not available.", HttpStatus.NOT_FOUND)
+    }
+    return {
+      accessToken: conn.accessToken,
+      refreshToken: conn.refreshToken,
+      instanceUrl: conn.instanceUrl,
+      userInfo,
+    }
+  }
+
+  createConnection({
+    accessToken,
+    refreshToken,
+    instanceUrl,
+  }: {
+    accessToken: string
+    refreshToken?: string
+    instanceUrl: string
+  }) {
+    return new jsforce.Connection({
+      instanceUrl,
+      accessToken,
+      refreshToken,
+    })
+  }
+}

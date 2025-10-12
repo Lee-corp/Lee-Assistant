@@ -1,0 +1,35 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  OneToMany,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { Account } from '../auth/account.entity';
+import { Opportunity } from '../opportunities/opportunity.entity';
+
+@Entity('users')
+export class User {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'sf_connection_token', nullable: true })
+  SFConnectionToken: string;
+
+  @Column({ name: 'sf_instance_url', nullable: true })
+  SFInstanceUrl: string;
+
+  @OneToMany(() => Opportunity, (opportunity) => opportunity.user, { onDelete: 'CASCADE' })
+  opportunities: Opportunity[];
+
+  @OneToOne(() => Account, (account) => account.user)
+  account: Account;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+}

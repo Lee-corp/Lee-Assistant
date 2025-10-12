@@ -1,0 +1,80 @@
+# REFERENCE: https://github.com/UsableSystemsLab/react-node-postgres-pgadmin-docker-template/blob/main/docker-compose.yml
+
+services:
+  lee_db:
+    image: postgres:17.5-alpine
+    container_name: postgres_container
+    hostname: postgres17
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_PORT=${DB_PORT}
+    ports:
+      - ${DB_PORT}:${DB_PORT}
+    restart: unless-stopped
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      # - ./db_init_scripts:/docker-entrypoint-initdb.d
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+
+  lee_backend:
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=postgres17
+      - NODE_ENV=production
+    build:
+      context: lee-backend
+      dockerfile: Dockerfile
+      args:
+        PORT: ${PORT}
+    image: lee_backend_image
+    container_name: lee_backend_container
+    ports:
+      - ${PORT}:${PORT}
+    volumes:
+      - /app/node_modules
+    depends_on:
+      - lee_db
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${PORT}/"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+  
+  lee_extension:
+    env_file:
+      - .env
+    build:
+      context: lee-extension
+      dockerfile: Dockerfile
+    image: lee_extension_image
+    container_name: lee_extension_container
+    volumes:
+      - /app/node_modules
+    ports:
+      - 8080:8000
+    depends_on:
+      - lee_db
+      - lee_backend
+    networks:
+      - app_network
+
+
+networks:
+  app_network:
+    driver: bridge
+
+volumes:
+  pg_data:

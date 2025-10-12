@@ -1,0 +1,116 @@
+// file to be refactored
+
+export type AuthenticationPayload = {
+  username: string;
+  password: string;
+};
+
+export type ValidateUserPayload = {
+  token: string;
+}
+
+export enum SalesForceOpportunityType {
+  NewCustomer = "New Customer",
+  ExistingCustomerUpgrade = "Existing Customer - Upgrade",
+  ExistingCustomerReplacement = "Existing Customer - Replacement",
+  ExistingCustomerDowngrade = "Existing Customer - Downgrade",
+  ChannelSale = "Channel Sale",
+  Resale = "Resale",
+  Renewal = "Renewal",
+  AddOnBusiness = "Add-on Business",
+  Expansion = "Expansion",
+  Upsell = "Upsell",
+  Downsell = "Downsell",
+  Other = "Other"
+}
+
+export interface Conversation {
+  id: string;
+  conversationStartDate?: Date;
+  model: string;
+  opportunity: Opportunity;
+  messages: Message[];
+  createdAt: Date;
+  lastResponseId?: string;
+  lastMessageTimestamp?: Date;
+}
+
+export interface User {
+  id: string;
+
+  isConnectedToSF: boolean,
+
+  opportunities: Opportunity[];
+
+  SFInstanceUrl?: string;
+
+  account: Account;
+
+  createdAt: Date;
+
+  updatedAt: Date;
+}
+
+export interface Account {
+  id: string;
+  username: string;
+  hashedPassword: string;
+
+  user: User;
+
+  createdAt: Date;
+  updatedAt: Date;
+}
+export interface Opportunity {
+  id: string;
+  salesforceOpportunityId: string;
+  name: string;
+  description: string;
+  stage: string;
+  clientName?: string;
+  closeDate: Date;
+  link?: string;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
+  creationDate: Date;
+
+  user: User;
+
+  documents: Document[];
+
+  conversation: Conversation;
+
+  createdAt: Date;
+  updatedAt: Date;
+}
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  conversation: Conversation;
+  createdAt: Date;
+}
+
+export interface FollowUpButton {
+  label: string,
+  action: string
+}
+
+export interface ChatMessage {
+  id: string,
+  conversation_id: string,
+  role: string,
+  type?: string,
+  content: string,
+  created_at?: string,
+  buttons?: FollowUpButton[],
+  // visualization?: Visualization[]
+}
+
+
+export type SalesforceConnectionPayload = {
+  accessToken: string;
+  instanceUrl: string;
+}
