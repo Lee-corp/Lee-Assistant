@@ -1,2 +1,5 @@
 *.env
 !example.env
+.vscode/
+.pnpm-store/
+**/node_modules/

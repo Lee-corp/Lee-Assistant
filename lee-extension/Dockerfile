@@ -5,12 +5,12 @@ FROM base AS build
 workdir /app
 COPY package*.json ./
 
-RUN yarn install
+RUN pnpm install
 
 COPY . .
 
-RUN yarn build --zip --no-minify
-RUN yarn build --target=firefox-mv2 --zip
+RUN pnpm build --zip --no-minify
+RUN pnpm build --target=firefox-mv2 --zip
 
 FROM base AS serve
 
