@@ -1,12 +1,12 @@
 import type { EventSourceMessage } from "@microsoft/fetch-event-source";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { BASE_URL } from "~Shared/Api";
 import { useAuthContext } from "~Shared/Context";
+import { useRouting } from "~Shared/Context/RoutingContext";
 import { useSalesforceConnect } from "~Shared/Hooks";
 
 export const ConnectingSF = () => {
-  const navigate = useNavigate();
+  const {navigate, goBack} = useRouting();
     const { token } = useAuthContext();
 
   const handleOnMessage = useCallback((e : EventSourceMessage) => {
@@ -35,10 +35,6 @@ export const ConnectingSF = () => {
     window.open(`${BASE_URL}/auth/salesforce?auth_token=${token}`, '_blank');
     refetch();
   };
-
-  const handleGoBack = () => {
-    navigate(-1)
-  }
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
@@ -105,7 +101,7 @@ export const ConnectingSF = () => {
         </div>
       </div>
       <button
-          onClick={handleGoBack}
+          onClick={goBack}
           className="mx-8 py-4 bg-gray-200 text-gray-700 font-semibold rounded-full hover:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200 mb-8"
         >
           Cancel

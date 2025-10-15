@@ -1,9 +1,9 @@
 import { type MutateOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import useMessage from "./useMessage";
 import type { ChatMessage, Opportunity } from "~Shared/Types";
 import { getMessages } from "~Shared/Api";
+import { useRouting } from "~Shared/Context/RoutingContext";
 
 function getKey(persona: string|undefined) {
   return ['create-conversation', persona]
@@ -13,9 +13,9 @@ interface ConversationOptions {
   postProcessing?: boolean
 }
 export function useConversation(options: ConversationOptions = {postProcessing: true}) {
-  const route = useLocation()
+  const {state: routingState} = useRouting<{opportunity: Opportunity}>()
   const queryClient = useQueryClient()
-  const opportunity : Opportunity  = route.state?.opportunity;
+  const opportunity : Opportunity|undefined  = routingState?.opportunity;
 
   if (!opportunity) {
     throw "Creating a conversation without having an opportunity state is not allowed."

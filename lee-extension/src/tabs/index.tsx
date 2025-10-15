@@ -7,11 +7,11 @@ import '../style.css'
 function IndexPopup() {
 
   return (
-    <GlobalContext>
-      <MemoryRouter>
+    <MemoryRouter>
+      <GlobalContext>
         <Routing />
-      </MemoryRouter>
-    </GlobalContext>
+      </GlobalContext>
+    </MemoryRouter>
   )
 }
 

@@ -1,11 +1,11 @@
-import { useNavigate } from "react-router-dom";
 import { useOpportunities } from "~Shared/Hooks";
 import { useAuthContext, useUserContext } from "~Shared/Context";
 import { useState, useMemo } from "react";
 import type { OpportunityFilters } from "~Shared/Api";
+import { useRouting } from "~Shared/Context/RoutingContext";
 
 export const Opportunities = () => {
-  const navigate = useNavigate();
+  const {navigate} = useRouting();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'closed' | 'won' | 'discussed'>('all');
   const [sortBy, setSortBy] = useState<OpportunityFilters['sortBy']>('closeDate');

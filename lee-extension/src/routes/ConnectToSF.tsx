@@ -1,9 +1,9 @@
-import { useNavigate } from "react-router-dom";
 import { BASE_URL } from "~Shared/Api";
 import { useAuthContext} from "~Shared/Context";
+import { useRouting } from "~Shared/Context/RoutingContext";
 
 export const ConnectToSF = () => {
-  const navigate = useNavigate();
+  const {navigate} = useRouting();
   const { logout, token } = useAuthContext();
 
   const handleDisconnect = async () => {
