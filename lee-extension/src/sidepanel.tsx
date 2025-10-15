@@ -10,11 +10,11 @@ function SidePanel() {
     <div className="relative h-[100vh] min-h-[600px] w-[100vw] overflow-hidden bg-white">
       
       <div className="h-full">
-        <GlobalContext>
-          <MemoryRouter>
+        <MemoryRouter>
+          <GlobalContext>
             <Routing />
-          </MemoryRouter>
-        </GlobalContext>
+          </GlobalContext>
+        </MemoryRouter>
       </div>
       <ExpandIndicator />
       <NewTabButton path={'/popup.html'} />

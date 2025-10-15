@@ -1,10 +1,10 @@
-import { useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { useAuthContext } from "~Shared/Context";
 import { useEffect, useState } from "react";
+import { useRouting } from "~Shared/Context/RoutingContext";
 
 export const SignUp = () => {
-  const navigation = useNavigate()
+  const {navigate, goBack} = useRouting()
   const { register: signUp, isLoading, isAuthenticated, authError } = useAuthContext();
   const { register, handleSubmit, formState: { errors }, watch, setError, clearErrors } = useForm({
     mode: "onChange",
@@ -63,12 +63,12 @@ export const SignUp = () => {
   }
 
   const handleGoBack = () => {
-    navigation(-1)
+    goBack()
   }
 
   useEffect(() => {
     if(isAuthenticated) {
-      navigation("/");
+      navigate("/");
     }
   }, [isAuthenticated])
 
