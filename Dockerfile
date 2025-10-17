@@ -15,10 +15,14 @@ RUN pnpm deploy --filter=lee-backend --prod /prod/lee-backend
 RUN cp -r lee-backend/dist /prod/lee-backend
 
 FROM build AS extension-build
-
-RUN pnpm run --filter=lee-extension package
+RUN pnpm run --filter=lee-extension build --target=chrome-mv3
+RUN pnpm run --filter=lee-extension build --target=firefox-mv2 --zip
 RUN mkdir -p /prod/lee-extension
-RUN cp lee-extension/build/*.zip /prod/lee-extension
+RUN mkdir -p /prod/lee-extension/chrome /prod/lee-extension/firefox
+# TODO: add pem file
+RUN pnpx crx3 -o /prod/lee-extension/chrome/lee-extension.crx -z /prod/lee-extension/chrome/lee-extension.zip lee-extension/build/chrome-mv3-prod
+RUN cp lee-extension/build/firefox-mv2-prod.zip /prod/lee-extension/firefox/lee-extension.zip
+RUN cp /prod/lee-extension/firefox/lee-extension.zip /prod/lee-extension/firefox/lee-extension.xpi
 
 FROM base AS backend
 COPY --from=backend-build /prod/lee-backend /prod/lee-backend
@@ -29,7 +33,6 @@ EXPOSE $PORT
 CMD [ "pnpm", "start:prod" ]
 
 FROM base AS extension
-# TODO: add a stage to create crx from zip
 COPY --from=extension-build /prod/lee-extension /prod/lee-extension
 WORKDIR /prod/lee-extension
 CMD ["pnpx", "http-server", "-o", "."]
