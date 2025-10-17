@@ -12,8 +12,8 @@ export class SalesforceService {
       });
 
       // Get the current user's ID
-      const identity = await connection.identity();
-      const userId = identity.user_id;
+      // const identity = await connection.identity();
+      // const userId = identity.user_id;
 
       const query = `SELECT
         Id, OwnerId, AccountId, CreatedById, LastModifiedById,
@@ -29,6 +29,14 @@ export class SalesforceService {
         maxFetch: 100000
       });
 
+      // Added for debugging purposes
+      if (result.records.length !== result.totalSize) {
+        console.log("done", result.done)
+        console.log("nextRecordsUrl", result.nextRecordsUrl)
+        console.log("length", result.records.length)
+        console.log("totalSize", result.totalSize)
+        console.log("--------")
+      }
       return result.records
     } catch (err: unknown) {
       console.log(err)

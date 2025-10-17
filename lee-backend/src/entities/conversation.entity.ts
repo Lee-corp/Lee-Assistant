@@ -7,8 +7,7 @@ import {
   OneToOne,
   PrimaryGeneratedColumn
 } from 'typeorm';
-import { Opportunity } from '../opportunities/opportunity.entity';
-import { Message } from './message.entity';
+import { Message, UserOpportunity } from '.';
 
 @Entity('conversation')
 export class Conversation {
@@ -22,8 +21,8 @@ export class Conversation {
   @Column({ name: 'model' })
   model: string;
 
-  @OneToOne(() => Opportunity, (opportunity) => opportunity.conversation)
-  opportunity: Opportunity;
+  @OneToOne(() => UserOpportunity, (opportunity) => opportunity.conversation)
+  userOpportunity: UserOpportunity;
 
   @OneToMany(() => Message, (message) => message.conversation, { cascade: true })
   @JoinColumn()

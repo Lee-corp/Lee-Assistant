@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn
 } from 'typeorm';
-import { User } from '../users/user.entity';
+import { User } from '.';
 
 @Entity('accounts')
 export class Account {

@@ -4,8 +4,7 @@ import { ResponseState } from 'src/types/agent.types';
 import { Repository } from 'typeorm';
 import { AiAgentService } from '../ai-agent/ai-agent.service';
 import { OpportunityService } from '../opportunities/opportunity.service';
-import { Conversation } from './conversation.entity';
-import { Message } from './message.entity';
+import { Conversation, Message, UserOpportunity } from '../../entities';
 
 @Injectable()
 export class ChatService {
@@ -14,9 +13,11 @@ export class ChatService {
     private readonly opportunityService: OpportunityService,
     @InjectRepository(Conversation)
     private conversationRepository: Repository<Conversation>,
+    @InjectRepository(UserOpportunity)
+    private userOpportunityRepository: Repository<UserOpportunity>,
   ) {}
 
-  async getMessages(opportunityId: string): Promise<Message[]> {
+  async getMessages(opportunityId: string, userId: string): Promise<Message[]> {
     // TODO: ToVerify that the opportunity belongs to the connected user (to be implemented later)
 
     const opportunity = await this.opportunityService.getOpportunityById(opportunityId)
@@ -24,18 +25,30 @@ export class ChatService {
       throw new NotFoundException('Opportunity not found');
     }
 
-    if (!opportunity.conversation) {
+    const userOpportunity = opportunity.users.find(uop => uop.userId === userId)
+    if (!userOpportunity) {
+      throw new NotFoundException('The current opportunity is not assigned to the current user.');
+    }
+    if (!userOpportunity.conversation) {
+      return []
+    }
+    const conversation = await this.conversationRepository.findOne({
+      where: { id: userOpportunity.conversation.id },
+      relations: ['messages'],
+    })
+
+    if (!conversation) {
       throw new NotFoundException('No conversation found for this opportunity');
     }
 
     // const messages = await this.openAIService.getThreadMessages(opportunity.conversationThread.threadId);
-    const messages = opportunity.conversation.messages;
+    const messages = conversation.messages;
 
     return messages;
   }
 
-  onSendMessage(opportunityId: string, textMessage: string, onEvent: (e: ResponseState) => void): () => void {
-    let conversation: Conversation | null = null
+  onSendMessage(opportunityId: string, userId: string, textMessage: string, onEvent: (e: ResponseState) => void): () => void {
+    let userOpportunity: UserOpportunity | undefined
 
     // Creating the user message
     const userMessage = new Message()
@@ -45,44 +58,59 @@ export class ChatService {
 
 
     const onComplete = ({ lastResponseId, content }) => {
-      if (!conversation) {
-        console.log('conversation was not found!')
+      if (!userOpportunity) {
+        console.log('the current user is not assigned the current opportunity!')
         return
       }
       console.log('complete', lastResponseId, content)
-      conversation.lastResponseId = lastResponseId;
-      conversation.lastMessageTimestamp = new Date();
+      if (!userOpportunity.conversation) {
+        console.log('the current user opportunity does not have a conversation yet.')
+        return
+      }
+      userOpportunity.conversation.lastResponseId = lastResponseId;
+      userOpportunity.conversation.lastMessageTimestamp = new Date();
 
       const assistantMessage = new Message()
       assistantMessage.content = content;
       assistantMessage.role = 'assistant'
       assistantMessage.createdAt = new Date()
 
-      if (Array.isArray(conversation.messages)) {
-        conversation.messages.push(userMessage, assistantMessage)
+      if (Array.isArray(userOpportunity.conversation.messages)) {
+        userOpportunity.conversation.messages.push(userMessage, assistantMessage)
       } else {
-        conversation.messages = [userMessage, assistantMessage]
+        userOpportunity.conversation.messages = [userMessage, assistantMessage]
       }
 
-      this.conversationRepository.save(conversation)
+      this.userOpportunityRepository.save(userOpportunity)
     }
-    this.opportunityService.getOpportunityPrompt(opportunityId, 'Thibault').then(opportunityPrompt => {
+    this.opportunityService.getOpportunityPrompt(opportunityId, 'Sav').then(opportunityPrompt => {
       if (!opportunityPrompt) {
         onEvent({type: 'error', message: "Unable to get opportunity"})
         return;
       }
 
-      // Extracting the conversation of the opportunity
-      conversation = opportunityPrompt.opportunity.conversation
+      // Extracting the user opportunity
+      userOpportunity = opportunityPrompt.opportunity.users.find(op => op.userId === userId)
 
-      if (!conversation.conversationStartDate) {
-        conversation.conversationStartDate = new Date()
+      if (!userOpportunity) {
+        onEvent({type: 'error', message: "User is not assigned the current opportunity"})
+        return
       }
-      this.agentService.processMessage(textMessage, {
-        instructions: opportunityPrompt.prompt,
-        model: conversation.model,
-        lastResponseId: conversation.lastResponseId,
-      })
+      if (!userOpportunity.conversation) {
+        userOpportunity.conversation = new Conversation()
+        userOpportunity.conversation.conversationStartDate = new Date()
+        userOpportunity.conversation.model = 'o4-mini'
+        userOpportunity.conversation.messages = []
+      }
+      try {
+        this.agentService.processMessage(textMessage, {
+          instructions: opportunityPrompt.prompt,
+          model: userOpportunity.conversation.model,
+          lastResponseId: userOpportunity.conversation.lastResponseId,
+        })
+      } catch (e) {
+        console.debug("Unable to complete message processing", e)
+      }
     })
 
     this.agentService.on('state', onEvent)

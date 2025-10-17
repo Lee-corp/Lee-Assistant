@@ -5,6 +5,7 @@ export interface OpportunityFilters {
   onlyClosed?: boolean;
   onlyOpen?: boolean;
   onlyWon?: boolean;
+  onlyDiscussed?: boolean;
   sortBy?: 'closeDate' | 'creationDate' | 'amount' | 'probability' | 'name' | 'stage';
   sortOrder?: 'ASC' | 'DESC';
 }
@@ -15,6 +16,7 @@ export const getOpportunities = async (filters?: OpportunityFilters): Promise<Op
   if (filters?.onlyClosed) params.append('onlyClosed', 'true');
   if (filters?.onlyOpen) params.append('onlyOpen', 'true');
   if (filters?.onlyWon) params.append('onlyWon', 'true');
+  if (filters?.onlyDiscussed) params.append('onlyDiscussed', 'true');
   if (filters?.sortBy) params.append('sortBy', filters.sortBy);
   if (filters?.sortOrder) params.append('sortOrder', filters.sortOrder);
 

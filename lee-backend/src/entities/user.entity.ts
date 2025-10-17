@@ -7,8 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Account } from '../auth/account.entity';
-import { Opportunity } from '../opportunities/opportunity.entity';
+import { Account, UserOpportunity } from '.';
 
 @Entity('users')
 export class User {
@@ -21,8 +20,8 @@ export class User {
   @Column({ name: 'sf_instance_url', nullable: true })
   SFInstanceUrl: string;
 
-  @OneToMany(() => Opportunity, (opportunity) => opportunity.user, { onDelete: 'CASCADE' })
-  opportunities: Opportunity[];
+  @OneToMany(() => UserOpportunity, (opportunity) => opportunity.user, { onDelete: 'CASCADE' })
+  opportunities: UserOpportunity[];
 
   @OneToOne(() => Account, (account) => account.user)
   account: Account;

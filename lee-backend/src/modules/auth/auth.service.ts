@@ -4,8 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { LoginDto, RegisterDto } from '../../dto';
-import { User } from '../users/user.entity';
-import { Account } from './account.entity';
+import { User, Account } from '../../entities';
 import { ConfigService } from '@nestjs/config';
 import * as jsforce from '@jsforce/jsforce-node'
 import { createHash } from 'node:crypto';

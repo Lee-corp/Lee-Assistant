@@ -80,7 +80,7 @@ export interface Opportunity {
 
   documents: Document[];
 
-  conversation: Conversation;
+  messageCount?: number;
 
   createdAt: Date;
   updatedAt: Date;
