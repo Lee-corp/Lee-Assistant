@@ -41,6 +41,7 @@ export class ChatService {
     })
 
     if (!conversation) {
+      this.logger.error(`No conversation found for opportunity '${opportunityId}'`)
       throw new NotFoundException('No conversation found for this opportunity');
     }
 
@@ -62,12 +63,14 @@ export class ChatService {
 
     const onComplete = ({ lastResponseId, content }) => {
       if (!userOpportunity) {
-        console.log('the current user is not assigned the current opportunity!')
+        this.logger.log(`User '${userId}' does not have opportunity '${opportunityId}'`)
         return
       }
-      console.log('complete', lastResponseId, content)
+      this.logger.log(`status = complete`)
+      this.logger.log(`last_response = ${lastResponseId}`)
+      this.logger.log(`content = ${content}`)
       if (!userOpportunity.conversation) {
-        console.log('the current user opportunity does not have a conversation yet.')
+        this.logger.log(`User '${userId}' does not have a conversation for opportunity '${opportunityId}'`)
         return
       }
       userOpportunity.conversation.lastResponseId = lastResponseId;

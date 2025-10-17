@@ -95,6 +95,8 @@ export class OpportunityService {
 
   async getOpportunityById(id: string): Promise<Opportunity | undefined> {
     const opportunity = await this.opportunityRepository.findOne({ where: { id }, relations: ['users', 'users.conversation'] });
+
+    this.logger.log(`Returning opportunity '${opportunity?.id}'.`)
     return opportunity ?? undefined;
   }
 
@@ -153,8 +155,6 @@ export class OpportunityService {
         opportunity.users = opportunity.users || []
         opportunity.users.push(userOpportunity)
       }
-
-      console.log(opportunity)
 
       opportunity.salesforceOpportunityId = op.Id;
       opportunity.name = op.Name;
