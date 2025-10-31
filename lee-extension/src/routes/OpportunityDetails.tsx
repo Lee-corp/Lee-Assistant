@@ -1,6 +1,7 @@
 import React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { useUserContext } from '../Shared/Context/UserContext';
+import { useRouting } from '~Shared/Context/RoutingContext';
+import { Opportunity } from '~Shared/Types';
 
 interface InfoItemProps {
   label: string;
@@ -21,10 +22,10 @@ const InfoItem: React.FC<InfoItemProps> = ({ label, value, fallback = 'Not speci
 };
 
 const OpportunityDetails: React.FC = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
+  const { state } = useRouting<{opportunity: Opportunity}>();
+  const { goBack } = useRouting();
   const { user } = useUserContext();
-  const { opportunity } = location.state || {};
+  const { opportunity } = state || {};
 
   if (!opportunity) {
     return (
@@ -39,7 +40,7 @@ const OpportunityDetails: React.FC = () => {
             <h2 className="text-xl font-bold text-gray-800 mb-2">No Opportunity Data</h2>
             <p className="text-gray-600 mb-4">Unable to load opportunity details.</p>
             <button
-              onClick={() => navigate(-1)}
+              onClick={goBack}
               className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 hover:scale-105 font-medium"
             >
               Go Back
@@ -129,7 +130,7 @@ const OpportunityDetails: React.FC = () => {
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center space-x-4 flex-1 min-w-0">
             <button 
-              onClick={() => navigate(-1)} 
+              onClick={goBack} 
               className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
             >
               <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

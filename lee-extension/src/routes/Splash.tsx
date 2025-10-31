@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuthContext, useUserContext } from '~Shared/Context';
+import { useRouting } from '~Shared/Context/RoutingContext';
 
 export const Splash = () => {
-  const navigate = useNavigate();
+  const { navigate } = useRouting();
   const { isAuthenticated, isValidating } = useAuthContext();
   const { user, isLoading: isUserLoading } = useUserContext();
   

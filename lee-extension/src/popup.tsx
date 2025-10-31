@@ -8,11 +8,11 @@ function IndexPopup() {
 
   return (
     <div className="relative w-full h-screen">
-      <GlobalContext>
-        <MemoryRouter>
+      <MemoryRouter>
+        <GlobalContext>
           <Routing />
-        </MemoryRouter>
-      </GlobalContext>
+        </GlobalContext>
+      </MemoryRouter>
     </div>
   )
 }

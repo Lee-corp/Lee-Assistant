@@ -1,11 +1,11 @@
-import { useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { useAuthContext } from "~Shared/Context"
 import type { AuthenticationPayload } from "~Shared/Types"
 import { useEffect } from "react"
+import { useRouting } from "~Shared/Context/RoutingContext"
 
 export const SignIn = () => {
-  const navigation = useNavigate();
+  const {navigate} = useRouting();
   const { authenticate, isLoading, isAuthenticated, authError } = useAuthContext();
   const { register, handleSubmit, formState: { errors } } = useForm({
     mode: "onSubmit",
@@ -20,14 +20,14 @@ export const SignIn = () => {
   }
 
   const handleRegistration = () => {
-    navigation("/register")
+    navigate("/register")
   } 
 
   useEffect(() => {
     if(isAuthenticated && !isLoading) {
-      navigation("/");
+      navigate("/");
     }
-  }, [isAuthenticated, isLoading, navigation]);
+  }, [isAuthenticated, isLoading, navigate]);
 
   useEffect(() => {
     if(authError) {
