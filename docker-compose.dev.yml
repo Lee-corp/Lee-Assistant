@@ -61,8 +61,8 @@ services:
     environment:
       - DB_HOST=postgres17
     build:
-      context: lee-backend
       dockerfile: dev.Dockerfile
+      target: backend
       args:
         PORT: ${PORT}
     image: lee_backend_image
@@ -70,8 +70,7 @@ services:
     ports:
       - ${PORT}:${PORT}
     volumes:
-      - ./lee-backend:/app
-      - /app/node_modules
+      - ./lee-backend:/usr/src/app/lee-backend
     depends_on:
       - lee_db
     networks:
@@ -86,13 +85,12 @@ services:
     env_file:
       - .env
     build:
-      context: lee-extension
       dockerfile: dev.Dockerfile
+      target: extension
     image: lee_extension_image
     container_name: lee_extension_container
     volumes:
-      - ./lee-extension:/app
-      - /app/node_modules
+      - ./lee-extension:/usr/src/app/lee-extension
     depends_on:
       - lee_db
       - lee_backend

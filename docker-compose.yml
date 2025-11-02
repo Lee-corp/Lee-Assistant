@@ -33,16 +33,14 @@ services:
       - DB_HOST=postgres17
       - NODE_ENV=production
     build:
-      context: lee-backend
       dockerfile: Dockerfile
+      target: backend
       args:
         PORT: ${PORT}
     image: lee_backend_image
     container_name: lee_backend_container
     ports:
       - ${PORT}:${PORT}
-    volumes:
-      - /app/node_modules
     depends_on:
       - lee_db
     networks:
@@ -57,12 +55,14 @@ services:
     env_file:
       - .env
     build:
-      context: lee-extension
       dockerfile: Dockerfile
+      target: extension
+      secrets:
+        - jwt_issuer
+        - jwt_secret
+        - pem_key
     image: lee_extension_image
     container_name: lee_extension_container
-    volumes:
-      - /app/node_modules
     ports:
       - 8080:8000
     depends_on:
@@ -78,3 +78,13 @@ networks:
 
 volumes:
   pg_data:
+
+secrets:
+  # Chrome packaging related secrets
+  pem_key:
+    file: secrets/chrome_key.pem
+  # Firefox packaging related secrets
+  jwt_issuer:
+    file: secrets/jwt_issuer.txt
+  jwt_secret:
+    file: secrets/jwt_secret.txt
