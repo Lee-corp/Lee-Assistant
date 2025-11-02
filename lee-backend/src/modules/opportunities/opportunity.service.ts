@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -31,6 +31,8 @@ export interface GetOpportunitiesFilters {
 
 @Injectable()
 export class OpportunityService {
+  private readonly logger = new Logger(OpportunityService.name)
+
   constructor(
     private salesforceService: SalesforceService,
     private jwtService: JwtService,
@@ -67,17 +69,22 @@ export class OpportunityService {
     const opportunities = await queryBuilder.getMany();
 
     if (!opportunities) {
+      this.logger.error(`Opportunities or User not found for user ${userId}`)
       throw new Error('Opportunities or User not found');
     }
     if (!opportunities?.length) {
       return this.syncWithSF(userId);
     }
 
+    this.logger.log(`Returning ${opportunities.length} opportunities for user '${userId}'.`)
+
     return opportunities;
   }
 
   async getOpportunityById(id: string): Promise<Opportunity | undefined> {
     const opportunity = await this.opportunityRepository.findOne({ where: { id }, relations: ['conversation', 'conversation.messages'] });
+
+    this.logger.log(`Returning opportunity '${opportunity?.id}'.`)
     return opportunity ?? undefined;
   }
 
@@ -88,13 +95,16 @@ export class OpportunityService {
     })
 
     if (!user) {
+      this.logger.error(`User '${userId}' not found`)
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
+
+    this.logger.log(`Sync started for user '${user.id}'`)
 
     const sfConnectionToken = user.SFConnectionToken;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
-      console.error('No SalesForceConnection is established for this user')
+      this.logger.error('No SalesForceConnection is established for this user')
       throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
     }
 
@@ -108,7 +118,10 @@ export class OpportunityService {
     // if there is some opportunities that have been deleted in Salesforce, we remove them from our database
     const deletedOpportunities = existingOpportunities.filter(op => !sfOpportunities.some(sfOp => sfOp.Id === op.salesforceOpportunityId));
     if (deletedOpportunities.length) {
+      this.logger.log(`Deleting ${deletedOpportunities.length} opportunities...`)
       await this.opportunityRepository.remove(deletedOpportunities);
+      this.logger.log(`Deletion success!`)
+
     }
 
     const newOpportunities = sfOpportunities.map(op => {
@@ -136,9 +149,13 @@ export class OpportunityService {
       return opportunity;
     });
 
+    this.logger.log(`Found ${newOpportunities.length} new opportunities for user '${userId}'.`)
+
     // Third we create the opportunities in our database
     const createdOpportunities = this.opportunityRepository.create(newOpportunities);
     await this.opportunityRepository.save(createdOpportunities);
+
+    this.logger.log('Added new opportunities.')
 
     // Fourth we return the created opportunities
     return newOpportunities;
@@ -376,6 +393,7 @@ emphasized.
 Do not invent things.`
     }
 
+    this.logger.log(`Using ${prompt} prompt.`)
     const usedPrompt = prompts[prompt]
 
     return {

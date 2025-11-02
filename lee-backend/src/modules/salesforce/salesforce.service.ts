@@ -1,9 +1,11 @@
 import * as jsforce from '@jsforce/jsforce-node';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { SalesForceOpportunity } from 'src/types';
 
 @Injectable()
 export class SalesforceService {
+  private readonly logger = new Logger(SalesforceService.name)
+
   async getOpportunities(SFConnectionToken: string, instanceUrl: string): Promise<SalesForceOpportunity[]> {
     try {
       const connection = new jsforce.Connection({
@@ -24,14 +26,18 @@ export class SalesforceService {
         FiscalQuarter, FiscalYear, Fiscal
       FROM Opportunity`;
 
+      this.logger.log('Running query to get salesforce opportunities...')
+
       const result = await connection.query<SalesForceOpportunity>(query, {
         autoFetch: true,
         maxFetch: 100000
       });
 
+      this.logger.log(`Fetched ${result.records.length} opportunities out of ${result.totalSize} total.`)
+
       return result.records
     } catch (err: unknown) {
-      console.log(err)
+      this.logger.error(err)
       throw new HttpException("Unable to get opportunities", HttpStatus.BAD_REQUEST, {cause: err})
     }
   }

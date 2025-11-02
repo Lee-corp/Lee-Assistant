@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ResponseState } from 'src/types/agent.types';
 import { Repository } from 'typeorm';
@@ -9,6 +9,8 @@ import { Message } from './message.entity';
 
 @Injectable()
 export class ChatService {
+  private readonly logger = new Logger(ChatService.name)
+
   constructor(
     private readonly agentService: AiAgentService,
     private readonly opportunityService: OpportunityService,
@@ -21,10 +23,12 @@ export class ChatService {
 
     const opportunity = await this.opportunityService.getOpportunityById(opportunityId)
     if (!opportunity) {
+      this.logger.error(`Opportunity '${opportunityId}' not found`)
       throw new NotFoundException('Opportunity not found');
     }
 
     if (!opportunity.conversation) {
+      this.logger.error(`No conversation found for opportunity '${opportunityId}'`)
       throw new NotFoundException('No conversation found for this opportunity');
     }
 
@@ -46,10 +50,12 @@ export class ChatService {
 
     const onComplete = ({ lastResponseId, content }) => {
       if (!conversation) {
-        console.log('conversation was not found!')
+        this.logger.error('conversation was not found!')
         return
       }
-      console.log('complete', lastResponseId, content)
+      this.logger.log(`status = complete`)
+      this.logger.log(`last_response = ${lastResponseId}`)
+      this.logger.log(`content = ${content}`)
       conversation.lastResponseId = lastResponseId;
       conversation.lastMessageTimestamp = new Date();
 
@@ -68,6 +74,7 @@ export class ChatService {
     }
     this.opportunityService.getOpportunityPrompt(opportunityId, 'Thibault').then(opportunityPrompt => {
       if (!opportunityPrompt) {
+        this.logger.error('UNUSUAL ERROR: Did not find opportunity while sending message')
         onEvent({type: 'error', message: "Unable to get opportunity"})
         return;
       }

@@ -8,9 +8,14 @@ import { readFileSync } from 'fs';
 import { AppModule } from './app.module';
 import { SessionConfig } from './config/session.config';
 import { AllExceptionsFilter } from './filters/http-exception.filter';
+import { ConsoleLogger } from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: new ConsoleLogger({
+      prefix: 'lee_backend',
+    })
+  });
   // const app = await NestFactory.create(AppModule);
 
   // Register global exception filter
