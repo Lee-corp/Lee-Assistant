@@ -508,7 +508,7 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
       if (nextEvent.done) break;
       const event = nextEvent.value;
 
-      this.logger.log(`[stream_event] ${event.type}`);
+      this.logger.debug(`[stream_event] ${event.type}`);
 
       switch (event.type) {
         case 'error':
@@ -543,7 +543,7 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
           }
 
           const outputItems = event.response.output.map((item) => item.type);
-          this.logger.log(`[stream_event] output_items = ${JSON.stringify(outputItems)}`);
+          this.logger.debug(`[stream_event] output_items = ${JSON.stringify(outputItems)}`);
           break;
 
         case 'response.failed':
@@ -592,8 +592,8 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
           throw error;
         }
 
-        this.logger.debug(error.stack);
-        this.logger.debug(`Error while getting response, retrying in ${retryDelay}ms...`);
+        this.logger.log(error.stack);
+        this.logger.log(`Error while getting response, retrying in ${retryDelay}ms...`);
         await new Promise(resolve => setTimeout(resolve, retryDelay));
       }
     }

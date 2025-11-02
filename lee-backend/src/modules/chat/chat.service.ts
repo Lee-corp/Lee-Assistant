@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ResponseState } from 'src/types/agent.types';
 import { Repository } from 'typeorm';
@@ -8,6 +8,8 @@ import { Conversation, Message, UserOpportunity } from '../../entities';
 
 @Injectable()
 export class ChatService {
+  private readonly logger = new Logger(ChatService.name)
+
   constructor(
     private readonly agentService: AiAgentService,
     private readonly opportunityService: OpportunityService,
@@ -22,6 +24,7 @@ export class ChatService {
 
     const opportunity = await this.opportunityService.getOpportunityById(opportunityId)
     if (!opportunity) {
+      this.logger.error(`Opportunity '${opportunityId}' not found`)
       throw new NotFoundException('Opportunity not found');
     }
 
@@ -85,6 +88,7 @@ export class ChatService {
     }
     this.opportunityService.getOpportunityPrompt(opportunityId, 'Sav').then(opportunityPrompt => {
       if (!opportunityPrompt) {
+        this.logger.error('UNUSUAL ERROR: Did not find opportunity while sending message')
         onEvent({type: 'error', message: "Unable to get opportunity"})
         return;
       }
