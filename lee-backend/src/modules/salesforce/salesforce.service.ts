@@ -33,14 +33,8 @@ export class SalesforceService {
         maxFetch: 100000
       });
 
-      // Added for debugging purposes
-      if (result.records.length !== result.totalSize) {
-        console.log("done", result.done)
-        console.log("nextRecordsUrl", result.nextRecordsUrl)
-        console.log("length", result.records.length)
-        console.log("totalSize", result.totalSize)
-        console.log("--------")
-      }
+      this.logger.log(`Fetched ${result.records.length} opportunities out of ${result.totalSize} total.`)
+
       return result.records
     } catch (err: unknown) {
       this.logger.error(err)
