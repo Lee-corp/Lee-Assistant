@@ -3,23 +3,19 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  JoinColumn,
-  ManyToOne,
   OneToMany,
-  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Conversation } from '../chat/conversation.entity';
-import { Document } from '../documents/document.entity';
-import { User } from '../users/user.entity';
+import { Document, UserOpportunity } from '.';
 
 @Entity('opportunities')
 export class Opportunity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'salesforce_opportunity_id' })
+  // Using a generic name to prepare for other platforms later
+  @Column({ name: 'source_id' })
   salesforceOpportunityId: string;
 
   @Column({ name: 'name' })
@@ -55,23 +51,17 @@ export class Opportunity {
   @Column({ type: 'timestamp', name: 'creation_date' })
   creationDate: Date;
 
-  @ManyToOne(() => User, (user) => user.opportunities)
-  user: User;
+  @OneToMany(() => UserOpportunity, (user) => user.opportunity, { cascade: true })
+  users: UserOpportunity[];
 
   @OneToMany(() => Document, (document) => document.opportunity)
   documents: Document[];
 
   // TODO: add remaining attributes and ability to have custom attributes
 
-  @OneToOne(() => Conversation, (thread) => thread.opportunity, { cascade: true })
-  @JoinColumn({ name: 'conversation_id' })
-  conversation: Conversation;
-
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
-
-  
 }

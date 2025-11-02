@@ -2,11 +2,12 @@ import {
     Column,
     CreateDateColumn,
     Entity,
+    JoinColumn,
     ManyToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from 'typeorm';
-import { Opportunity } from '../opportunities/opportunity.entity';
+import { User, Opportunity } from '.';
 
 @Entity('documents')
 export class Document {
@@ -23,7 +24,12 @@ export class Document {
   content: string;
 
   @ManyToOne(() => Opportunity, (opportunity) => opportunity.documents)
+  @JoinColumn({ name: 'opportunity_id' })
   opportunity: Opportunity;
+
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'user_id' })
+  createdBy: User
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

@@ -14,8 +14,8 @@ export class SalesforceService {
       });
 
       // Get the current user's ID
-      const identity = await connection.identity();
-      const userId = identity.user_id;
+      // const identity = await connection.identity();
+      // const userId = identity.user_id;
 
       const query = `SELECT
         Id, OwnerId, AccountId, CreatedById, LastModifiedById,

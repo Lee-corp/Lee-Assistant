@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BASE_URL } from "~Shared/Api";
 import { type EventSourceMessage, fetchEventSource, type FetchEventSourceInit } from "@microsoft/fetch-event-source";
 import { type ChatMessage } from "~Shared/Types";
+import { useAuthContext } from "~Shared/Context";
 
 /**
  * Hook to gradually animate text output character by character.
@@ -128,6 +129,7 @@ export default function useMessage(options: MessageOptions = {}) {
   const defaultOptions = {}
   const fullOptions: Required<MessageOptions> = { ...defaultOptions, ...options }
 
+  const {token} = useAuthContext()
   const { message, set, reset: resetAnimation, addPart, terminate, validate } = useAnimatedText()
 
   const [state, setState] = useState<MessageState>({state: 'idle'})
@@ -256,7 +258,6 @@ export default function useMessage(options: MessageOptions = {}) {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     }
-    const token = localStorage.getItem('token');
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }

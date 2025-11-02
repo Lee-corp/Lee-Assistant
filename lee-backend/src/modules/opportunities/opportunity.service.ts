@@ -2,10 +2,8 @@ import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Conversation } from '../chat/conversation.entity';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User } from '../users/user.entity';
-import { Opportunity } from './opportunity.entity';
+import { Conversation, User, Opportunity, UserOpportunity } from '../../entities';
 
 export enum OpportunitySortField {
   CLOSE_DATE = 'closeDate',
@@ -25,6 +23,7 @@ export interface GetOpportunitiesFilters {
   onlyClosed?: boolean;
   onlyOpen?: boolean;
   onlyWon?: boolean;
+  onlyDiscussed?: boolean;
   sortBy?: OpportunitySortField;
   sortOrder?: SortOrder;
 }
@@ -44,9 +43,18 @@ export class OpportunityService {
 
   async getAllByUserId(userId: string, filters?: GetOpportunitiesFilters): Promise<Opportunity[]> {
     const queryBuilder = this.opportunityRepository.createQueryBuilder('opportunity')
-      .leftJoinAndSelect('opportunity.user', 'user')
-      .leftJoinAndSelect('opportunity.conversation', 'conversation')
-      .where('user.id = :userId', { userId });
+      .leftJoin('opportunity.users', 'users')
+      .addSelect(subQuery => {
+        return subQuery
+          .select('COUNT(messages.id)', 'messageCount')
+          .from('user_opportunities', 'users')
+          .leftJoin('users.conversation', 'conversation')
+          .leftJoin('conversation.messages', 'messages')
+          .where('users.opportunityId = opportunity.id')
+          .andWhere('users.user_id = :userId');
+      }, 'messageCount')
+      .where('users.user_id = :userId')
+      .setParameter('userId', userId);
 
     // Apply filters
     if (filters?.onlyClosed) {
@@ -61,17 +69,21 @@ export class OpportunityService {
       queryBuilder.andWhere('LOWER(opportunity.stage) LIKE :wonStage', { wonStage: '%won%' });
     }
 
+    if (filters?.onlyDiscussed) {
+      queryBuilder.andWhere('users.conversation_id IS NOT NULL')
+    }
+
     // Apply sorting
     const sortBy = filters?.sortBy || OpportunitySortField.CLOSE_DATE;
     const sortOrder = filters?.sortOrder || SortOrder.DESC;
     queryBuilder.orderBy(`opportunity.${sortBy}`, sortOrder);
 
-    const opportunities = await queryBuilder.getMany();
+    const results = await queryBuilder.getRawAndEntities();
 
-    if (!opportunities) {
-      this.logger.error(`Opportunities or User not found for user ${userId}`)
-      throw new Error('Opportunities or User not found');
-    }
+    const opportunities = results.entities.map((opportunity, i) => ({
+      ...opportunity,
+      messageCount: parseInt(results.raw[i].messageCount, 10) || 0,
+    }));
     if (!opportunities?.length) {
       return this.syncWithSF(userId);
     }
@@ -82,7 +94,7 @@ export class OpportunityService {
   }
 
   async getOpportunityById(id: string): Promise<Opportunity | undefined> {
-    const opportunity = await this.opportunityRepository.findOne({ where: { id }, relations: ['conversation', 'conversation.messages'] });
+    const opportunity = await this.opportunityRepository.findOne({ where: { id }, relations: ['users', 'users.conversation'] });
 
     this.logger.log(`Returning opportunity '${opportunity?.id}'.`)
     return opportunity ?? undefined;
@@ -93,6 +105,8 @@ export class OpportunityService {
       where: { id: userId },
       relations: ['opportunities']
     })
+    // We verify if the opportunities are already in our database and everything is up to date
+    const existingOpportunities = await this.opportunityRepository.find()
 
     if (!user) {
       this.logger.error(`User '${userId}' not found`)
@@ -111,9 +125,6 @@ export class OpportunityService {
     // Second we connect to Salesforce API to retrieve all opportunities related to the user
     const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
 
-    // We verify if the opportunities are already in our database and everything is up to date
-    let existingOpportunities = user.opportunities;
-
     // TODO: Do not delete just mark as deleted on Salesforce
     // if there is some opportunities that have been deleted in Salesforce, we remove them from our database
     const deletedOpportunities = existingOpportunities.filter(op => !sfOpportunities.some(sfOp => sfOp.Id === op.salesforceOpportunityId));
@@ -127,13 +138,24 @@ export class OpportunityService {
     const newOpportunities = sfOpportunities.map(op => {
       let opportunity = existingOpportunities.find(o => o.salesforceOpportunityId === op.Id);
 
+      const isAssignedToUser = !opportunity || user.opportunities.some(op => op.opportunityId === opportunity?.id)
+
       if (!opportunity) {
         opportunity = new Opportunity()
-        opportunity.user = user;
-        opportunity.conversation = new Conversation()
-        opportunity.conversation.model = 'o4-mini'
-        opportunity.conversation.messages = []
+        opportunity.users = []
       }
+
+      if (!isAssignedToUser) {
+        const userOpportunity = new UserOpportunity()
+        userOpportunity.user = user;
+        // userOpportunity.conversation = new Conversation()
+        // userOpportunity.conversation.model = 'o4-mini'
+        // userOpportunity.conversation.messages = []
+
+        opportunity.users = opportunity.users || []
+        opportunity.users.push(userOpportunity)
+      }
+
       opportunity.salesforceOpportunityId = op.Id;
       opportunity.name = op.Name;
       opportunity.description = op.Description || "";

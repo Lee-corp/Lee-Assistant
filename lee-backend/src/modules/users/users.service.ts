@@ -3,9 +3,8 @@ import { ConfigService } from '@nestjs/config'; // Import ConfigService
 import { InjectRepository } from '@nestjs/typeorm';
 import axios from 'axios';
 import { Repository } from 'typeorm';
-import { Account } from '../auth/account.entity';
+import { Account, User } from '../../entities';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { User } from './user.entity';
 import * as jsforce from '@jsforce/jsforce-node'
 
 @Injectable()

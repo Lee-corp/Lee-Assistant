@@ -5,16 +5,16 @@ import { DataSource } from 'typeorm';
 // Load environment variables
 config();
 
-const configService = new ConfigService();
+// const configService = new ConfigService();
 
-export const AppDataSource = new DataSource({
+export const AppDataSource =  new DataSource({
   type: 'postgres',
-  host: configService.get('DB_HOST'),
-  port: configService.get('DB_PORT'),
-  username: configService.get('DB_USERNAME'),
-  password: configService.get('DB_PASSWORD'),
-  database: configService.get('DB_NAME'),
-  entities: [__dirname + '/../**/*.entity{.ts,.js}'],
-  migrations: [__dirname + '/../migrations/*{.ts,.js}'],
+  host: process.env.DB_HOST, // configService.get('DB_HOST'),
+  port: +(process.env.DB_PORT || 5432), // configService.get('DB_PORT'),
+  username: process.env.DB_USERNAME, // configService.get('DB_USERNAME'),
+  password: process.env.DB_PASSWORD || "", // configService.get('DB_PASSWORD'),
+  database: process.env.DB_NAME, // configService.get('DB_NAME'),
+  entities: ['src/**/*.entity{.ts,.js}'],
+  migrations: ['migrations/*{.ts,.js}'],
   synchronize: false, // Always false for migrations
 });

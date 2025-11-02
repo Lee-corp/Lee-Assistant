@@ -1,4 +1,4 @@
-import { Body, Controller, Get, MessageEvent, Param, Post, Query, Sse, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, MessageEvent, Param, Post, Query, Request, Sse, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ChatService } from './chat.service';
 import { Observable } from 'rxjs';
@@ -10,14 +10,17 @@ export class ChatController {
 
   @UseGuards(JwtAuthGuard)
   @Get('messages/:opportunityId')
-  async getMessages(@Param('opportunityId') opportunityId: string): Promise<any> {
-    return await this.chatService.getMessages(opportunityId);
+  async getMessages(@Param('opportunityId') opportunityId: string, @Request() req: any): Promise<any> {
+    const userId = req.user.userId;
+    return await this.chatService.getMessages(opportunityId, userId);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Sse(':opportunityId/message/stream')
-  async sendMessageStream(@Param('opportunityId') opportunityId: string, @Query('input') textMessage: string): Promise<Observable<MessageEvent>> {
+  async sendMessageStream(@Param('opportunityId') opportunityId: string, @Query('input') textMessage: string, @Request() req: any): Promise<Observable<MessageEvent>> {
+    const userId = req.user.userId;
     return new Observable(subscriber => {
-      return this.chatService.onSendMessage(opportunityId, textMessage, e => {
+      return this.chatService.onSendMessage(opportunityId, userId, textMessage, e => {
         subscriber.next(responseStateToMessageEvent(e))
 
         if (e.type === 'completed') {

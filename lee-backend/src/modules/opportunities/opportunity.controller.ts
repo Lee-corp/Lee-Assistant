@@ -20,6 +20,7 @@ export class OpportunityController {
     @Query('onlyClosed') onlyClosed?: string,
     @Query('onlyOpen') onlyOpen?: string,
     @Query('onlyWon') onlyWon?: string,
+    @Query('onlyDiscussed') onlyDiscussed?: string,
     @Query('sortBy') sortBy?: OpportunitySortField,
     @Query('sortOrder') sortOrder?: SortOrder,
   ) {
@@ -29,6 +30,7 @@ export class OpportunityController {
       onlyClosed: onlyClosed === 'true',
       onlyOpen: onlyOpen === 'true',
       onlyWon: onlyWon === 'true',
+      onlyDiscussed: onlyDiscussed === 'true',
       sortBy,
       sortOrder,
     };
