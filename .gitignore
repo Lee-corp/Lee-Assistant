@@ -3,3 +3,4 @@
 .vscode/
 .pnpm-store/
 **/node_modules/
+secrets/

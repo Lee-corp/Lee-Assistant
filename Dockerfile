@@ -15,14 +15,29 @@ RUN pnpm deploy --filter=lee-backend --prod /prod/lee-backend
 RUN cp -r lee-backend/dist /prod/lee-backend
 
 FROM build AS extension-build
+
 RUN pnpm run --filter=lee-extension build --target=chrome-mv3
-RUN pnpm run --filter=lee-extension build --target=firefox-mv2 --zip
-RUN mkdir -p /prod/lee-extension
-RUN mkdir -p /prod/lee-extension/chrome /prod/lee-extension/firefox
+RUN pnpm run --filter=lee-extension build --target=firefox-mv2
+
+RUN mkdir -p /prod/lee-extension /prod/lee-extension/chrome /prod/lee-extension/firefox
+
 # TODO: add pem file
-RUN pnpx crx3 -o /prod/lee-extension/chrome/lee-extension.crx -z /prod/lee-extension/chrome/lee-extension.zip lee-extension/build/chrome-mv3-prod
-RUN cp lee-extension/build/firefox-mv2-prod.zip /prod/lee-extension/firefox/lee-extension.zip
-RUN cp /prod/lee-extension/firefox/lee-extension.zip /prod/lee-extension/firefox/lee-extension.xpi
+RUN --mount=type=secret,id=pem_key,required=true \
+  pnpx crx3 -o /prod/lee-extension/chrome/lee-extension.crx \
+  --key=/run/secrets/pem_key \
+  -z /prod/lee-extension/chrome/lee-extension.zip \
+  lee-extension/build/chrome-mv3-prod
+
+# TODO: change the name
+# TODO: activate when firefox is supported
+# RUN --mount=type=secret,id=jwt_issuer,env=AMO_JWT_ISSUER,required=true \
+#   --mount=type=secret,id=jwt_secret,env=AMO_JWT_SECRET,required=true \
+#   npx web-ext sign \
+#   --source-dir=lee-extension/build/firefox-mv2-prod \
+#   --api-key=$AMO_JWT_ISSUER \
+#   --api-secret=$AMO_JWT_SECRET \
+#   --artifacts-dir=/prod/lee-extension/firefox \
+#   --channel=unlisted
 
 FROM base AS backend
 COPY --from=backend-build /prod/lee-backend /prod/lee-backend
