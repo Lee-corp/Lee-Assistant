@@ -39,6 +39,9 @@ export class Opportunity {
   @Column({ name: 'amount', type: 'decimal', precision: 10, scale: 2, nullable: true })
   amount?: number;
 
+  @Column({ name: 'is_deleted_from_source', default: false })
+  isDeletedFromSource: boolean;
+
   @Column({ name: 'type', nullable: true })
   type?: SalesForceOpportunityType;
 
