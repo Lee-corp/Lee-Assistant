@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { Conversation, User, Opportunity, UserOpportunity } from '../../entities';
+import { TempTableService } from './temp-opportunity.service';
 
 export enum OpportunitySortField {
   CLOSE_DATE = 'closeDate',
@@ -34,6 +35,7 @@ export class OpportunityService {
 
   constructor(
     private salesforceService: SalesforceService,
+    private tempTableService: TempTableService,
     private jwtService: JwtService,
     @InjectRepository(Opportunity)
     private opportunityRepository: Repository<Opportunity>,
@@ -85,7 +87,7 @@ export class OpportunityService {
       messageCount: parseInt(results.raw[i].messageCount, 10) || 0,
     }));
     if (!opportunities?.length) {
-      return this.syncWithSF(userId);
+      return this.syncWithSFUsingTempTable(userId);
     }
 
     this.logger.log(`Returning ${opportunities.length} opportunities for user '${userId}'.`)
@@ -98,6 +100,92 @@ export class OpportunityService {
 
     this.logger.log(`Returning opportunity '${opportunity?.id}'.`)
     return opportunity ?? undefined;
+  }
+
+  async syncWithSFUsingTempTable(userId: string): Promise<Opportunity[]> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    })
+
+    if (!user) {
+      this.logger.error(`User '${userId}' not found`)
+      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+    }
+    this.logger.log(`Sync started for user '${user.id}'`)
+
+    const sfConnectionToken = user.SFConnectionToken;
+    const sfInstanceUrl = user.SFInstanceUrl;
+    if (!sfConnectionToken || !sfInstanceUrl) {
+      this.logger.error('No SalesForceConnection is established for this user')
+      throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
+    }
+
+    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
+
+    const newOpportunities = sfOpportunities.map(op => {
+      const opportunity = new Opportunity()
+      opportunity.users = []
+
+      opportunity.salesforceOpportunityId = op.Id;
+      opportunity.name = op.Name;
+      opportunity.description = op.Description || "";
+      opportunity.clientName = op.Account?.Name;
+      opportunity.stage = op.StageName;
+      opportunity.closeDate = op.CloseDate;
+      opportunity.creationDate = op.CreatedDate;
+      opportunity.link = op.attributes?.url;
+      opportunity.amount = op.Amount;
+      opportunity.type = op.Type;
+      opportunity.probability = op.Probability;
+      opportunity.leadSource = op.LeadSource;
+      return opportunity;
+    });
+
+    const tempTable = `temp-opportunities-${userId}-${Date.now()}`.replaceAll('-', '_')
+
+    // Insert new opportunities that do not exist yet
+    await this.tempTableService.withTempTransaction(tempTable, newOpportunities, async manager => {
+      this.logger.log(`Inserting new opportunities and updating existing...`)
+      const insertionResults = await manager.query(`
+        INSERT INTO opportunities (source_id, name, description, stage, client_name, close_date, link, amount, type, probability, lead_source, creation_date)
+        SELECT source_id, name, description, stage, client_name, close_date, link, amount, type, probability, lead_source, creation_date
+        FROM ${tempTable}
+        ON CONFLICT (source_id) DO UPDATE
+        SET
+          name = EXCLUDED.name,
+          description = EXCLUDED.description,
+          stage = EXCLUDED.stage,
+          client_name = EXCLUDED.client_name,
+          close_date = EXCLUDED.close_date,
+          link = EXCLUDED.link,
+          amount = EXCLUDED.amount,
+          type = EXCLUDED.type,
+          probability = EXCLUDED.probability,
+          lead_source = EXCLUDED.lead_source
+        ;
+      `)
+
+      this.logger.log(`Soft deleting existing links between user '${userId}' and opportunities...`)
+      const deletionResults = await manager.query(`
+        UPDATE user_opportunities u
+        SET is_deleted_from_source = true
+        WHERE is_deleted_from_source = false
+        AND opportunity_id NOT IN  (
+          SELECT o.id FROM ${tempTable} t INNER JOIN opportunities o ON t.source_id = o.source_id
+        );
+      `)
+
+      this.logger.log(`Inserting links between user '${userId}' and opportunities...`)
+      const userOpsResults = await manager.query(`
+        INSERT INTO user_opportunities (user_id, opportunity_id)
+        SELECT '${userId}' as user_id, o.id as opportunity_id
+        FROM ${tempTable} t INNER JOIN opportunities o ON o.source_id = t.source_id
+        ON CONFLICT (user_id, opportunity_id) DO NOTHING
+        ;
+      `)
+    })
+
+    return newOpportunities
   }
 
   async syncWithSF(userId: string): Promise<Opportunity[]> {

@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { OpportunityService } from './opportunity.service';
 import { Conversation, User, Opportunity } from '../../entities';
+import { TempTableService } from './temp-opportunity.service';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { Conversation, User, Opportunity } from '../../entities';
     }),
   ],
   controllers: [OpportunityController],
-  providers: [OpportunityService, JwtAuthGuard, SalesforceService],
+  providers: [OpportunityService, JwtAuthGuard, SalesforceService, TempTableService],
   exports: [OpportunityService],
 })
 export class OpportunityModule {}

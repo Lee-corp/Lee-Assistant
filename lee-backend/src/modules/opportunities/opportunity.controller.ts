@@ -10,7 +10,7 @@ export class OpportunityController {
   @Post('sync')
   sync(@Request() req) {
     const userId = req.user.userId;
-    return this.opportunityService.syncWithSF(userId);
+    return this.opportunityService.syncWithSFUsingTempTable(userId);
   }
 
   @UseGuards(JwtAuthGuard)

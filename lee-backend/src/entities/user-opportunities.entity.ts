@@ -1,4 +1,4 @@
-import { Entity, JoinColumn, ManyToOne, OneToOne, PrimaryColumn } from 'typeorm'
+import { Column, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryColumn } from 'typeorm'
 import { Conversation, Opportunity, User } from '.';
 
 @Entity('user_opportunities')
@@ -20,4 +20,7 @@ export class UserOpportunity {
   @OneToOne(() => Conversation, { nullable: true, cascade: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'conversation_id' }) // This adds the FK to *this* table
   conversation?: Conversation | null;
+
+  @Column({ name: 'is_deleted_from_source', default: false })
+  isDeletedFromSource: boolean;
 }

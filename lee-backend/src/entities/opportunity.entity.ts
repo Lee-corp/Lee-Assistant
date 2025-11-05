@@ -15,7 +15,7 @@ export class Opportunity {
   id: string;
 
   // Using a generic name to prepare for other platforms later
-  @Column({ name: 'source_id' })
+  @Column({ name: 'source_id', unique: true })
   salesforceOpportunityId: string;
 
   @Column({ name: 'name' })
@@ -38,9 +38,6 @@ export class Opportunity {
 
   @Column({ name: 'amount', type: 'decimal', precision: 10, scale: 2, nullable: true })
   amount?: number;
-
-  @Column({ name: 'is_deleted_from_source', default: false })
-  isDeletedFromSource: boolean;
 
   @Column({ name: 'type', nullable: true })
   type?: SalesForceOpportunityType;
