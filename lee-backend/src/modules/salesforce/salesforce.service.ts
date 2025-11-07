@@ -24,13 +24,13 @@ export class SalesforceService {
         CloseDate, CreatedDate, LastViewedDate, LastReferencedDate, LastModifiedDate, SystemModstamp,
         IsDeleted, IsClosed, IsWon, HasOpenActivity, HasOverdueTask, HasOpportunityLineItem,
         FiscalQuarter, FiscalYear, Fiscal
-      FROM Opportunity`;
+      FROM Opportunity ORDER BY CreatedDate DESC`;
 
       this.logger.log('Running query to get salesforce opportunities...')
 
       const result = await connection.query<SalesForceOpportunity>(query, {
         autoFetch: true,
-        maxFetch: 100000
+        maxFetch: 100000,
       });
 
       this.logger.log(`Fetched ${result.records.length} opportunities out of ${result.totalSize} total.`)

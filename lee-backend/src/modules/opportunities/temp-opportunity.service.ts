@@ -44,20 +44,23 @@ export class TempTableService {
     for (let i = 0; i < data.length; i+=chunkSize) {
       const chunk = data.slice(i, i + chunkSize)
       this.logger.log(`Inserting chunk ${i} to ${i + chunk.length} out of ${data.length}`)
-      const values = chunk.map(row => 
-        `(${columns.map(col => typeof row[col] === 'string'
-            ? `'${row[col]}'`
-            : row[col] === undefined || row[col] === null
-              ? 'null'
-              : row[col] instanceof Date
-                ? row[col].getTime()
-                : row[col]).join(', ')})`
-      ).join(', ');
 
-      await queryRunner.query(`
-        INSERT INTO ${tempTableName} (${columns.map(c => columnMappings[c]).join(', ')}) 
-        VALUES ${values}
-      `);
+      const mappedChunk = chunk.map(row => {
+        const mappedRow: Record<string, any> = {}
+        columns.forEach(col => {
+          mappedRow[columnMappings[col]] = (row as any)[col]
+        })
+        return mappedRow
+      })
+
+      const columnNames = Object.keys(mappedChunk[0] || {})
+
+      await queryRunner
+        .createQueryBuilder()
+        .insert()
+        .into(tempTableName, columnNames)
+        .values(mappedChunk)
+        .execute(); 
     }
   }
 

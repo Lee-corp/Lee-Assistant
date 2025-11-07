@@ -56,7 +56,8 @@ export class OpportunityService {
           .andWhere('users.user_id = :userId');
       }, 'messageCount')
       .where('users.user_id = :userId')
-      .setParameter('userId', userId);
+      .setParameter('userId', userId)
+      .limit(1000)
 
     // Apply filters
     if (filters?.onlyClosed) {
