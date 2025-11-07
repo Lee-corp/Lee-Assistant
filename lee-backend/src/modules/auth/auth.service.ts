@@ -35,7 +35,7 @@ export class AuthService {
     };
   }
 
-  async register({username, password}: RegisterDto) {
+  async register({username, password, firstName, lastName, organizationWebsite}: RegisterDto) {
     // Check if username already exists
     const existingAccount = await this.accountRepository.findOne({ where: { username }});
     if(existingAccount) {
@@ -44,7 +44,11 @@ export class AuthService {
 
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
-      const user: User = this.userRepository.create({});
+      const user: User = this.userRepository.create({
+        firstName,
+        lastName,
+        organizationWebsite,
+      });
       await this.userRepository.save(user);
       let account: Account = this.accountRepository.create({ username, hashedPassword, user });
       account = await this.accountRepository.save(account);

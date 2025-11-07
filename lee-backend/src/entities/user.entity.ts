@@ -14,6 +14,15 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ name: 'first_name', nullable: true })
+  firstName: string;
+
+  @Column({ name: 'last_name', nullable: true })
+  lastName: string;
+
+  @Column({ name: 'organization_website', nullable: true })
+  organizationWebsite: string;
+
   @Column({ name: 'sf_connection_token', nullable: true })
   SFConnectionToken: string;
 

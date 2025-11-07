@@ -3,6 +3,9 @@
 export type AuthenticationPayload = {
   username: string;
   password: string;
+  firstName: string;
+  lastName: string;
+  organizationWebsite?: string;
 };
 
 export type ValidateUserPayload = {
