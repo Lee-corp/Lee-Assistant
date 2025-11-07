@@ -87,9 +87,6 @@ export class OpportunityService {
       ...opportunity,
       messageCount: parseInt(results.raw[i].messageCount, 10) || 0,
     }));
-    if (!opportunities?.length) {
-      return this.syncWithSFUsingTempTable(userId);
-    }
 
     this.logger.log(`Returning ${opportunities.length} opportunities for user '${userId}'.`)
 
