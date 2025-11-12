@@ -117,13 +117,14 @@ export class OpportunityService {
     this.logger.log(`Sync started for user '${user.id}'`)
 
     const sfConnectionToken = user.SFConnectionToken;
+    const sfConnectionRefresh = user.SFConnectionRefresh;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
       this.logger.error('No SalesForceConnection is established for this user')
       throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
     }
 
-    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
+    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
 
     const ownedOpportunities = sfOpportunities.filter(sf => sf.isOwner).map(sf => sf.Id)
 
@@ -219,6 +220,7 @@ export class OpportunityService {
     this.logger.log(`Sync started for user '${user.id}'`)
 
     const sfConnectionToken = user.SFConnectionToken;
+    const sfConnectionRefresh = user.SFConnectionRefresh;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
       this.logger.error('No SalesForceConnection is established for this user')
@@ -226,7 +228,7 @@ export class OpportunityService {
     }
 
     // Second we connect to Salesforce API to retrieve all opportunities related to the user
-    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
+    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
 
     // TODO: Do not delete just mark as deleted on Salesforce
     // if there is some opportunities that have been deleted in Salesforce, we remove them from our database

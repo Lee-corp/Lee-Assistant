@@ -18,12 +18,18 @@ export class UsersService {
   ) {}
 
   @UseGuards(JwtAuthGuard)
-  async connectToSF(user_id: string, sfConnectionToken: string, sfInstanceUrl: string): Promise<User> {
+  async connectToSF(
+    user_id: string,
+    sfConnectionToken: string,
+    sfConnectionRefresh: string,
+    sfInstanceUrl: string
+  ): Promise<User> {
     const user = await this.usersRepository.findOne({ where: { id: user_id } });
     if (!user) {
       throw new Error('User not found');
     }
     user.SFConnectionToken = sfConnectionToken;
+    user.SFConnectionRefresh = sfConnectionRefresh;
     user.SFInstanceUrl = sfInstanceUrl
     return this.usersRepository.save(user);
   }

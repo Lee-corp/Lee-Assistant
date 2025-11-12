@@ -70,7 +70,7 @@ export class AuthController {
     const { userId } = await this.authService.validateSession(state)
     const tokenData = await this.authService.authorizeWithCode(code)
 
-    await this.userService.connectToSF(userId, tokenData.accessToken, tokenData.instanceUrl)
+    await this.userService.connectToSF(userId, tokenData.accessToken, tokenData.refreshToken, tokenData.instanceUrl)
 
     console.log('emitting connected event')
     this.configService.get<SFOAuthConfig>('SFOAuth')!.emit('connected', {userId})

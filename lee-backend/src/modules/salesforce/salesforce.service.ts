@@ -1,16 +1,22 @@
 import * as jsforce from '@jsforce/jsforce-node';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { SalesForceOpportunity } from 'src/types';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable()
 export class SalesforceService {
   private readonly logger = new Logger(SalesforceService.name)
 
-  async getOpportunities(SFConnectionToken: string, instanceUrl: string): Promise<SalesForceOpportunity[]> {
+  constructor(
+    private authService: AuthService,
+  ) {}
+
+  async getOpportunities(SFConnectionToken: string, SFConnectionRefresh: string, instanceUrl: string): Promise<SalesForceOpportunity[]> {
     try {
-      const connection = new jsforce.Connection({
+      const connection = this.authService.createConnection({
         instanceUrl,
         accessToken: SFConnectionToken,
+        refreshToken: SFConnectionRefresh,
       });
 
       // Get the current user's ID

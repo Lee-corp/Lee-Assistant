@@ -155,7 +155,10 @@ export class AuthService {
     refreshToken?: string
     instanceUrl: string
   }) {
+    const oauth2 = this.configService.get<SFOAuthConfig>('SFOAuth')!.getOAuth2()
+
     return new jsforce.Connection({
+      oauth2,
       instanceUrl,
       accessToken,
       refreshToken,
