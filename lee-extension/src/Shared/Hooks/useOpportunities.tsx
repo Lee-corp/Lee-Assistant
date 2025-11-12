@@ -1,6 +1,6 @@
 import { useMutation, useQuery, type UseMutateFunction } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { deleteSFConnection, getOpportunities, syncWithSF, type OpportunityFilters } from "~Shared/Api";
+import { deleteSFConnection, getOpportunities, syncWithSF, type OpportunityQuery } from "~Shared/Api";
 import { useAuthContext } from "~Shared/Context";
 import type { Opportunity } from "~Shared/Types";
 
@@ -14,7 +14,7 @@ interface OpportunitiesLogic {
 
 interface Props {
   enabled: boolean;
-  filters?: OpportunityFilters;
+  filters: OpportunityQuery;
   onError?: (error: Error) => void;
   onSyncError?: (error: any) => void;
 }

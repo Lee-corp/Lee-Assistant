@@ -59,6 +59,7 @@ export type SalesForceOpportunity = {
   AccountId: string,
   CreatedById: string,
   LastModifiedById: string,
+  isOwner?: boolean,
 
   // Names
   Name: string;

@@ -21,6 +21,7 @@ export enum SortOrder {
 }
 
 export interface GetOpportunitiesFilters {
+  onlyMine?: boolean;
   onlyClosed?: boolean;
   onlyOpen?: boolean;
   onlyWon?: boolean;
@@ -60,6 +61,10 @@ export class OpportunityService {
       .limit(1000)
 
     // Apply filters
+    if (filters?.onlyMine) {
+      queryBuilder.andWhere('users.is_owner = :flag', {flag: true})
+    }
+
     if (filters?.onlyClosed) {
       queryBuilder.andWhere('LOWER(opportunity.stage) LIKE :closedStage', { closedStage: '%closed%' });
     }
@@ -120,6 +125,12 @@ export class OpportunityService {
 
     const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
 
+    const ownedOpportunities = sfOpportunities.filter(sf => sf.isOwner).map(sf => sf.Id)
+
+    if (ownedOpportunities.length >= 5000) {
+      this.logger.warn("Possible long list of owned opportunities.")
+    }
+
     const newOpportunities = sfOpportunities.map(op => {
       const opportunity = new Opportunity()
       opportunity.users = []
@@ -175,12 +186,18 @@ export class OpportunityService {
 
       this.logger.log(`Inserting links between user '${userId}' and opportunities...`)
       const userOpsResults = await manager.query(`
-        INSERT INTO user_opportunities (user_id, opportunity_id)
-        SELECT '${userId}' as user_id, o.id as opportunity_id
+        INSERT INTO user_opportunities (user_id, opportunity_id, is_owner)
+        SELECT
+          $1::uuid as user_id,
+          o.id as opportunity_id,
+          (t.source_id = ANY($2::text[])) AS is_owner
         FROM ${tempTable} t INNER JOIN opportunities o ON o.source_id = t.source_id
-        ON CONFLICT (user_id, opportunity_id) DO NOTHING
+        ON CONFLICT (user_id, opportunity_id) DO UPDATE 
+        SET
+          is_owner = EXCLUDED.is_owner
         ;
-      `)
+      `, [userId, ownedOpportunities])
+
     })
 
     return newOpportunities

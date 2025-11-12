@@ -23,4 +23,7 @@ export class UserOpportunity {
 
   @Column({ name: 'is_deleted_from_source', default: false })
   isDeletedFromSource: boolean;
+
+  @Column({ name: 'is_owner', default: false })
+  isOwner: boolean;
 }

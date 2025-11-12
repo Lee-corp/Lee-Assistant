@@ -14,8 +14,8 @@ export class SalesforceService {
       });
 
       // Get the current user's ID
-      // const identity = await connection.identity();
-      // const userId = identity.user_id;
+      const identity = await connection.identity();
+      const userId = identity.user_id;
 
       const query = `SELECT
         Id, OwnerId, AccountId, CreatedById, LastModifiedById,
@@ -35,7 +35,7 @@ export class SalesforceService {
 
       this.logger.log(`Fetched ${result.records.length} opportunities out of ${result.totalSize} total.`)
 
-      return result.records
+      return result.records.map(rec => ({...rec, isOwner: rec.OwnerId === userId}))
     } catch (err: unknown) {
       this.logger.error(err)
       throw new HttpException("Unable to get opportunities", HttpStatus.BAD_REQUEST, {cause: err})
