@@ -3,6 +3,16 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 
+FROM pandoc/latex:latest AS docs
+
+WORKDIR /data
+
+COPY privacy-policy.docx .
+
+RUN pandoc privacy-policy.docx -o privacy-policy.pdf --pdf-engine=xelatex && \
+    pandoc privacy-policy.docx -o privacy-policy.html
+
+
 FROM base AS build
 COPY . /usr/src/app
 WORKDIR /usr/src/app
@@ -19,7 +29,7 @@ FROM build AS extension-build
 RUN pnpm run --filter=lee-extension build --target=chrome-mv3
 RUN pnpm run --filter=lee-extension build --target=firefox-mv2
 
-RUN mkdir -p /prod/lee-extension /prod/lee-extension/chrome /prod/lee-extension/firefox
+RUN mkdir -p /prod/lee-extension /prod/lee-extension/chrome /prod/lee-extension/firefox /prod/lee-extension/privacy-policy
 
 # TODO: add pem file
 RUN --mount=type=secret,id=pem_key,required=true \
@@ -38,6 +48,9 @@ RUN --mount=type=secret,id=pem_key,required=true \
 #   --api-secret=$AMO_JWT_SECRET \
 #   --artifacts-dir=/prod/lee-extension/firefox \
 #   --channel=unlisted
+
+# Copying docs
+COPY --from=docs /data /prod/lee-extension/privacy-policy
 
 FROM base AS backend
 COPY --from=backend-build /prod/lee-backend /prod/lee-backend
