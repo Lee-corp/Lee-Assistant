@@ -7,9 +7,9 @@ import { useRouting } from "~Shared/Context/RoutingContext";
 export const Opportunities = () => {
   const {navigate} = useRouting();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<AllFilters>('mine');
+  const [statusFilter, setStatusFilter] = useState<AllFilters>('all');
   const [sort, setSort] = useState<Sort>({
-    sortBy: 'name',
+    sortBy: 'creationDate',
     sortOrder: 'DESC',
   })
   const [showFilters, setShowFilters] = useState(true);

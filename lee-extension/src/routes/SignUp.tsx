@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form"
 import { useAuthContext } from "~Shared/Context";
 import { useEffect, useState } from "react";
 import { useRouting } from "~Shared/Context/RoutingContext";
+import { STATIC_BASE_URL } from "~Shared/Api";
 
 export const SignUp = () => {
   const {navigate, goBack} = useRouting()
@@ -14,7 +15,8 @@ export const SignUp = () => {
       username: "",
       organizationWebsite: "",
       password: "",
-      confirmPassword: ""
+      confirmPassword: "",
+      acceptPrivacy: false
     },
   })
   const [currentStep, setCurrentStep] = useState(1)
@@ -294,6 +296,32 @@ export const SignUp = () => {
                     <p className="mt-2 text-sm text-red-500 ml-4">{errors.confirmPassword.message}</p>
                   )}
                 </div>
+
+                <div className="flex items-start space-x-2 px-2">
+                  <input
+                    type="checkbox"
+                    id="acceptPrivacy"
+                    {...register("acceptPrivacy", {
+                      required: "You must accept the privacy policy to continue"
+                    })}
+                    disabled={isLoading}
+                    className="mt-1 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                  />
+                  <label htmlFor="acceptPrivacy" className="text-sm text-gray-600">
+                    By creating an account, you accept our{" "}
+                    <a
+                      href={`${STATIC_BASE_URL}/privacy-policy/privacy-policy.pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-indigo-600 hover:text-indigo-800 underline"
+                    >
+                      Privacy Policy
+                    </a>
+                  </label>
+                </div>
+                {errors.acceptPrivacy && (
+                  <p className="text-sm text-red-500 ml-4">{errors.acceptPrivacy.message}</p>
+                )}
 
                 <button
                   type="submit"
