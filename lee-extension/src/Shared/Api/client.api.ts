@@ -3,6 +3,7 @@ import { storage } from '~Shared/Config';
 import { TOKEN_KEY } from '~Shared/Constants';
 
 export const BASE_URL = process.env.PLASMO_PUBLIC_API_URL;
+export const STATIC_BASE_URL = process.env.PLASMO_PUBLIC_API_STATIC_URL ?? 'https://lee-static.nabil-otsm.dev/';
 
 if (!BASE_URL) {
   throw new Error("Unable to get PLASMO_PUBLIC_API_URL env variable.")

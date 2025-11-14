@@ -5,6 +5,7 @@ import { TOKEN_KEY } from '~Shared/Constants';
 import { type AuthenticationPayload } from '~Shared/Types';
 import { BASE_URL, login, register, validate } from '~Shared/Api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouting } from './RoutingContext';
 
 export interface AuthContextData {
   token: string | undefined;
@@ -27,6 +28,7 @@ export const useAuthState = (): AuthContextData => {
   const [token, setToken, { isLoading: isTokenLoading}] = useStorage<string>(TOKEN_KEY);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isValidating, setIsValidating] = useState(true)
+    const {navigate} = useRouting();
 
   const handleLoginSuccess = async (authData: AccessToken) => {
     await setToken(authData.access_token);
@@ -66,6 +68,7 @@ export const useAuthState = (): AuthContextData => {
     } else if(isError) {
       setIsAuthenticated(false);
       setIsValidating(false);
+      navigate('/');
     }
   },[isTokenLoading, isValidationPending, isError])
 
