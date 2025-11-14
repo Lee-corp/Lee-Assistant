@@ -1,24 +1,42 @@
 import type { Opportunity } from "~Shared/Types";
 import { client } from "./client.api";
 
-export interface OpportunityFilters {
-  onlyClosed?: boolean;
-  onlyOpen?: boolean;
-  onlyWon?: boolean;
-  onlyDiscussed?: boolean;
-  sortBy?: 'closeDate' | 'creationDate' | 'amount' | 'probability' | 'name' | 'stage';
-  sortOrder?: 'ASC' | 'DESC';
+export const filterLabels = {
+  // key: label
+  all: 'All',
+  mine: 'Mine',
+  open: 'Open',
+  closed: 'Closed',
+  won: 'Won',
+  discussed: 'Discussed',
+} as const;
+
+export type AllFilters = keyof typeof filterLabels
+export type ValidFilters = Exclude<AllFilters, 'all'>;
+
+export type AppliedFilters = Record<ValidFilters, boolean>
+
+export interface Sort {
+  sortBy: 'closeDate' | 'creationDate' | 'amount' | 'probability' | 'name' | 'stage';
+  sortOrder: 'ASC' | 'DESC';
 }
 
-export const getOpportunities = async (filters?: OpportunityFilters): Promise<Opportunity[]> => {
+export interface OpportunityQuery {
+  filters: AppliedFilters,
+  sort: Sort,
+}
+
+export const getOpportunities = async ({filters, sort}: OpportunityQuery): Promise<Opportunity[]> => {
   const params = new URLSearchParams();
 
-  if (filters?.onlyClosed) params.append('onlyClosed', 'true');
-  if (filters?.onlyOpen) params.append('onlyOpen', 'true');
-  if (filters?.onlyWon) params.append('onlyWon', 'true');
-  if (filters?.onlyDiscussed) params.append('onlyDiscussed', 'true');
-  if (filters?.sortBy) params.append('sortBy', filters.sortBy);
-  if (filters?.sortOrder) params.append('sortOrder', filters.sortOrder);
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value) {
+      const filter = `only${key.charAt(0).toUpperCase() + key.slice(1)}`
+      params.append(filter, 'true')
+    }
+  })
+  if (sort.sortBy) params.append('sortBy', sort.sortBy);
+  if (sort.sortOrder) params.append('sortOrder', sort.sortOrder);
 
   const queryString = params.toString();
   const response = await client.get(`/opportunities/${queryString ? `?${queryString}` : ''}`);

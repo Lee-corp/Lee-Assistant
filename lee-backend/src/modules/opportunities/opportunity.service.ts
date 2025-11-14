@@ -21,6 +21,7 @@ export enum SortOrder {
 }
 
 export interface GetOpportunitiesFilters {
+  onlyMine?: boolean;
   onlyClosed?: boolean;
   onlyOpen?: boolean;
   onlyWon?: boolean;
@@ -60,6 +61,10 @@ export class OpportunityService {
       .limit(1000)
 
     // Apply filters
+    if (filters?.onlyMine) {
+      queryBuilder.andWhere('users.is_owner = :flag', {flag: true})
+    }
+
     if (filters?.onlyClosed) {
       queryBuilder.andWhere('LOWER(opportunity.stage) LIKE :closedStage', { closedStage: '%closed%' });
     }
@@ -112,13 +117,20 @@ export class OpportunityService {
     this.logger.log(`Sync started for user '${user.id}'`)
 
     const sfConnectionToken = user.SFConnectionToken;
+    const sfConnectionRefresh = user.SFConnectionRefresh;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
       this.logger.error('No SalesForceConnection is established for this user')
       throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
     }
 
-    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
+    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
+
+    const ownedOpportunities = sfOpportunities.filter(sf => sf.isOwner).map(sf => sf.Id)
+
+    if (ownedOpportunities.length >= 5000) {
+      this.logger.warn("Possible long list of owned opportunities.")
+    }
 
     const newOpportunities = sfOpportunities.map(op => {
       const opportunity = new Opportunity()
@@ -175,12 +187,18 @@ export class OpportunityService {
 
       this.logger.log(`Inserting links between user '${userId}' and opportunities...`)
       const userOpsResults = await manager.query(`
-        INSERT INTO user_opportunities (user_id, opportunity_id)
-        SELECT '${userId}' as user_id, o.id as opportunity_id
+        INSERT INTO user_opportunities (user_id, opportunity_id, is_owner)
+        SELECT
+          $1::uuid as user_id,
+          o.id as opportunity_id,
+          (t.source_id = ANY($2::text[])) AS is_owner
         FROM ${tempTable} t INNER JOIN opportunities o ON o.source_id = t.source_id
-        ON CONFLICT (user_id, opportunity_id) DO NOTHING
+        ON CONFLICT (user_id, opportunity_id) DO UPDATE 
+        SET
+          is_owner = EXCLUDED.is_owner
         ;
-      `)
+      `, [userId, ownedOpportunities])
+
     })
 
     return newOpportunities
@@ -202,6 +220,7 @@ export class OpportunityService {
     this.logger.log(`Sync started for user '${user.id}'`)
 
     const sfConnectionToken = user.SFConnectionToken;
+    const sfConnectionRefresh = user.SFConnectionRefresh;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
       this.logger.error('No SalesForceConnection is established for this user')
@@ -209,7 +228,7 @@ export class OpportunityService {
     }
 
     // Second we connect to Salesforce API to retrieve all opportunities related to the user
-    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfInstanceUrl);
+    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
 
     // TODO: Do not delete just mark as deleted on Salesforce
     // if there is some opportunities that have been deleted in Salesforce, we remove them from our database

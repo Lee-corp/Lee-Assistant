@@ -26,6 +26,9 @@ export class User {
   @Column({ name: 'sf_connection_token', nullable: true })
   SFConnectionToken: string;
 
+  @Column({ name: 'sf_connection_refresh', nullable: true })
+  SFConnectionRefresh: string;
+
   @Column({ name: 'sf_instance_url', nullable: true })
   SFInstanceUrl: string;
 

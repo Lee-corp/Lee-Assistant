@@ -1,28 +1,29 @@
 import { useOpportunities } from "~Shared/Hooks";
 import { useAuthContext, useUserContext } from "~Shared/Context";
 import { useState, useMemo } from "react";
-import type { OpportunityFilters } from "~Shared/Api";
+import { filterLabels, type AllFilters, type AppliedFilters, type OpportunityQuery, type Sort } from "~Shared/Api";
 import { useRouting } from "~Shared/Context/RoutingContext";
 
 export const Opportunities = () => {
   const {navigate} = useRouting();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'closed' | 'won' | 'discussed'>('all');
-  const [sortBy, setSortBy] = useState<OpportunityFilters['sortBy']>('closeDate');
-  const [sortOrder, setSortOrder] = useState<OpportunityFilters['sortOrder']>('DESC');
+  const [statusFilter, setStatusFilter] = useState<AllFilters>('mine');
+  const [sort, setSort] = useState<Sort>({
+    sortBy: 'name',
+    sortOrder: 'DESC',
+  })
   const [showFilters, setShowFilters] = useState(true);
 
   const { isLoading, isFetching } = useUserContext();
   const { logout } = useAuthContext();
 
-  const filters: OpportunityFilters = useMemo(() => ({
-    onlyClosed: statusFilter === 'closed',
-    onlyOpen: statusFilter === 'open',
-    onlyWon: statusFilter === 'won',
-    onlyDiscussed: statusFilter === 'discussed',
-    sortBy,
-    sortOrder,
-  }), [statusFilter, sortBy, sortOrder]);
+  const filters: OpportunityQuery = useMemo(() => ({
+    filters: (Object.keys(filterLabels) as AllFilters[]).filter(key => key !== 'all').reduce((acc, key) => ({
+      ...acc,
+      [key]: statusFilter === key,
+    }), {} as AppliedFilters),
+    sort: sort,
+  }), [statusFilter, sort]);
 
   const { opportunities, loadingOpportunities, sync, isSyncLoading, isSyncError } = useOpportunities({
     enabled: !isLoading,
@@ -169,13 +170,7 @@ export const Opportunities = () => {
           <div className="flex items-start gap-2 flex-wrap">
             <span className="text-sm font-medium text-gray-600 whitespace-nowrap pt-2">Filter:</span>
             <div className="flex gap-2 flex-wrap flex-1">
-              {[
-                { value: 'all', label: 'All' },
-                { value: 'open', label: 'Open' },
-                { value: 'closed', label: 'Closed' },
-                { value: 'won', label: 'Won' },
-                { value: 'discussed', label: 'Discussed' },
-              ].map(({ value, label }) => (
+              {Object.entries(filterLabels).map(([ value, label ]) => (
                 <button
                   key={value}
                   onClick={() => setStatusFilter(value as any)}
@@ -197,8 +192,8 @@ export const Opportunities = () => {
             <span className="text-sm font-medium text-gray-600 whitespace-nowrap">Sort:</span>
             <div className="flex gap-2 flex-1">
               <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                value={sort.sortBy}
+                onChange={(e) => setSort(prev => ({...prev, sortBy: e.target.value as any}))}
                 className={`flex-1 px-3 py-2 bg-gray-100 rounded-full text-xs font-medium text-gray-700 border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-200 cursor-pointer ${
                   isInitialLoading ? 'opacity-70 cursor-not-allowed' : ''
                 }`}
@@ -212,15 +207,15 @@ export const Opportunities = () => {
                 <option value="stage">Stage</option>
               </select>
               <button
-                onClick={() => setSortOrder(sortOrder === 'ASC' ? 'DESC' : 'ASC')}
+                onClick={() => setSort(prev => ({...prev, sortOrder: prev.sortOrder === 'ASC' ? 'DESC' : 'ASC'}))}
                 className={`p-2 bg-gray-100 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 flex-shrink-0 ${
                   isInitialLoading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-gray-200'
                 }`}
                 disabled={isInitialLoading}
-                title={sortOrder === 'ASC' ? 'Ascending' : 'Descending'}
+                title={sort.sortOrder === 'ASC' ? 'Ascending' : 'Descending'}
               >
                 <svg
-                  className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${sortOrder === 'ASC' ? 'rotate-180' : ''}`}
+                  className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${sort.sortOrder === 'ASC' ? 'rotate-180' : ''}`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"

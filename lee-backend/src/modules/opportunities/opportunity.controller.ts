@@ -17,6 +17,7 @@ export class OpportunityController {
   @Get()
   getAll(
     @Request() req,
+    @Query('onlyMine') onlyMine?: string,
     @Query('onlyClosed') onlyClosed?: string,
     @Query('onlyOpen') onlyOpen?: string,
     @Query('onlyWon') onlyWon?: string,
@@ -27,6 +28,7 @@ export class OpportunityController {
     const userId = req.user.userId;
 
     const filters: GetOpportunitiesFilters = {
+      onlyMine: onlyMine === 'true',
       onlyClosed: onlyClosed === 'true',
       onlyOpen: onlyOpen === 'true',
       onlyWon: onlyWon === 'true',
