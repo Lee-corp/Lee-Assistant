@@ -36,7 +36,6 @@ export const useRoutingState = <State = unknown>() => {
 
       if (changes[LAST_ROUTE_KEY]) {
         const change = changes[LAST_ROUTE_KEY]
-        console.log("Route change detected:", change)
 
         if (change.oldValue) {
           setPreviousRoute(JSON.parse(change.oldValue))

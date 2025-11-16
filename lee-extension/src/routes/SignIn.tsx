@@ -29,13 +29,8 @@ export const SignIn = () => {
     }
   }, [isAuthenticated, isLoading, navigate]);
 
-  useEffect(() => {
-    if(authError) {
-      alert("Authentication Error: " + authError.toString());
-    }
-  }, [authError]);
 
-  const authErrorMessage = authError?.toString() ?? "Generic Error" ;
+  const authErrorMessage = authError?.message ?? "Generic Error" ;
 
   return (
     <div className="flex flex-col p-6 h-full bg-gradient-to-br from-gray-50 to-gray-100">
