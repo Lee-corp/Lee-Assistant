@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useMutation, useQuery, type UseMutateFunction } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type UseMutateFunction } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 import { deleteSFConnection, getOpportunities, syncWithSF, type OpportunityQuery } from "~Shared/Api";
 import { DEFAULT_FILTER } from "~Shared/Constants";
 import { useAuthContext } from "~Shared/Context";
@@ -27,6 +27,7 @@ interface Props {
 
 export const useOpportunities = ( {enabled = true, filters = DEFAULT_FILTER, onError, onSyncError, onSyncSuccess }:Props ): OpportunitiesLogic => {
   const { isAuthenticated } = useAuthContext();
+  const queryClient = useQueryClient();
 
   const { 
     data, 
@@ -35,8 +36,7 @@ export const useOpportunities = ( {enabled = true, filters = DEFAULT_FILTER, onE
     isFetchingNextPage,
     isError, 
     error, 
-    isPending, 
-    refetch 
+    isPending,  
   } = useInfiniteQuery({
     queryKey: ['opportunities', filters],
     queryFn: async({ pageParam }) => await getOpportunities({ ...filters, cursor: pageParam }),
@@ -45,10 +45,8 @@ export const useOpportunities = ( {enabled = true, filters = DEFAULT_FILTER, onE
     enabled: isAuthenticated && enabled,
   });
 
-  // Flatten all pages into a single array of opportunities
-  const opportunities = data?.pages.flatMap(page => page.data);
+  const opportunities = useMemo(() => data?.pages.flatMap(page => page.data), [data]);
   const hasMore = hasNextPage ?? false;
-  // Get total from the first page (all pages have the same total)
   const total = data?.pages[0]?.total ?? 0;
 
   useEffect(() => {
@@ -67,8 +65,8 @@ export const useOpportunities = ( {enabled = true, filters = DEFAULT_FILTER, onE
   const {mutate: sync, isPending: isSyncLoading, isError: isSyncError} = useMutation({
     mutationKey: ['opportunities-sync'],
     mutationFn: async () => {
-      await syncWithSF()
-      await refetch()
+      await syncWithSF();
+      await queryClient.invalidateQueries({ queryKey: ['opportunities', filters] });
     },
     onError:  handleSyncError,
     onSuccess: onSyncSuccess,

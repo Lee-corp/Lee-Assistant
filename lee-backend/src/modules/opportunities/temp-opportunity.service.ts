@@ -81,7 +81,7 @@ export class TempTableService {
   }
 
   async withTempTransaction(tempTableName: string, opportunities: Opportunity[], callback: (manager: EntityManager) => Promise<void>) {
-    this.dataSource.transaction(async manager => {
+    await this.dataSource.transaction(async manager => {
       await this.createTempTable(tempTableName, manager)
 
       await this.insertIntoTempTable(tempTableName, opportunities, manager)

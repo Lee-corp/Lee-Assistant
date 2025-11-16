@@ -6,7 +6,7 @@ import { useRouting } from "~Shared/Context/RoutingContext";
 
 export const Opportunities = () => {
   const {navigate} = useRouting();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState<string | undefined>();
   const debouncedSearchQuery = useDebounce(searchQuery, 500); // Debounce search with 500ms delay
   const [statusFilter, setStatusFilter] = useState<AllFilters>('all');
   const [sort, setSort] = useState<Sort>({
