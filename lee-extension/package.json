@@ -9,8 +9,9 @@
     "dev:firefox": "plasmo dev --target=firefox-mv2",
     "build": "plasmo build",
     "build:firefox": "plasmo build --target=firefox-mv2",
-    "package": "plasmo package",
-    "package:firefox": "plasmo package --target=firefox-mv2",
+    "package": "plasmo package --env=.env.prod",
+    "package:store": "plasmo package --env=.env.prod",
+    "package:firefox": "plasmo package --target=firefox-mv2 --env=.env.prod",
     "format": "prettier --write ."
   },
   "dependencies": {
@@ -38,16 +39,16 @@
     "typescript": "5.9.3"
   },
   "manifest": {
-    "key": "$CRX_ID",
     "host_permissions": [
-      "http://*/*"
+      "https://lee-static.nabil-otsm.dev/*",
+      "https://lee-api.nabil-otsm.dev/*"
     ],
     "permissions": [
-      "tabs",
       "storage",
-      "scripting",
+      "sidePanel",
+      "tabs",
       "activeTab",
-      "sidePanel"
+      "scripting"
     ],
     "browser_specific_settings": {
       "gecko": {
