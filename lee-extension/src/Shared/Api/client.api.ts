@@ -98,7 +98,7 @@ client.interceptors.response.use(
     
     if (error.response?.data?.message) {
       const customError = new Error(error.response.data.message);
-      customError.name = error.name;
+      customError.name = 'Error';
       customError.stack = error.stack;
       return Promise.reject(customError);
     }
