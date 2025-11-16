@@ -51,9 +51,6 @@ export class Opportunity {
   @Column({ type: 'timestamp', name: 'creation_date' })
   creationDate: Date;
 
-  @Column({ name: 'is_deleted_from_source', default: false })
-  isDeletedFromSource: boolean;
-
   @OneToMany(() => UserOpportunity, (user) => user.opportunity, { cascade: true })
   users: UserOpportunity[];
 

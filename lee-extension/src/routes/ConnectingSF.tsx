@@ -61,11 +61,11 @@ export const ConnectingSF = () => {
     } else if (syncStep === 'syncing') {
       sync();
     } else if (syncStep === 'loadingOpportunities') {
-      if(!!opportunities) {
+      if(loadingOpportunities === false) {
         setSyncStep('finished');
       }
     }
-  }, [syncStep, token, sync, navigate]);
+  }, [syncStep, token, sync, navigate, loadingOpportunities]);
 
 
   const getStepContent = () => {
