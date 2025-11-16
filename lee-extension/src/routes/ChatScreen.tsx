@@ -229,17 +229,11 @@ export const AssistantMessage = ({
   return (
     <div className="flex mb-4">
       <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
-        {loading ? (
-          <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          </div>
-        ) : (
-          <img 
-            src={require('/assets/icon.png')} 
-            alt="Lee AI" 
-            className="w-full h-full object-cover"
-          />
-        )}
+        <img 
+          src={require('/assets/icon.png')} 
+          alt="Lee AI" 
+          className="w-full h-full object-cover"
+        />
       </div>
       <div className="w-full max-w-[85%]">
         <div className="bg-white rounded-3xl rounded-tl-lg shadow-lg border border-gray-100 overflow-hidden">
@@ -296,12 +290,6 @@ export const AssistantMessage = ({
               </div>
             </div>
           </div>
-          
-          {loading && (
-            <div className="h-1 w-full bg-gray-100">
-              <div className="h-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full animate-pulse" style={{width: '60%'}}></div>
-            </div>
-          )}
         </div>
       </div>
     </div>
@@ -465,15 +453,15 @@ export const ChatScreen = () => {
                     return (
                       <div className="flex mb-6">
                         <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
+                          <img 
+                            src={require('/assets/icon.png')} 
+                            alt="Lee AI" 
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
                           <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
                             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                          </div>
-                        </div>
-                        <div className="bg-white rounded-3xl shadow-lg p-4 max-w-[85%] border border-gray-100">
-                          <div className="flex items-center space-x-2">
-                            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                            <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '200ms' }}></div>
-                            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '400ms' }}></div>
                           </div>
                         </div>
                       </div>
