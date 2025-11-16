@@ -1,18 +1,22 @@
-import { useOpportunities } from "~Shared/Hooks";
+import { useOpportunities, useDebounce } from "~Shared/Hooks";
 import { useAuthContext, useUserContext } from "~Shared/Context";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { filterLabels, type AllFilters, type AppliedFilters, type OpportunityQuery, type Sort } from "~Shared/Api";
 import { useRouting } from "~Shared/Context/RoutingContext";
 
 export const Opportunities = () => {
   const {navigate} = useRouting();
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebounce(searchQuery, 500); // Debounce search with 500ms delay
   const [statusFilter, setStatusFilter] = useState<AllFilters>('all');
   const [sort, setSort] = useState<Sort>({
     sortBy: 'creationDate',
     sortOrder: 'DESC',
   })
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
+  
+  // Intersection Observer ref for infinite scroll
+  const observerTarget = useRef<HTMLDivElement>(null);
 
   const { isLoading, isFetching } = useUserContext();
   const { logout } = useAuthContext();
@@ -23,30 +27,39 @@ export const Opportunities = () => {
       [key]: statusFilter === key,
     }), {} as AppliedFilters),
     sort: sort,
-  }), [statusFilter, sort]);
+    search: debouncedSearchQuery,
+  }), [statusFilter, sort, debouncedSearchQuery]);
 
-  const { opportunities, loadingOpportunities, sync, isSyncLoading, isSyncError } = useOpportunities({
+  const { opportunities, loadingOpportunities, sync, isSyncLoading, isSyncError, fetchNextPage, isFetchingNextPage, hasMore, total } = useOpportunities({
     enabled: !isLoading,
     filters
   });
 
   const isInitialLoading = isLoading || isFetching || loadingOpportunities;
 
-  // Filter opportunities based on search query
-  const filteredOpportunities = useMemo(() => {
-    if (!opportunities || !searchQuery.trim()) {
-      return opportunities;
-    }
-    
-    const query = searchQuery.toLowerCase().trim();
-    return opportunities.filter(opportunity => 
-      opportunity.name.toLowerCase().includes(query) ||
-      opportunity.clientName?.toLowerCase().includes(query) ||
-      opportunity.stage.toLowerCase().includes(query) ||
-      opportunity.type?.toLowerCase().includes(query) ||
-      opportunity.description?.toLowerCase().includes(query)
+  // Set up intersection observer for infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // When the target element is visible and we have more data to load
+        if (entries[0].isIntersecting && hasMore && !isFetchingNextPage && !isInitialLoading) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 } // Trigger when 10% of the element is visible
     );
-  }, [opportunities, searchQuery]);
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [fetchNextPage, hasMore, isFetchingNextPage, isInitialLoading]);
 
   const handleDisconnect = async () => {
     await logout();
@@ -72,9 +85,14 @@ export const Opportunities = () => {
               <p className="text-sm text-gray-500">
                 {isInitialLoading ? (
                   'Loading opportunities...'
-                ) : searchQuery ? 
-                  `${filteredOpportunities?.length || 0} of ${opportunities?.length || 0} opportunities` :
-                  `${opportunities?.length || 0} opportunities found`
+                ) : searchQuery !== debouncedSearchQuery ? (
+                  <span className="flex items-center gap-1">
+                    <span className="inline-block w-3 h-3 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+                    Searching...
+                  </span>
+                ) : debouncedSearchQuery ? 
+                  `${total} opportunities matching "${debouncedSearchQuery}"` :
+                  `${total} total`
                 }
               </p>
             </div>
@@ -265,9 +283,9 @@ export const Opportunities = () => {
               </div>
             ))}
           </div>
-        ) : filteredOpportunities && filteredOpportunities.length > 0 ? (
+        ) : opportunities && opportunities.length > 0 ? (
           <div className="mx-auto flex w-full flex-wrap justify-center gap-6 sm:justify-start">
-            {filteredOpportunities.map((opportunity) => (
+            {opportunities.map((opportunity) => (
               <div
                 key={opportunity.id}
                 onClick={() => navigate(`/chat`, { state: { opportunity } })}
@@ -316,8 +334,34 @@ export const Opportunities = () => {
                 )}
               </div>
             ))}
-          </div>
-        ) : searchQuery && opportunities && opportunities.length > 0 ? (
+            
+            {/* Infinite scroll trigger - observer target */}
+            <div ref={observerTarget} className="w-full">
+              {isFetchingNextPage && (
+                  <div className="mx-auto flex w-full flex-wrap justify-center gap-6 sm:justify-start">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <div
+                        key={`skeleton-${index}`}
+                        className="group relative flex min-h-[200px] max-w-[600px] w-full flex-col justify-between overflow-hidden rounded-3xl border border-gray-100 bg-white p-6 shadow-md animate-pulse"
+                      >
+                        <div className="flex flex-1 flex-col justify-between">
+                          <div className="space-y-4">
+                            <div className="h-5 w-1/2 rounded-full bg-gray-200"></div>
+                            <div className="flex gap-2">
+                              <div className="h-6 w-24 rounded-full bg-gray-200"></div>
+                              <div className="h-6 w-20 rounded-full bg-gray-100"></div>
+                            </div>
+                            <div className="h-4 w-3/4 rounded-full bg-gray-200"></div>
+                            <div className="h-4 w-1/2 rounded-full bg-gray-100"></div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : debouncedSearchQuery && total === 0 ? (
           // No search results state
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
@@ -326,7 +370,7 @@ export const Opportunities = () => {
               </svg>
               <h3 className="text-lg font-semibold text-gray-800 mb-2">No opportunities found</h3>
               <p className="text-gray-500 mb-4">
-                No opportunities match "<span className="font-semibold text-gray-700">{searchQuery}</span>". Try a different search term.
+                No opportunities match "<span className="font-semibold text-gray-700">{debouncedSearchQuery}</span>". Try a different search term.
               </p>
               <button
                 onClick={() => setSearchQuery("")}

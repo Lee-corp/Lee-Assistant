@@ -24,9 +24,19 @@ export interface Sort {
 export interface OpportunityQuery {
   filters: AppliedFilters,
   sort: Sort,
+  cursor?: string;
+  limit?: number;
+  search?: string;
 }
 
-export const getOpportunities = async ({filters, sort}: OpportunityQuery): Promise<Opportunity[]> => {
+export interface PaginatedOpportunitiesResponse {
+  data: Opportunity[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  total: number;
+}
+
+export const getOpportunities = async ({filters, sort, cursor, limit, search}: OpportunityQuery): Promise<PaginatedOpportunitiesResponse> => {
   const params = new URLSearchParams();
 
   Object.entries(filters).forEach(([key, value]) => {
@@ -37,6 +47,9 @@ export const getOpportunities = async ({filters, sort}: OpportunityQuery): Promi
   })
   if (sort.sortBy) params.append('sortBy', sort.sortBy);
   if (sort.sortOrder) params.append('sortOrder', sort.sortOrder);
+  if (cursor) params.append('cursor', cursor);
+  if (limit) params.append('limit', limit.toString());
+  if (search && search.trim()) params.append('search', search.trim());
 
   const queryString = params.toString();
   const response = await client.get(`/opportunities/${queryString ? `?${queryString}` : ''}`);

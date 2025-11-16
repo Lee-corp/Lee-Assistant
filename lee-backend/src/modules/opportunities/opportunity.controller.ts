@@ -17,6 +17,9 @@ export class OpportunityController {
   @Get()
   getAll(
     @Request() req,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
     @Query('onlyMine') onlyMine?: string,
     @Query('onlyClosed') onlyClosed?: string,
     @Query('onlyOpen') onlyOpen?: string,
@@ -28,6 +31,9 @@ export class OpportunityController {
     const userId = req.user.userId;
 
     const filters: GetOpportunitiesFilters = {
+      cursor,
+      limit: limit ? parseInt(limit, 10) : undefined,
+      search,
       onlyMine: onlyMine === 'true',
       onlyClosed: onlyClosed === 'true',
       onlyOpen: onlyOpen === 'true',
