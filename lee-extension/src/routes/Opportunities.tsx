@@ -114,7 +114,6 @@ export const Opportunities = () => {
                   ? 'cursor-not-allowed opacity-70'
                   : 'hover:bg-gray-200 hover:scale-105'
               }`}
-              disabled={isInitialLoading}
             >
               <span className="truncate">Log out</span>
             </button>

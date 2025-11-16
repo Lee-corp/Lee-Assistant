@@ -1,6 +1,7 @@
 import { useMutation, useQuery, type UseMutateFunction } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { deleteSFConnection, getOpportunities, syncWithSF, type OpportunityQuery } from "~Shared/Api";
+import { DEFAULT_FILTER } from "~Shared/Constants";
 import { useAuthContext } from "~Shared/Context";
 import type { Opportunity } from "~Shared/Types";
 
@@ -14,12 +15,13 @@ interface OpportunitiesLogic {
 
 interface Props {
   enabled: boolean;
-  filters: OpportunityQuery;
+  filters?: OpportunityQuery;
   onError?: (error: Error) => void;
   onSyncError?: (error: any) => void;
+  onSyncSuccess?: () => void;
 }
 
-export const useOpportunities = ( {enabled = true, filters, onError, onSyncError }:Props ): OpportunitiesLogic => {
+export const useOpportunities = ( {enabled = true, filters = DEFAULT_FILTER, onError, onSyncError, onSyncSuccess }:Props ): OpportunitiesLogic => {
   const { isAuthenticated } = useAuthContext();
 
   const {data: opportunities, refetch, isError, error, isPending} = useQuery({
@@ -48,6 +50,7 @@ export const useOpportunities = ( {enabled = true, filters, onError, onSyncError
       await refetch()
     },
     onError:  handleSyncError,
+    onSuccess: onSyncSuccess,
   })
 
   return { opportunities, loadingOpportunities: isPending, sync, isSyncLoading, isSyncError };

@@ -58,7 +58,7 @@ export class OpportunityService {
       }, 'messageCount')
       .where('users.user_id = :userId')
       .setParameter('userId', userId)
-      .limit(1000)
+      .limit(5000)
 
     // Apply filters
     if (filters?.onlyMine) {
