@@ -42,6 +42,7 @@ export class UsersService {
     }
     user.SFConnectionToken = '';
     user.SFInstanceUrl = '';
+    user.SFConnectionRefresh = '';
     return this.usersRepository.save(user);
   }
 

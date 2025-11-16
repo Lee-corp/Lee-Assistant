@@ -15,7 +15,6 @@ export const ConnectToSF = () => {
     if (!token) {
       throw "Not connected"
     }
-    window.open(`${BASE_URL}/auth/salesforce?auth_token=${token}`, '_blank');
     navigate("/connecting");
   }
 
