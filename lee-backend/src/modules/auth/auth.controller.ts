@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, Post, Query, Render, Reques
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
 import { SFOAuthConfig } from 'src/config/salesforce-oauth.config';
-import { LoginDto, RegisterDto, ValidUserDto } from '../../dto/auth.dto';
+import { LoginDto, RegisterDto, ValidUserDto, RefreshTokenDto } from '../../dto/auth.dto';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -31,6 +31,15 @@ export class AuthController {
       return await this.authService.validateSession(validation.token);
     } catch (error) {
       console.log(error)
+      throw new BadRequestException(error.message);
+    }
+  }
+
+  @Post('refresh')
+  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto) {
+    try {
+      return await this.authService.refreshAccessToken(refreshTokenDto.refresh_token);
+    } catch (error) {
       throw new BadRequestException(error.message);
     }
   }

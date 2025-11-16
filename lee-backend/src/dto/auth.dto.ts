@@ -39,3 +39,9 @@ export class ValidUserDto {
   @IsString({ message: 'Token must be a string' })
   token: string;
 }
+
+export class RefreshTokenDto {
+  @IsNotEmpty({ message: 'Refresh token cannot be empty' })
+  @IsString({ message: 'Refresh token must be a string' })
+  refresh_token: string;
+}

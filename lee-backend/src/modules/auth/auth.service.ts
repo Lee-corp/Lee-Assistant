@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import * as jsforce from '@jsforce/jsforce-node'
 import { createHash } from 'node:crypto';
 import { SFOAuthConfig } from 'src/config/salesforce-oauth.config';
+import { jwtConstants } from 'src/config/constants';
 
 @Injectable()
 export class AuthService {
@@ -30,8 +31,18 @@ export class AuthService {
       throw new UnauthorizedException('Invalid username or password');
     }
     const payload = { username: account.username, sub: account.user.id};
+    const accessToken = this.jwtService.sign(payload);
+    const refreshToken = this.jwtService.sign(payload, {
+      expiresIn: jwtConstants.refreshTokenExpiry,
+    });
+
+    // Store refresh token in database
+    account.user.refreshToken = refreshToken;
+    await this.userRepository.save(account.user);
+
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token: accessToken,
+      refresh_token: refreshToken,
     };
   }
 
@@ -54,9 +65,18 @@ export class AuthService {
       account = await this.accountRepository.save(account);
 
       const payload = { username: account.username, sub: account.user.id}
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        expiresIn: jwtConstants.refreshTokenExpiry,
+      });
+
+      // Store refresh token in database
+      user.refreshToken = refreshToken;
+      await this.userRepository.save(user);
 
       return {
-        access_token: this.jwtService.sign(payload)
+        access_token: accessToken,
+        refresh_token: refreshToken,
       };
     } catch (error) {
       // Handle database constraint violation for unique username
@@ -86,6 +106,51 @@ export class AuthService {
       // Token is invalid or expired
       console.log(err)
       throw new Error('Invalid or expired token');
+    }
+  }
+
+  async refreshAccessToken(refreshToken: string) {
+    try {
+      // Verify the refresh token
+      const payload = this.jwtService.verify(refreshToken);
+      
+      // Find user and verify refresh token matches
+      const user = await this.userRepository.findOne({ 
+        where: { id: payload.sub },
+        relations: ['account']
+      });
+
+      if (!user) {
+        console.log('[Auth] Refresh failed: User not found');
+        throw new UnauthorizedException('User not found');
+      }
+
+      // Check if user has a refresh token stored and it matches
+      if (!user.refreshToken) {
+        console.log(`[Auth] Refresh failed: No refresh token stored for user ${user.account.username}`);
+        throw new UnauthorizedException('No refresh token found. Please login again.');
+      }
+
+      if (user.refreshToken !== refreshToken) {
+        console.log(`[Auth] Refresh failed: Invalid refresh token for user ${user.account.username}`);
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+
+      // Generate new access token
+      const newPayload = { username: user.account.username, sub: user.id };
+      const accessToken = this.jwtService.sign(newPayload);
+
+      console.log(`[Auth] ✓ Access token refreshed successfully for user: ${user.account.username} (ID: ${user.id})`);
+
+      return {
+        access_token: accessToken,
+      };
+    } catch (err) {
+      if (err instanceof UnauthorizedException) {
+        throw err;
+      }
+      console.log('[Auth] Refresh failed with error:', err);
+      throw new UnauthorizedException('Invalid or expired refresh token');
     }
   }
 

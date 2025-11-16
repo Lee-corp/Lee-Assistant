@@ -17,7 +17,7 @@ import { LocalStrategy } from './local.strategy';
     PassportModule,
     JwtModule.register({
       secret: jwtConstants.secret,
-      signOptions: { expiresIn: '60m' },
+      signOptions: { expiresIn: jwtConstants.accessTokenExpiry },
     }),
   ],
   providers: [AuthService, LocalStrategy, JwtStrategy],

@@ -32,6 +32,9 @@ export class User {
   @Column({ name: 'sf_instance_url', nullable: true })
   SFInstanceUrl: string;
 
+  @Column({ name: 'refresh_token', nullable: true })
+  refreshToken: string;
+
   @OneToMany(() => UserOpportunity, (opportunity) => opportunity.user, { onDelete: 'CASCADE' })
   opportunities: UserOpportunity[];
 
