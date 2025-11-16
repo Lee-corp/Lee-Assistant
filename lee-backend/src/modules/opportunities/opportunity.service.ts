@@ -3,8 +3,9 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { Conversation, User, Opportunity, UserOpportunity } from '../../entities';
+import { User, Opportunity, UserOpportunity } from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
+import { PaginatedOpportunitiesResponse } from '../../dto/opportunity.dto';
 
 export enum OpportunitySortField {
   CLOSE_DATE = 'closeDate',
@@ -28,6 +29,9 @@ export interface GetOpportunitiesFilters {
   onlyDiscussed?: boolean;
   sortBy?: OpportunitySortField;
   sortOrder?: SortOrder;
+  cursor?: string;
+  limit?: number;
+  search?: string;
 }
 
 @Injectable()
@@ -44,7 +48,13 @@ export class OpportunityService {
     private userRepository: Repository<User>,
   ) { }
 
-  async getAllByUserId(userId: string, filters?: GetOpportunitiesFilters): Promise<Opportunity[]> {
+  async getAllByUserId(
+    userId: string, 
+    filters?: GetOpportunitiesFilters
+  ): Promise<PaginatedOpportunitiesResponse<Opportunity & { messageCount: number }>> {
+    const limit = filters?.limit || 20;
+    const cursor = filters?.cursor;
+
     const queryBuilder = this.opportunityRepository.createQueryBuilder('opportunity')
       .leftJoin('opportunity.users', 'users')
       .addSelect(subQuery => {
@@ -58,44 +68,123 @@ export class OpportunityService {
       }, 'messageCount')
       .where('users.user_id = :userId')
       .setParameter('userId', userId)
-      .limit(5000)
 
-    // Apply filters
+
+    const countQueryBuilder = this.opportunityRepository.createQueryBuilder('opportunity')
+      .leftJoin('opportunity.users', 'users')
+      .where('users.user_id = :userId')
+      .setParameter('userId', userId)
+
     if (filters?.onlyMine) {
       queryBuilder.andWhere('users.is_owner = :flag', {flag: true})
+      countQueryBuilder.andWhere('users.is_owner = :flag', {flag: true})
     }
 
     if (filters?.onlyClosed) {
       queryBuilder.andWhere('LOWER(opportunity.stage) LIKE :closedStage', { closedStage: '%closed%' });
+      countQueryBuilder.andWhere('LOWER(opportunity.stage) LIKE :closedStage', { closedStage: '%closed%' });
     }
 
     if (filters?.onlyOpen) {
       queryBuilder.andWhere('LOWER(opportunity.stage) NOT LIKE :closedStage', { closedStage: '%closed%' });
+      countQueryBuilder.andWhere('LOWER(opportunity.stage) NOT LIKE :closedStage', { closedStage: '%closed%' });
     }
 
     if (filters?.onlyWon) {
       queryBuilder.andWhere('LOWER(opportunity.stage) LIKE :wonStage', { wonStage: '%won%' });
+      countQueryBuilder.andWhere('LOWER(opportunity.stage) LIKE :wonStage', { wonStage: '%won%' });
     }
 
     if (filters?.onlyDiscussed) {
       queryBuilder.andWhere('users.conversation_id IS NOT NULL')
+      countQueryBuilder.andWhere('users.conversation_id IS NOT NULL')
     }
 
-    // Apply sorting
+
+    if (filters?.search && filters.search.trim()) {
+      const keywords = filters.search
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .filter(keyword => keyword.length > 0);
+
+      if (keywords.length > 0) {
+        keywords.forEach((keyword, index) => {
+          const paramName = `searchTerm${index}`;
+          const searchTerm = `%${keyword}%`;
+          const searchCondition = `(
+            LOWER(opportunity.name) LIKE :${paramName} OR
+            LOWER(opportunity.client_name) LIKE :${paramName} OR
+            LOWER(opportunity.description) LIKE :${paramName}
+          )`;
+          
+          queryBuilder.andWhere(searchCondition, { [paramName]: searchTerm });
+          countQueryBuilder.andWhere(searchCondition, { [paramName]: searchTerm });
+        });
+      }
+    }
+    const totalPromise = countQueryBuilder.getCount();
+
     const sortBy = filters?.sortBy || OpportunitySortField.CLOSE_DATE;
     const sortOrder = filters?.sortOrder || SortOrder.DESC;
     queryBuilder.orderBy(`opportunity.${sortBy}`, sortOrder);
+    queryBuilder.addOrderBy('opportunity.id', 'ASC');
 
-    const results = await queryBuilder.getRawAndEntities();
+    if (cursor) {
+      try {
+        const decodedCursor = JSON.parse(Buffer.from(cursor, 'base64').toString('utf-8'));
+        const { lastValue, lastId } = decodedCursor;
+        
+        if (sortOrder === SortOrder.DESC) {
+          queryBuilder.andWhere(
+            `(opportunity.${sortBy} < :lastValue OR (opportunity.${sortBy} = :lastValue AND opportunity.id > :lastId))`,
+            { lastValue, lastId }
+          );
+        } else {
+          queryBuilder.andWhere(
+            `(opportunity.${sortBy} > :lastValue OR (opportunity.${sortBy} = :lastValue AND opportunity.id > :lastId))`,
+            { lastValue, lastId }
+          );
+        }
+      } catch (error) {
+        this.logger.warn(`Invalid cursor provided: ${cursor}`);
+        throw new HttpException('Invalid cursor', HttpStatus.BAD_REQUEST);
+      }
+    }
+    queryBuilder.limit(limit + 1);
+
+    // Execute both queries
+    const [results, total] = await Promise.all([
+      queryBuilder.getRawAndEntities(),
+      totalPromise
+    ]);
 
     const opportunities = results.entities.map((opportunity, i) => ({
       ...opportunity,
       messageCount: parseInt(results.raw[i].messageCount, 10) || 0,
     }));
 
-    this.logger.log(`Returning ${opportunities.length} opportunities for user '${userId}'.`)
+    const hasMore = opportunities.length > limit;
+    const data = hasMore ? opportunities.slice(0, limit) : opportunities;
 
-    return opportunities;
+    let nextCursor: string | null = null;
+    if (hasMore) {
+      const lastItem = data[data.length - 1];
+      const cursorData = {
+        lastValue: lastItem[sortBy],
+        lastId: lastItem.id,
+      };
+      nextCursor = Buffer.from(JSON.stringify(cursorData)).toString('base64');
+    }
+
+    this.logger.log(`Returning ${data.length} of ${total} opportunities for user '${userId}' (hasMore: ${hasMore})`)
+
+    return {
+      data,
+      nextCursor,
+      hasMore,
+      total,
+    };
   }
 
   async getOpportunityById(id: string): Promise<Opportunity | undefined> {

@@ -9,5 +9,6 @@ export const DEFAULT_FILTER: OpportunityQuery = {
     sortBy: 'creationDate',
     sortOrder: 'DESC',
   },
+  limit: 20,
 };
 
