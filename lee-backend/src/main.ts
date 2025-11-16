@@ -21,6 +21,9 @@ async function bootstrap() {
   // Register global exception filter
   app.useGlobalFilters(new AllExceptionsFilter());
 
+  // Serve static files from public directory
+  app.useStaticAssets(join(__dirname, '..', 'public'));
+
   // Set the view engine
   app.setBaseViewsDir(join(__dirname, '../src', 'views'));
   app.setViewEngine('hbs'); // or ejs, pug, etc.
