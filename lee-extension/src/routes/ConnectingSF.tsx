@@ -94,7 +94,7 @@ export const ConnectingSF = () => {
         };
       case 'finished':
         return {
-          title: 'Success! 🎉',
+          title: 'All Set! 🎉',
           description: 'Your Salesforce data has been synced successfully. You can now access your opportunities.',
           showWarning: false,
           showLoading: false,
@@ -185,19 +185,9 @@ export const ConnectingSF = () => {
             )}
             
             {stepContent.showSuccess && (
-              <div className="mb-6">
-                <div className="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center shadow-lg">
-                  <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                  </svg>
-                </div>
-              </div>
-            )}
-
-            {stepContent.showSuccess && (
               <button
                 onClick={handleFinished}
-                className="w-full py-4 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-full hover:from-green-600 hover:to-green-700 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-200 hover:scale-105 shadow-lg"
+                className="w-full py-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-full hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-200 hover:scale-105 shadow-lg"
               >
                 View Opportunities
               </button>
