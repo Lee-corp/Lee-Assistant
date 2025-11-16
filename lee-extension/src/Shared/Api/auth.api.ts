@@ -15,3 +15,8 @@ export const register = async (payload: AuthenticationPayload) => {
 
   return response.data
 }
+
+export const refresh = async (refreshToken: string) => {
+  const response = await client.post('/auth/refresh', { refresh_token: refreshToken });
+  return response.data;
+}

@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode, useState, useEffect, useRef, type SetStateAction, type Dispatch } from 'react';
 import { useStorage } from "@plasmohq/storage/hook";
 import { storage } from '~Shared/Config';
-import { TOKEN_KEY } from '~Shared/Constants';
+import { TOKEN_KEY, REFRESH_TOKEN_KEY } from '~Shared/Constants';
 import { type AuthenticationPayload } from '~Shared/Types';
 import { BASE_URL, login, register, validate } from '~Shared/Api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { useRouting } from './RoutingContext';
 
 export interface AuthContextData {
   token: string | undefined;
+  refreshToken: string | undefined;
   authenticate: (payload: AuthenticationPayload) => void;
   register: (payload: AuthenticationPayload) => void;
   logout: () => Promise<void>;
@@ -21,17 +22,20 @@ export interface AuthContextData {
 
 interface AccessToken {
   access_token: string,
+  refresh_token: string,
 }
 
 export const useAuthState = (): AuthContextData => {
   const queryClient = useQueryClient();
   const [token, setToken, { isLoading: isTokenLoading}] = useStorage<string>(TOKEN_KEY);
+  const [refreshToken, setRefreshToken, { isLoading: isRefreshTokenLoading}] = useStorage<string>(REFRESH_TOKEN_KEY);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isValidating, setIsValidating] = useState(true)
     const {navigate} = useRouting();
 
   const handleLoginSuccess = async (authData: AccessToken) => {
     await setToken(authData.access_token);
+    await setRefreshToken(authData.refresh_token);
     setIsAuthenticated(true);
   }
 
@@ -58,6 +62,7 @@ export const useAuthState = (): AuthContextData => {
     loginQuery.reset();
     setIsAuthenticated(false);
     await storage.remove(TOKEN_KEY);
+    await storage.remove(REFRESH_TOKEN_KEY);
     queryClient.removeQueries();
   };
 
@@ -77,6 +82,7 @@ export const useAuthState = (): AuthContextData => {
 
   return {
     token,
+    refreshToken,
     authenticate: loginQuery.mutate,
     register: registerQuery.mutate,
     logout,
@@ -90,6 +96,7 @@ export const useAuthState = (): AuthContextData => {
 
 const defaultAuthContext: AuthContextData = {
   token: undefined,
+  refreshToken: undefined,
   authenticate: () => {},
   register: () => {},
   logout: () => Promise.resolve(),
