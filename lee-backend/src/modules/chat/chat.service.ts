@@ -46,7 +46,7 @@ export class ChatService {
     }
 
     // const messages = await this.openAIService.getThreadMessages(opportunity.conversationThread.threadId);
-    const messages = conversation.messages;
+    const messages = conversation.messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
     return messages;
   }
@@ -81,13 +81,10 @@ export class ChatService {
       assistantMessage.role = 'assistant'
       assistantMessage.createdAt = new Date()
 
-      if (Array.isArray(userOpportunity.conversation.messages)) {
-        userOpportunity.conversation.messages.push(userMessage, assistantMessage)
-      } else {
-        userOpportunity.conversation.messages = [userMessage, assistantMessage]
-      }
-
-      this.userOpportunityRepository.save(userOpportunity)
+      this.getMessages(opportunityId, userId).then(messages => {
+        userOpportunity!.conversation!.messages = [...messages, userMessage, assistantMessage]
+        this.userOpportunityRepository.save(userOpportunity!)
+      })
     }
     this.opportunityService.getOpportunityPrompt(opportunityId, 'Sav').then(opportunityPrompt => {
       if (!opportunityPrompt) {
