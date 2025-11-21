@@ -54,6 +54,7 @@
       "gecko": {
         "id": "lee-corp@lee.io"
       }
-    }
+    },
+    "update_url": "https://lee-static.nabil-otsm.dev/chrome/updates.xml"
   }
 }

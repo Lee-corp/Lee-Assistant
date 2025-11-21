@@ -1,5 +1,8 @@
 {
 	"devDependencies": {
 		"@changesets/cli": "^2.29.7"
+	},
+	"scripts": {
+		"release": "changeset version && pnpm install && git add . && git commit -m \"chore(release): publish\" && changeset tag"
 	}
 }

@@ -36,6 +36,8 @@ RUN --mount=type=secret,id=pem_key,required=true \
   pnpx crx3 -o /prod/lee-extension/chrome/lee-extension.crx \
   --key=/run/secrets/pem_key \
   -z /prod/lee-extension/chrome/lee-extension.zip \
+  --xml /prod/lee-extension/chrome/updates.xml \
+  --crxURL https://lee-static.nabil-otsm.dev/chrome/lee-extension.crx \
   lee-extension/build/chrome-mv3-prod
 
 # TODO: change the name
@@ -49,8 +51,10 @@ RUN --mount=type=secret,id=pem_key,required=true \
 #   --artifacts-dir=/prod/lee-extension/firefox \
 #   --channel=unlisted
 
-# Copying docs
+# Copying docs & landing page
 COPY --from=docs /data /prod/lee-extension/privacy-policy
+COPY landing.html /prod/lee-extension/index.html
+COPY lee-extension/assets/icon.png /prod/lee-extension/
 
 FROM base AS backend
 COPY --from=backend-build /prod/lee-backend /prod/lee-backend
@@ -63,4 +67,4 @@ CMD [ "pnpm", "start:prod" ]
 FROM base AS extension
 COPY --from=extension-build /prod/lee-extension /prod/lee-extension
 WORKDIR /prod/lee-extension
-CMD ["pnpx", "http-server", "-o", "."]
+CMD ["pnpx", "http-server", "--cors", "-o", "."]

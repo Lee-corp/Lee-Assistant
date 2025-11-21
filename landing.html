@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lee Agent - Your Intelligent Sales Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <style>
+        :root {
+            /* Light Theme (Default) */
+            --bg-gradient-start: #f9fafb;
+            /* gray-50 */
+            --bg-gradient-end: #f3f4f6;
+            /* gray-100 */
+            --text-primary: #1f2937;
+            /* gray-800 */
+            --text-secondary: #4b5563;
+            /* gray-600 */
+            --text-muted: #9ca3af;
+            /* gray-400 */
+
+            --primary-gradient: linear-gradient(to right, #4f46e5, #9333ea);
+            /* indigo-600 to purple-600 */
+            --primary-gradient-hover: linear-gradient(to right, #4338ca, #7e22ce);
+            /* indigo-700 to purple-700 */
+
+            --card-bg: #ffffff;
+            --input-bg: #f3f4f6;
+            /* gray-100 */
+            --header-bg: rgba(255, 255, 255, 0.8);
+            --header-border: rgba(229, 231, 235, 0.5);
+
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+            --feature-icon-bg: #f3f4f6;
+            --integration-badge-bg: #f9fafb;
+            --integration-badge-border: #e5e7eb;
+            --footer-bg: white;
+            --footer-border: #e5e7eb;
+            --btn-secondary-bg: white;
+            --btn-secondary-text: #4b5563;
+            --btn-secondary-border: #e5e7eb;
+            --btn-secondary-hover-bg: #f9fafb;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme (Extension Colors) */
+            --bg-gradient-start: #0F0F23;
+            /* dark-bg */
+            --bg-gradient-end: #1A1A2E;
+            /* dark-bg-secondary */
+            --text-primary: #FFFFFF;
+            /* text-primary */
+            --text-secondary: #E5E7EB;
+            /* text-secondary */
+            --text-muted: #9CA3AF;
+            /* text-muted */
+
+            --card-bg: rgba(26, 26, 46, 0.8);
+            /* card-bg */
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --header-bg: rgba(15, 15, 35, 0.8);
+            --header-border: rgba(255, 255, 255, 0.1);
+
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.4);
+
+            --feature-icon-bg: rgba(255, 255, 255, 0.05);
+            --integration-badge-bg: rgba(26, 26, 46, 0.8);
+            --integration-badge-border: rgba(255, 255, 255, 0.1);
+            --footer-bg: #0F0F23;
+            --footer-border: rgba(255, 255, 255, 0.1);
+            --btn-secondary-bg: rgba(255, 255, 255, 0.05);
+            --btn-secondary-text: #E5E7EB;
+            --btn-secondary-border: rgba(255, 255, 255, 0.1);
+            --btn-secondary-hover-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background: linear-gradient(to bottom right, var(--bg-gradient-start), var(--bg-gradient-end));
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* Header */
+        .header {
+            background: var(--header-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 1rem 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid var(--header-border);
+            transition: all 0.3s ease;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo img {
+            height: 40px;
+            width: 40px;
+            border-radius: 50%;
+            box-shadow: var(--shadow-md);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: #4f46e5;
+            /* indigo-600 */
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-toggle:hover {
+            background: var(--feature-icon-bg);
+            color: var(--text-primary);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 10rem 2rem 6rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-logo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-xl);
+            animation: pulse-zoom 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-zoom {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            margin-bottom: 3rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.875rem 2rem;
+            border-radius: 9999px;
+            /* rounded-full */
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-gradient-hover);
+        }
+
+        .btn-secondary {
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-text);
+            border: 1px solid var(--btn-secondary-border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--btn-secondary-hover-bg);
+            color: var(--text-primary);
+        }
+
+        /* Section Styles */
+        .section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 6rem 2rem;
+        }
+
+        .section h2 {
+            text-align: center;
+            font-size: 2.25rem;
+            margin-bottom: 3rem;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        /* Features Grid */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            /* rounded-3xl */
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--header-border);
+            transition: all 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            display: inline-block;
+            padding: 1rem;
+            background: var(--feature-icon-bg);
+            border-radius: 1rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Integration Section */
+        .salesforce-integration {
+            background: var(--card-bg);
+            padding: 6rem 2rem;
+            text-align: center;
+            border-top: 1px solid var(--header-border);
+            border-bottom: 1px solid var(--header-border);
+        }
+
+        .integration-badge {
+            display: inline-block;
+            background: var(--integration-badge-bg);
+            padding: 3rem 4rem;
+            border-radius: 2rem;
+            box-shadow: var(--shadow-lg);
+            margin-top: 2rem;
+            border: 1px solid var(--integration-badge-border);
+        }
+
+        .integration-badge h3 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #00a1e0 0%, #0077a6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        /* Contact Form */
+        .contact-section {
+            background: transparent;
+        }
+
+        .contact-form {
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            /* rounded-3xl */
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--header-border);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: var(--input-bg);
+            border: 1px solid transparent;
+            border-radius: 9999px;
+            /* rounded-full */
+            font-size: 1rem;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            border-radius: 1.5rem;
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            background: var(--card-bg);
+            box-shadow: 0 0 0 2px #6366f1;
+            /* indigo-500 ring */
+            border-color: #6366f1;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--footer-bg);
+            color: var(--text-secondary);
+            padding: 4rem 2rem 2rem;
+            text-align: center;
+            border-top: 1px solid var(--footer-border);
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: #4f46e5;
+        }
+
+        .success-message {
+            display: none;
+            background: #ecfdf5;
+            /* green-50 */
+            color: #047857;
+            /* green-700 */
+            padding: 1rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            border: 1px solid #a7f3d0;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .nav-links {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <nav class="nav-container">
+            <a href="#" class="logo">
+                <img src="icon.png" alt="Lee Agent Logo">
+                Lee Agent
+            </a>
+            <ul class="nav-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#integration">Integration</a></li>
+                <li><a href="#contact">Contact</a></li>
+                <li>
+                    <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+                        <!-- Sun Icon -->
+                        <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <!-- Moon Icon -->
+                        <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <div data-aos="fade-up">
+            <img src="icon.png" alt="Lee Agent Logo" class="hero-logo">
+            <h1>Supercharge Your Sales<br>with Lee</h1>
+            <p>The intelligent agent that understands your sales workflow and integrates seamlessly with Salesforce</p>
+            <div class="cta-buttons">
+                <a href="https://lee-static.nabil-otsm.dev/chrome/lee-extension.crx" class="btn btn-primary">Download
+                    for Chrome</a>
+                <a href="https://lee-static.nabil-otsm.dev/firefox/lee-extension.xpi" class="btn btn-secondary">Download
+                    for Firefox</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="features">
+        <h2 data-aos="fade-up">Why Sales Teams Love Lee</h2>
+        <div class="features">
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="feature-icon">🤖</div>
+                <h3>AI-Powered Insights</h3>
+                <p>Get intelligent recommendations on leads, opportunities, and next best actions based on your sales
+                    data and patterns.</p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="feature-icon">⚡</div>
+                <h3>Instant Automation</h3>
+                <p>Automate repetitive tasks like data entry, follow-up emails, and meeting scheduling so you can focus
+                    on closing deals.</p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="feature-icon">📊</div>
+                <h3>Real-Time Analytics</h3>
+                <p>Access comprehensive analytics and forecasting directly in your browser while working on any sales
+                    platform.</p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="feature-icon">💬</div>
+                <h3>Smart Communication</h3>
+                <p>Generate personalized email drafts, conversation starters, and proposal content with AI-assisted
+                    writing.</p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="feature-icon">🎯</div>
+                <h3>Lead Scoring</h3>
+                <p>Automatically prioritize leads based on engagement, fit, and likelihood to convert using advanced AI
+                    algorithms.</p>
+            </div>
+            <div class="feature-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="feature-icon">🔔</div>
+                <h3>Smart Reminders</h3>
+                <p>Never miss a follow-up with intelligent reminders that learn from your sales cycle and customer
+                    behavior.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="salesforce-integration" id="integration">
+        <div class="section" style="padding: 0;">
+            <h2 data-aos="fade-up">Built for Salesforce</h2>
+            <p style="font-size: 1.2rem; margin-bottom: 1rem; color: var(--text-secondary);" data-aos="fade-up"
+                data-aos-delay="100">Seamlessly integrates with your existing Salesforce workflow</p>
+            <div class="integration-badge" data-aos="zoom-in" data-aos-delay="200">
+                <h3>⚡ Salesforce Ready</h3>
+                <p style="color: var(--text-secondary);">One-click setup • Sync in real-time • Works with all Salesforce
+                    editions</p>
+            </div>
+            <p style="margin-top: 3rem; color: var(--text-secondary); max-width: 600px; margin-left: auto; margin-right: auto;"
+                data-aos="fade-up" data-aos-delay="300">Access all your Salesforce data, update records, and leverage AI
+                insights without ever leaving your current tab.</p>
+        </div>
+    </section>
+
+    <section class="section contact-section" id="contact">
+        <h2 data-aos="fade-up">Get in Touch</h2>
+        <div class="contact-form" data-aos="fade-up" data-aos-delay="200">
+            <div class="success-message" id="successMessage">
+                Thank you! We'll get back to you soon.
+            </div>
+            <form id="contactForm">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" required placeholder="Enter your name">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label for="company">Company</label>
+                    <input type="text" id="company" name="company" placeholder="Enter your company">
+                </div>
+                <div class="form-group">
+                    <label for="message">Message</label>
+                    <textarea id="message" name="message" required placeholder="How can we help?"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
+            </form>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="footer-links">
+            <a href="https://lee-static.nabil-otsm.dev/privacy-policy/privacy-policy.html">Privacy Policy</a>
+            <a href="#terms">Terms of Service</a>
+            <a href="#support">Support</a>
+            <a href="#docs">Documentation</a>
+        </div>
+        <p>&copy; 2025 Lee Corp. All rights reserved.</p>
+    </footer>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        // Initialize AOS
+        AOS.init({
+            duration: 800,
+            once: true,
+            offset: 100
+        });
+
+        // Theme Toggle Logic
+        const themeToggle = document.getElementById('themeToggle');
+        const sunIcon = themeToggle.querySelector('.sun-icon');
+        const moonIcon = themeToggle.querySelector('.moon-icon');
+
+        // Check for saved theme preference
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            sunIcon.style.display = 'block';
+            moonIcon.style.display = 'none';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            if (currentTheme === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+                sunIcon.style.display = 'none';
+                moonIcon.style.display = 'block';
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+                sunIcon.style.display = 'block';
+                moonIcon.style.display = 'none';
+            }
+        });
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Contact form handling
+        document.getElementById('contactForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const formData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                company: document.getElementById('company').value,
+                message: document.getElementById('message').value
+            };
+
+            console.log('Form submitted:', formData);
+
+            // Show success message
+            document.getElementById('successMessage').style.display = 'block';
+
+            // Reset form
+            this.reset();
+
+            // Hide success message after 5 seconds
+            setTimeout(() => {
+                document.getElementById('successMessage').style.display = 'none';
+            }, 5000);
+        });
+    </script>
+</body>
+
+</html>
