@@ -1,0 +1,57 @@
+name: Check for Changesets
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+jobs:
+  changeset-check:
+    runs-on: ubuntu-latest
+    name: Check for changeset files
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          # Fetch enough history to compare with base branch
+          fetch-depth: 0
+      
+      - name: Get changed files
+        id: changed-files
+        run: |
+          # Get list of changed files in the PR
+          git diff --name-only origin/${{ github.base_ref }}...HEAD > changed_files.txt
+          
+          echo "Changed files:"
+          cat changed_files.txt
+          
+          # Check for new changeset files (exclude README.md and config.json)
+          NEW_CHANGESETS=$(grep '^\.changeset/.*\.md$' changed_files.txt | grep -v 'README.md' | grep -v 'config.json' || true)
+          
+          if [ -n "$NEW_CHANGESETS" ]; then
+            echo "found=true" >> $GITHUB_OUTPUT
+            echo "files<<EOF" >> $GITHUB_OUTPUT
+            echo "$NEW_CHANGESETS" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Check changeset status
+        if: steps.changed-files.outputs.found == 'false'
+        run: |
+          echo "❌ No changeset files found in this PR!"
+          echo "Please add a changeset by running: npx changeset"
+          echo ""
+          echo "This PR modifies code but doesn't include a changeset."
+          echo "Add a changeset to describe the changes for the changelog."
+          exit 1
+      
+      - name: Success message
+        if: steps.changed-files.outputs.found == 'true'
+        run: |
+          echo "✅ Changeset files found:"
+          echo "${{ steps.changed-files.outputs.files }}"
+          echo ""
+          echo "Great! This PR includes changeset files."
