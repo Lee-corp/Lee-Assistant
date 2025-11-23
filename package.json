@@ -5,7 +5,7 @@
 		"husky": "^9.1.7"
 	},
 	"scripts": {
-		"release": "changeset version && pnpm install && git add . && git commit -m \"chore(release): publish\" && changeset tag",
+		"release": "./scripts/release.sh",
 		"precommit": "./scripts/create_changeset.sh",
 		"prepare": "husky"
 	}
