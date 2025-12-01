@@ -57,6 +57,8 @@ services:
     build:
       dockerfile: Dockerfile
       target: extension
+      args:
+        PLASMO_PUBLIC_API_STATIC_URL: ${PLASMO_PUBLIC_API_STATIC_URL}
       secrets:
         - jwt_issuer
         - jwt_secret

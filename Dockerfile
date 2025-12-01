@@ -31,13 +31,16 @@ RUN pnpm run --filter=lee-extension build --target=firefox-mv2
 
 RUN mkdir -p /prod/lee-extension /prod/lee-extension/chrome /prod/lee-extension/firefox /prod/lee-extension/privacy-policy
 
+ARG PLASMO_PUBLIC_API_STATIC_URL=https://lee-static.nabil-otsm.dev
+ENV PLASMO_PUBLIC_API_STATIC_URL=$PLASMO_PUBLIC_API_STATIC_URL
+
 # TODO: add pem file
 RUN --mount=type=secret,id=pem_key,required=true \
   pnpx crx3 -o /prod/lee-extension/chrome/lee-extension.crx \
   --key=/run/secrets/pem_key \
   -z /prod/lee-extension/chrome/lee-extension.zip \
   --xml /prod/lee-extension/chrome/updates.xml \
-  --crxURL https://lee-static.nabil-otsm.dev/chrome/lee-extension.crx \
+  --crxURL $PLASMO_PUBLIC_API_STATIC_URL/chrome/lee-extension.crx \
   lee-extension/build/chrome-mv3-prod
 
 # TODO: change the name

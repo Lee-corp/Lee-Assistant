@@ -41,9 +41,10 @@
     "typescript": "5.9.3"
   },
   "manifest": {
+    "key": "$CRX_KEY",
     "host_permissions": [
-      "https://lee-static.nabil-otsm.dev/*",
-      "https://lee-api.nabil-otsm.dev/*"
+      "$PLASMO_PUBLIC_API_URL/*",
+      "$PLASMO_PUBLIC_API_STATIC_URL/*"
     ],
     "permissions": [
       "storage",
@@ -54,6 +55,6 @@
         "id": "lee-corp@lee.io"
       }
     },
-    "update_url": "https://lee-static.nabil-otsm.dev/chrome/updates.xml"
+    "update_url": "$PLASMO_PUBLIC_API_STATIC_URL/chrome/updates.xml"
   }
 }
