@@ -13,7 +13,15 @@ case $answer in
 esac
 
 SCRIPT_OUTPUT=$(mktemp)
-script -q -c "pnpm changeset" "$SCRIPT_OUTPUT"
+if [[ "$(uname)" == "Darwin" ]]; then
+    # macOS: BSD script syntax
+    script -q "$SCRIPT_OUTPUT" pnpm changeset
+    CHANGESET_EXIT_CODE=$?
+else
+    # Linux: GNU script syntax
+    script -q -c "pnpm changeset" "$SCRIPT_OUTPUT"
+    CHANGESET_EXIT_CODE=$?
+fi
 CHANGESET_EXIT_CODE=$?
 
 if [ $CHANGESET_EXIT_CODE -eq 0 ]; then
