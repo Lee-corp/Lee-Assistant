@@ -2,7 +2,8 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ResponseState } from 'src/types/agent.types';
 import { Repository } from 'typeorm';
-import { AiAgentService } from '../ai-agent/ai-agent.service';
+import { AiAgentService, FunctionToolAction } from '../ai-agent/ai-agent.service';
+import { WebSearchService } from '../ai-agent/web-search.service';
 import { OpportunityService } from '../opportunities/opportunity.service';
 import { Conversation, Message, UserOpportunity } from '../../entities';
 
@@ -13,6 +14,7 @@ export class ChatService {
   constructor(
     private readonly agentService: AiAgentService,
     private readonly opportunityService: OpportunityService,
+    private readonly webSearchService: WebSearchService,
     @InjectRepository(Conversation)
     private conversationRepository: Repository<Conversation>,
     @InjectRepository(UserOpportunity)
@@ -103,14 +105,40 @@ export class ChatService {
       if (!userOpportunity.conversation) {
         userOpportunity.conversation = new Conversation()
         userOpportunity.conversation.conversationStartDate = new Date()
-        userOpportunity.conversation.model = 'o4-mini'
+        userOpportunity.conversation.model = 'o4-mini' 
         userOpportunity.conversation.messages = []
       }
+
+      // Define the web search tool for company research
+      const functionTools: Record<string, FunctionToolAction> = {
+        search_company_info: new FunctionToolAction(
+          'Search the internet for information about a company. Use this when you need to find details about the prospect company, their industry, competitors, recent news, or any external information that could help with the sales opportunity.',
+          {
+            type: 'object',
+            properties: {
+              company_name: {
+                type: 'string',
+                description: 'The name of the company to search for',
+              },
+            },
+            required: ['company_name'],
+            additionalProperties: false,
+          },
+          async (args: { company_name: string }) => {
+            this.logger.log(`Tool call: Searching for company "${args.company_name}"`);
+            const info = await this.webSearchService.searchCompany(args.company_name);
+            return this.webSearchService.formatForLLM(info);
+          },
+          true
+        ),
+      };
+
       try {
         this.agentService.processMessage(textMessage, {
           instructions: opportunityPrompt.prompt,
           model: userOpportunity.conversation.model,
           lastResponseId: userOpportunity.conversation.lastResponseId,
+          functionTools,
         })
       } catch (e) {
         console.debug("Unable to complete message processing", e)

@@ -192,13 +192,17 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
 
       return await this.client.responses.create(kwargs);
     } catch (error: any) {
-      if (error.type === 'rate_limit_error') {
-        throw new ResponseError("Rate limit hit");
-      } else if (error instanceof OpenAI.APIError) {
-        throw new ResponseError("API error occurred");
-      } else {
-        throw new ResponseError("Unexpected error while getting API response");
-      }
+      this.logger.error(`[OpenAI API] Error: ${error?.message || error}`);
+      // Instead of throwing, return a dummy stream that emits an error state
+      const { Readable } = require('stream');
+      const errorStream = new Readable({
+        objectMode: true,
+        read() {
+          this.push({ type: 'error', message: 'LLM API error: ' + (error?.message || 'Unknown error') });
+          this.push(null);
+        }
+      });
+      return errorStream;
     }
   }
 
@@ -218,7 +222,8 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
     const name = toolCall.name;
 
     if (!(name in this.toolActions)) {
-      throw new ToolError(`Unable to find tool with name '${name}'`);
+      this.logger.error(`Unable to find tool with name '${name}'`);
+      return JSON.stringify({ error: `Tool error: Unable to find tool with name '${name}'.`, success: false });
     }
 
     try {
@@ -230,15 +235,19 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
         ? await action(args)
         : action(args);
 
-      return this._formatToolResponse(response);
+      // Always return a JSON stringified object
+      return typeof response === 'string' ? response : JSON.stringify(response);
     } catch (error: any) {
+      this.logger.error(`Tool execution error for '${name}': ${error?.message || error}`);
+      let errorMsg;
       if (error instanceof SyntaxError) {
-        throw new ToolError(`Unable to parse arguments: ${toolCall.arguments}`);
+        errorMsg = `Tool error: Unable to parse arguments: ${toolCall.arguments}`;
       } else if (error.name === 'MongoError' || error.name === 'PyMongoError') {
-        throw new ToolError(`Unable to execute mongodb query: ${error.message}`);
+        errorMsg = `Tool error: Unable to execute mongodb query: ${error.message}`;
       } else {
-        throw new ToolError(`Error executing function: '${name}'`);
+        errorMsg = `Tool error: ${error?.message || 'Unknown error executing function.'}`;
       }
+      return JSON.stringify({ error: errorMsg, success: false });
     }
   }
 
@@ -402,11 +411,10 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
           this.emit('state', {type: 'loading', message: "Fetching data..."});
         } else {
           this._innerState.hasFunctionCalls = true;
-          
           try {
             const output = await this._handleToolCall(item);
             this._innerState.newItems.push({
-              id: 'output-' + Date.now(),
+              id: item.id ?? ('output-' + Date.now()),
               type: "function_call_output",
               call_id: item.call_id,
               output: output
@@ -420,15 +428,13 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
               this.logger.warn(`[function_tool_call][error] ${error.stack}`);
               result = "An unexpected error occurred while calling the function_tool.";
             }
-            
             this._innerState.newItems.push({
-              id: 'output-' + Date.now(),
+              id: item.id ?? ('output-' + Date.now()),
               type: "function_call_output",
               call_id: item.call_id,
               output: `Unable to run tool: ${result}`
             });
           }
-          
           this.emit('state', {type: 'loading', message: "Done fetching data."});
         }
         break;
@@ -587,14 +593,11 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
         break;
 
       } catch (error: any) {
-        if (attempt === this.maxRetries - 1) {
-          this.emit('state', {type: "error", message: error.message});
-          throw error;
-        }
 
-        this.logger.log(error.stack);
-        this.logger.log(`Error while getting response, retrying in ${retryDelay}ms...`);
-        await new Promise(resolve => setTimeout(resolve, retryDelay));
+        this.logger.error(`Error while getting response: ${error?.message || error}`);
+        // Instead of retrying forever, emit an error state and break
+        this.emit('state', { type: 'error', message: 'LLM API error: ' + (error?.message || 'Unknown error') });
+        break;
       }
     }
   }
