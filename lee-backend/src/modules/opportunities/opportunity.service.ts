@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User, Opportunity, UserOpportunity } from '../../entities';
+import { User, Opportunity, UserOpportunity, OpportunityRawData } from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
 import { PaginatedOpportunitiesResponse } from '../../dto/opportunity.dto';
 
@@ -44,6 +44,8 @@ export class OpportunityService {
     private jwtService: JwtService,
     @InjectRepository(Opportunity)
     private opportunityRepository: Repository<Opportunity>,
+    @InjectRepository(OpportunityRawData)
+    private opportunityRawDataRepository: Repository<OpportunityRawData>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
   ) { }
@@ -194,6 +196,21 @@ export class OpportunityService {
     return opportunity ?? undefined;
   }
 
+  async getRawDataBySourceId(sourceId: string): Promise<OpportunityRawData | null> {
+    const rawData = await this.opportunityRawDataRepository.findOne({ where: { sourceId } });
+    this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`)
+    return rawData;
+  }
+
+  async getRawDataByOpportunityId(opportunityId: string): Promise<OpportunityRawData | null> {
+    const opportunity = await this.opportunityRepository.findOne({ where: { id: opportunityId } });
+    if (!opportunity) {
+      this.logger.warn(`Opportunity '${opportunityId}' not found`)
+      return null;
+    }
+    return this.getRawDataBySourceId(opportunity.salesforceOpportunityId);
+  }
+
   async syncWithSFUsingTempTable(userId: string): Promise<Opportunity[]> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
@@ -213,7 +230,7 @@ export class OpportunityService {
       throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
     }
 
-    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
+    const { opportunities: sfOpportunities, rawRecords } = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
 
     const ownedOpportunities = sfOpportunities.filter(sf => sf.isOwner).map(sf => sf.Id)
 
@@ -245,7 +262,8 @@ export class OpportunityService {
     // Insert new opportunities that do not exist yet
     await this.tempTableService.withTempTransaction(tempTable, newOpportunities, async manager => {
       this.logger.log(`Inserting new opportunities and updating existing...`)
-      const insertionResults = await manager.query(`
+      // Use a single upsert query - already optimized with ON CONFLICT
+      await manager.query(`
         INSERT INTO opportunities (source_id, name, description, stage, client_name, close_date, link, amount, type, probability, lead_source, creation_date)
         SELECT source_id, name, description, stage, client_name, close_date, link, amount, type, probability, lead_source, creation_date
         FROM ${tempTable}
@@ -265,17 +283,23 @@ export class OpportunityService {
       `)
 
       this.logger.log(`Soft deleting existing links between user '${userId}' and opportunities...`)
-      const deletionResults = await manager.query(`
+      // Optimized: Use NOT EXISTS instead of NOT IN (faster for large datasets)
+      // Also filter by user_id to only affect current user's opportunities
+      await manager.query(`
         UPDATE user_opportunities u
         SET is_deleted_from_source = true
-        WHERE is_deleted_from_source = false
-        AND opportunity_id NOT IN  (
-          SELECT o.id FROM ${tempTable} t INNER JOIN opportunities o ON t.source_id = o.source_id
-        );
-      `)
+        WHERE u.user_id = $1::uuid
+          AND u.is_deleted_from_source = false
+          AND NOT EXISTS (
+            SELECT 1 
+            FROM ${tempTable} t 
+            INNER JOIN opportunities o ON t.source_id = o.source_id
+            WHERE o.id = u.opportunity_id
+          );
+      `, [userId])
 
       this.logger.log(`Inserting links between user '${userId}' and opportunities...`)
-      const userOpsResults = await manager.query(`
+      await manager.query(`
         INSERT INTO user_opportunities (user_id, opportunity_id, is_owner)
         SELECT
           $1::uuid as user_id,
@@ -284,9 +308,34 @@ export class OpportunityService {
         FROM ${tempTable} t INNER JOIN opportunities o ON o.source_id = t.source_id
         ON CONFLICT (user_id, opportunity_id) DO UPDATE 
         SET
-          is_owner = EXCLUDED.is_owner
+          is_owner = EXCLUDED.is_owner,
+          is_deleted_from_source = false
         ;
       `, [userId, ownedOpportunities])
+
+
+      // Save raw data in batches to avoid memory issues
+      const BATCH_SIZE = 10000;
+      this.logger.log(`Saving raw data for ${rawRecords.length} opportunities in batches of ${BATCH_SIZE}...`)
+      const syncedAt = new Date();
+      for (let i = 0; i < rawRecords.length; i += BATCH_SIZE) {
+        const batch = rawRecords.slice(i, i + BATCH_SIZE);
+        const sourceIds = batch.map(r => r.Id);
+        const syncedAts = batch.map(() => syncedAt);
+        const rawDataJsons = batch.map(r => JSON.stringify(r));
+        await manager.query(`
+          INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
+          SELECT * FROM unnest($1::text[], $2::timestamp[], $3::jsonb[])
+          ON CONFLICT (source_id) DO UPDATE
+          SET
+            synced_at = EXCLUDED.synced_at,
+            raw_data = EXCLUDED.raw_data,
+            updated_at = now()
+          ;
+        `, [sourceIds, syncedAts, rawDataJsons])
+        this.logger.log(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: Saved ${batch.length} raw data records.`)
+      }
+      this.logger.log(`All raw data saved successfully!`)
 
     })
 
@@ -317,7 +366,7 @@ export class OpportunityService {
     }
 
     // Second we connect to Salesforce API to retrieve all opportunities related to the user
-    const sfOpportunities = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
+    const { opportunities: sfOpportunities } = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
 
     // TODO: Do not delete just mark as deleted on Salesforce
     // if there is some opportunities that have been deleted in Salesforce, we remove them from our database
@@ -377,10 +426,80 @@ export class OpportunityService {
     return newOpportunities;
   }
 
+  /**
+   * Formats raw Salesforce data for LLM consumption.
+   * Filters out technical fields and formats values for readability.
+   */
+  private formatRawDataForLLM(rawData: Record<string, any>): string {
+    // Fields to exclude (technical, internal, or redundant)
+    const excludePatterns = [
+      /^TECH_/i,           // Technical fields
+      /^chargebeeapps__/i, // Billing system fields
+      /^attributes$/i,     // Salesforce metadata
+      /^Id$/i,             // Already have this
+      /SystemModstamp/i,   // System timestamps
+      /^Is[A-Z]/,          // Boolean flags we already process
+    ];
+
+    // Fields we already show in the basic info
+    const alreadyShownFields = [
+      'Name', 'Description', 'StageName', 'Type', 'Amount', 
+      'Probability', 'LeadSource', 'CreatedDate', 'CloseDate'
+    ];
+
+    const formattedEntries: string[] = [];
+
+    for (const [key, value] of Object.entries(rawData)) {
+      // Skip null/undefined/empty values
+      if (value === null || value === undefined || value === '') continue;
+
+      // Skip excluded patterns
+      if (excludePatterns.some(pattern => pattern.test(key))) continue;
+
+      // Skip already shown fields
+      if (alreadyShownFields.includes(key)) continue;
+
+      // Format the key (convert CamelCase and __c to readable format)
+      const formattedKey = key
+        .replace(/__c$/, '') // Remove custom field suffix
+        .replace(/_/g, ' ')  // Replace underscores with spaces
+        .replace(/([a-z])([A-Z])/g, '$1 $2'); // Add space between camelCase
+
+      // Format the value
+      let formattedValue = value;
+      if (typeof value === 'object') {
+        formattedValue = JSON.stringify(value);
+      }
+
+      formattedEntries.push(`- ${formattedKey} = ${formattedValue}`);
+    }
+
+    return formattedEntries.join('\n');
+  }
+
   async getOpportunityPrompt(opportunityId: string, prompt: 'Thibault' | 'Sav') {
     const opportunity = await this.getOpportunityById(opportunityId);
 
     if (!opportunity) return null;
+
+    // Fetch raw data for enhanced context
+    const rawData = await this.getRawDataByOpportunityId(opportunityId);
+    let rawDataSection = '';
+
+    
+    if (rawData?.rawData) {
+      const formattedRawData = this.formatRawDataForLLM(rawData.rawData);
+      if (formattedRawData) {
+        rawDataSection = `
+
+Additional Salesforce data (custom fields and extended information):
+${formattedRawData}
+`;
+      }
+      this.logger.log(`Including ${Object.keys(rawData.rawData).length} raw data fields in prompt for opportunity '${opportunityId}'`);
+    } else {
+      this.logger.warn(`No raw data found for opportunity '${opportunityId}'`);
+    }
 
     const prompts = {
       'Thibault': `You are a helpful AI assistant for Salespeople at a company. You always
@@ -617,7 +736,7 @@ Do not invent things.`
       prompt: `
 ${usedPrompt}
 
-Use these as the starting information about the opportunity:\
+Use these as the starting information about the opportunity:
 - Opportunity name = ${opportunity.name}
 - Opportunity description = ${opportunity.description}
 - Stage = ${opportunity.stage}
@@ -628,6 +747,7 @@ Use these as the starting information about the opportunity:\
 - Lead source = ${opportunity.leadSource}
 - Creation date = ${opportunity.creationDate}
 - Close date = ${opportunity.closeDate}
+${rawDataSection}
 `
     }
   }
