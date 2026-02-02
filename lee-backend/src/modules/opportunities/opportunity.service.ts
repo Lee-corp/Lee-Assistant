@@ -20,6 +20,17 @@ export interface SyncProgressEvent {
   message?: string;
 }
 
+// Event sent to frontend via SSE during sync
+export interface SyncProgressEvent {
+  phase: 'fetching_ids' | 'fetching_records' | 'saving' | 'completed' | 'error';
+  progress: number;
+  totalRecords: number;
+  savedRecords: number;
+  currentBatch: number;
+  totalBatches: number;
+  message?: string;
+}
+
 export enum OpportunitySortField {
   CLOSE_DATE = 'closeDate',
   CREATED_DATE = 'creationDate',
