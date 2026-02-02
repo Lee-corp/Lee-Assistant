@@ -7,13 +7,14 @@ import { jwtConstants } from 'src/config/constants';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { OpportunityService } from './opportunity.service';
-import { Conversation, User, Opportunity, Account, OpportunityRawData } from '../../entities';
+import { Conversation, User, Opportunity, Account, OpportunityRawData, SyncStatus } from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
 import { AuthService } from '../auth/auth.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Account, Opportunity, OpportunityRawData, User, Conversation]),
+    TypeOrmModule.forFeature([Account, Opportunity, OpportunityRawData, User, Conversation, SyncStatus]),
+
     JwtModule.register({
       secret: jwtConstants.secret,
       signOptions: { expiresIn: '60m' },

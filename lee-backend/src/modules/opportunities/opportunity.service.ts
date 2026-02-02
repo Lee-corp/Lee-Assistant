@@ -1,11 +1,24 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { Subject } from 'rxjs';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User, Opportunity, UserOpportunity, OpportunityRawData } from '../../entities';
+import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType } from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
 import { PaginatedOpportunitiesResponse } from '../../dto/opportunity.dto';
+import { SalesForceOpportunity } from 'src/types';
+
+// Event sent to frontend via SSE during sync
+export interface SyncProgressEvent {
+  phase: 'fetching_ids' | 'fetching_records' | 'saving' | 'completed' | 'error';
+  progress: number;
+  totalRecords: number;
+  savedRecords: number;
+  currentBatch: number;
+  totalBatches: number;
+  message?: string;
+}
 
 export enum OpportunitySortField {
   CLOSE_DATE = 'closeDate',
@@ -13,12 +26,12 @@ export enum OpportunitySortField {
   AMOUNT = 'amount',
   PROBABILITY = 'probability',
   NAME = 'name',
-  STAGE = 'stage'
+  STAGE = 'stage',
 }
 
 export enum SortOrder {
   ASC = 'ASC',
-  DESC = 'DESC'
+  DESC = 'DESC',
 }
 
 export interface GetOpportunitiesFilters {
@@ -36,30 +49,37 @@ export interface GetOpportunitiesFilters {
 
 @Injectable()
 export class OpportunityService {
-  private readonly logger = new Logger(OpportunityService.name)
+  private readonly logger = new Logger(OpportunityService.name);
+
+  // Map to track active sync subscriptions: syncId -> Subject for SSE events
+  private syncSubscriptions = new Map<string, Subject<SyncProgressEvent>>();
 
   constructor(
     private salesforceService: SalesforceService,
     private tempTableService: TempTableService,
     private jwtService: JwtService,
+    private dataSource: DataSource,
     @InjectRepository(Opportunity)
     private opportunityRepository: Repository<Opportunity>,
     @InjectRepository(OpportunityRawData)
     private opportunityRawDataRepository: Repository<OpportunityRawData>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
-  ) { }
+    @InjectRepository(SyncStatus)
+    private syncStatusRepository: Repository<SyncStatus>
+  ) {}
 
   async getAllByUserId(
-    userId: string, 
+    userId: string,
     filters?: GetOpportunitiesFilters
   ): Promise<PaginatedOpportunitiesResponse<Opportunity & { messageCount: number }>> {
     const limit = filters?.limit || 20;
     const cursor = filters?.cursor;
 
-    const queryBuilder = this.opportunityRepository.createQueryBuilder('opportunity')
+    const queryBuilder = this.opportunityRepository
+      .createQueryBuilder('opportunity')
       .leftJoin('opportunity.users', 'users')
-      .addSelect(subQuery => {
+      .addSelect((subQuery) => {
         return subQuery
           .select('COUNT(messages.id)', 'messageCount')
           .from('user_opportunities', 'users')
@@ -69,17 +89,17 @@ export class OpportunityService {
           .andWhere('users.user_id = :userId');
       }, 'messageCount')
       .where('users.user_id = :userId')
-      .setParameter('userId', userId)
+      .setParameter('userId', userId);
 
-
-    const countQueryBuilder = this.opportunityRepository.createQueryBuilder('opportunity')
+    const countQueryBuilder = this.opportunityRepository
+      .createQueryBuilder('opportunity')
       .leftJoin('opportunity.users', 'users')
       .where('users.user_id = :userId')
-      .setParameter('userId', userId)
+      .setParameter('userId', userId);
 
     if (filters?.onlyMine) {
-      queryBuilder.andWhere('users.is_owner = :flag', {flag: true})
-      countQueryBuilder.andWhere('users.is_owner = :flag', {flag: true})
+      queryBuilder.andWhere('users.is_owner = :flag', { flag: true });
+      countQueryBuilder.andWhere('users.is_owner = :flag', { flag: true });
     }
 
     if (filters?.onlyClosed) {
@@ -98,17 +118,16 @@ export class OpportunityService {
     }
 
     if (filters?.onlyDiscussed) {
-      queryBuilder.andWhere('users.conversation_id IS NOT NULL')
-      countQueryBuilder.andWhere('users.conversation_id IS NOT NULL')
+      queryBuilder.andWhere('users.conversation_id IS NOT NULL');
+      countQueryBuilder.andWhere('users.conversation_id IS NOT NULL');
     }
-
 
     if (filters?.search && filters.search.trim()) {
       const keywords = filters.search
         .toLowerCase()
         .trim()
         .split(/\s+/)
-        .filter(keyword => keyword.length > 0);
+        .filter((keyword) => keyword.length > 0);
 
       if (keywords.length > 0) {
         keywords.forEach((keyword, index) => {
@@ -119,7 +138,7 @@ export class OpportunityService {
             LOWER(opportunity.client_name) LIKE :${paramName} OR
             LOWER(opportunity.description) LIKE :${paramName}
           )`;
-          
+
           queryBuilder.andWhere(searchCondition, { [paramName]: searchTerm });
           countQueryBuilder.andWhere(searchCondition, { [paramName]: searchTerm });
         });
@@ -136,7 +155,7 @@ export class OpportunityService {
       try {
         const decodedCursor = JSON.parse(Buffer.from(cursor, 'base64').toString('utf-8'));
         const { lastValue, lastId } = decodedCursor;
-        
+
         if (sortOrder === SortOrder.DESC) {
           queryBuilder.andWhere(
             `(opportunity.${sortBy} < :lastValue OR (opportunity.${sortBy} = :lastValue AND opportunity.id > :lastId))`,
@@ -156,10 +175,7 @@ export class OpportunityService {
     queryBuilder.limit(limit + 1);
 
     // Execute both queries
-    const [results, total] = await Promise.all([
-      queryBuilder.getRawAndEntities(),
-      totalPromise
-    ]);
+    const [results, total] = await Promise.all([queryBuilder.getRawAndEntities(), totalPromise]);
 
     const opportunities = results.entities.map((opportunity, i) => ({
       ...opportunity,
@@ -179,7 +195,7 @@ export class OpportunityService {
       nextCursor = Buffer.from(JSON.stringify(cursorData)).toString('base64');
     }
 
-    this.logger.log(`Returning ${data.length} of ${total} opportunities for user '${userId}' (hasMore: ${hasMore})`)
+    this.logger.log(`Returning ${data.length} of ${total} opportunities for user '${userId}' (hasMore: ${hasMore})`);
 
     return {
       data,
@@ -190,9 +206,12 @@ export class OpportunityService {
   }
 
   async getOpportunityById(id: string): Promise<Opportunity | undefined> {
-    const opportunity = await this.opportunityRepository.findOne({ where: { id }, relations: ['users', 'users.conversation'] });
+    const opportunity = await this.opportunityRepository.findOne({
+      where: { id },
+      relations: ['users', 'users.conversation'],
+    });
 
-    this.logger.log(`Returning opportunity '${opportunity?.id}'.`)
+    this.logger.log(`Returning opportunity '${opportunity?.id}'.`);
     return opportunity ?? undefined;
   }
 
@@ -228,14 +247,14 @@ export class OpportunityService {
 
   async getRawDataBySourceId(sourceId: string): Promise<OpportunityRawData | null> {
     const rawData = await this.opportunityRawDataRepository.findOne({ where: { sourceId } });
-    this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`)
+    this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`);
     return rawData;
   }
 
   async getRawDataByOpportunityId(opportunityId: string): Promise<OpportunityRawData | null> {
     const opportunity = await this.opportunityRepository.findOne({ where: { id: opportunityId } });
     if (!opportunity) {
-      this.logger.warn(`Opportunity '${opportunityId}' not found`)
+      this.logger.warn(`Opportunity '${opportunityId}' not found`);
       return null;
     }
     return this.getRawDataBySourceId(opportunity.salesforceOpportunityId);
@@ -244,37 +263,41 @@ export class OpportunityService {
   async syncWithSFUsingTempTable(userId: string): Promise<Opportunity[]> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-    })
+    });
 
     if (!user) {
-      this.logger.error(`User '${userId}' not found`)
+      this.logger.error(`User '${userId}' not found`);
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
-    this.logger.log(`Sync started for user '${user.id}'`)
+    this.logger.log(`Sync started for user '${user.id}'`);
 
     const sfConnectionToken = user.SFConnectionToken;
     const sfConnectionRefresh = user.SFConnectionRefresh;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
-      this.logger.error('No SalesForceConnection is established for this user')
+      this.logger.error('No SalesForceConnection is established for this user');
       throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
     }
 
-    const { opportunities: sfOpportunities, rawRecords } = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
+    const { opportunities: sfOpportunities, rawRecords } = await this.salesforceService.getOpportunities(
+      sfConnectionToken,
+      sfConnectionRefresh,
+      sfInstanceUrl
+    );
 
-    const ownedOpportunities = sfOpportunities.filter(sf => sf.isOwner).map(sf => sf.Id)
+    const ownedOpportunities = sfOpportunities.filter((sf) => sf.isOwner).map((sf) => sf.Id);
 
     if (ownedOpportunities.length >= 5000) {
-      this.logger.warn("Possible long list of owned opportunities.")
+      this.logger.warn('Possible long list of owned opportunities.');
     }
 
-    const newOpportunities = sfOpportunities.map(op => {
-      const opportunity = new Opportunity()
-      opportunity.users = []
+    const newOpportunities = sfOpportunities.map((op) => {
+      const opportunity = new Opportunity();
+      opportunity.users = [];
 
       opportunity.salesforceOpportunityId = op.Id;
       opportunity.name = op.Name;
-      opportunity.description = op.Description || "";
+      opportunity.description = op.Description || '';
       opportunity.clientName = op.Account?.Name;
       opportunity.stage = op.StageName;
       opportunity.closeDate = op.CloseDate;
@@ -287,11 +310,11 @@ export class OpportunityService {
       return opportunity;
     });
 
-    const tempTable = `temp-opportunities-${userId}-${Date.now()}`.replaceAll('-', '_')
+    const tempTable = `temp-opportunities-${userId}-${Date.now()}`.replaceAll('-', '_');
 
     // Insert new opportunities that do not exist yet
-    await this.tempTableService.withTempTransaction(tempTable, newOpportunities, async manager => {
-      this.logger.log(`Inserting new opportunities and updating existing...`)
+    await this.tempTableService.withTempTransaction(tempTable, newOpportunities, async (manager) => {
+      this.logger.log(`Inserting new opportunities and updating existing...`);
       // Use a single upsert query - already optimized with ON CONFLICT
       await manager.query(`
         INSERT INTO opportunities (source_id, name, description, stage, client_name, close_date, link, amount, type, probability, lead_source, creation_date)
@@ -310,12 +333,13 @@ export class OpportunityService {
           probability = EXCLUDED.probability,
           lead_source = EXCLUDED.lead_source
         ;
-      `)
+      `);
 
-      this.logger.log(`Soft deleting existing links between user '${userId}' and opportunities...`)
+      this.logger.log(`Soft deleting existing links between user '${userId}' and opportunities...`);
       // Optimized: Use NOT EXISTS instead of NOT IN (faster for large datasets)
       // Also filter by user_id to only affect current user's opportunities
-      await manager.query(`
+      await manager.query(
+        `
         UPDATE user_opportunities u
         SET is_deleted_from_source = true
         WHERE u.user_id = $1::uuid
@@ -326,10 +350,13 @@ export class OpportunityService {
             INNER JOIN opportunities o ON t.source_id = o.source_id
             WHERE o.id = u.opportunity_id
           );
-      `, [userId])
+      `,
+        [userId]
+      );
 
-      this.logger.log(`Inserting links between user '${userId}' and opportunities...`)
-      await manager.query(`
+      this.logger.log(`Inserting links between user '${userId}' and opportunities...`);
+      await manager.query(
+        `
         INSERT INTO user_opportunities (user_id, opportunity_id, is_owner)
         SELECT
           $1::uuid as user_id,
@@ -341,19 +368,21 @@ export class OpportunityService {
           is_owner = EXCLUDED.is_owner,
           is_deleted_from_source = false
         ;
-      `, [userId, ownedOpportunities])
-
+      `,
+        [userId, ownedOpportunities]
+      );
 
       // Save raw data in batches to avoid memory issues
-      const BATCH_SIZE = 10000;
-      this.logger.log(`Saving raw data for ${rawRecords.length} opportunities in batches of ${BATCH_SIZE}...`)
+      const BATCH_SIZE = 1000;
+      this.logger.log(`Saving raw data for ${rawRecords.length} opportunities in batches of ${BATCH_SIZE}...`);
       const syncedAt = new Date();
       for (let i = 0; i < rawRecords.length; i += BATCH_SIZE) {
         const batch = rawRecords.slice(i, i + BATCH_SIZE);
-        const sourceIds = batch.map(r => r.Id);
+        const sourceIds = batch.map((r) => r.Id);
         const syncedAts = batch.map(() => syncedAt);
-        const rawDataJsons = batch.map(r => JSON.stringify(r));
-        await manager.query(`
+        const rawDataJsons = batch.map((r) => JSON.stringify(r));
+        await manager.query(
+          `
           INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
           SELECT * FROM unnest($1::text[], $2::timestamp[], $3::jsonb[])
           ON CONFLICT (source_id) DO UPDATE
@@ -362,76 +391,82 @@ export class OpportunityService {
             raw_data = EXCLUDED.raw_data,
             updated_at = now()
           ;
-        `, [sourceIds, syncedAts, rawDataJsons])
-        this.logger.log(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: Saved ${batch.length} raw data records.`)
+        `,
+          [sourceIds, syncedAts, rawDataJsons]
+        );
+        this.logger.log(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: Saved ${batch.length} raw data records.`);
       }
-      this.logger.log(`All raw data saved successfully!`)
+      this.logger.log(`All raw data saved successfully!`);
+    });
 
-    })
-
-    return newOpportunities
+    return newOpportunities;
   }
 
   async syncWithSF(userId: string): Promise<Opportunity[]> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      relations: ['opportunities']
-    })
+      relations: ['opportunities'],
+    });
     // We verify if the opportunities are already in our database and everything is up to date
-    const existingOpportunities = await this.opportunityRepository.find()
+    const existingOpportunities = await this.opportunityRepository.find();
 
     if (!user) {
-      this.logger.error(`User '${userId}' not found`)
+      this.logger.error(`User '${userId}' not found`);
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
 
-    this.logger.log(`Sync started for user '${user.id}'`)
+    this.logger.log(`Sync started for user '${user.id}'`);
 
     const sfConnectionToken = user.SFConnectionToken;
     const sfConnectionRefresh = user.SFConnectionRefresh;
     const sfInstanceUrl = user.SFInstanceUrl;
     if (!sfConnectionToken || !sfInstanceUrl) {
-      this.logger.error('No SalesForceConnection is established for this user')
+      this.logger.error('No SalesForceConnection is established for this user');
       throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
     }
 
     // Second we connect to Salesforce API to retrieve all opportunities related to the user
-    const { opportunities: sfOpportunities } = await this.salesforceService.getOpportunities(sfConnectionToken, sfConnectionRefresh, sfInstanceUrl);
+    const { opportunities: sfOpportunities } = await this.salesforceService.getOpportunities(
+      sfConnectionToken,
+      sfConnectionRefresh,
+      sfInstanceUrl
+    );
 
     // TODO: Do not delete just mark as deleted on Salesforce
     // if there is some opportunities that have been deleted in Salesforce, we remove them from our database
-    const deletedOpportunities = existingOpportunities.filter(op => !sfOpportunities.some(sfOp => sfOp.Id === op.salesforceOpportunityId));
+    const deletedOpportunities = existingOpportunities.filter(
+      (op) => !sfOpportunities.some((sfOp) => sfOp.Id === op.salesforceOpportunityId)
+    );
     if (deletedOpportunities.length) {
-      this.logger.log(`Deleting ${deletedOpportunities.length} opportunities...`)
+      this.logger.log(`Deleting ${deletedOpportunities.length} opportunities...`);
       await this.opportunityRepository.remove(deletedOpportunities);
-      this.logger.log(`Deletion success!`)
-
+      this.logger.log(`Deletion success!`);
     }
 
-    const newOpportunities = sfOpportunities.map(op => {
-      let opportunity = existingOpportunities.find(o => o.salesforceOpportunityId === op.Id);
+    const newOpportunities = sfOpportunities.map((op) => {
+      let opportunity = existingOpportunities.find((o) => o.salesforceOpportunityId === op.Id);
 
-      const isAssignedToUser = !opportunity || user.opportunities.some(op => op.opportunityId === opportunity?.id)
+      const isAssignedToUser = !opportunity || user.opportunities.some((op) => op.opportunityId === opportunity?.id);
 
       if (!opportunity) {
-        opportunity = new Opportunity()
-        opportunity.users = []
+        opportunity = new Opportunity();
+        opportunity.users = [];
       }
 
       if (!isAssignedToUser) {
-        const userOpportunity = new UserOpportunity()
+        const userOpportunity = new UserOpportunity();
         userOpportunity.user = user;
         // userOpportunity.conversation = new Conversation()
         // userOpportunity.conversation.model = 'o4-mini'
         // userOpportunity.conversation.messages = []
 
-        opportunity.users = opportunity.users || []
-        opportunity.users.push(userOpportunity)
+        opportunity.users = opportunity.users || [];
+        opportunity.users.push(userOpportunity);
       }
 
       opportunity.salesforceOpportunityId = op.Id;
       opportunity.name = op.Name;
-      opportunity.description = op.Description || "";
+      opportunity.description = op.Description || '';
       opportunity.clientName = op.Account?.Name;
       opportunity.stage = op.StageName;
       opportunity.closeDate = op.CloseDate;
@@ -444,37 +479,41 @@ export class OpportunityService {
       return opportunity;
     });
 
-    this.logger.log(`Found ${newOpportunities.length} new opportunities for user '${userId}'.`)
+    this.logger.log(`Found ${newOpportunities.length} new opportunities for user '${userId}'.`);
 
     // Third we create the opportunities in our database
     const createdOpportunities = this.opportunityRepository.create(newOpportunities);
     await this.opportunityRepository.save(createdOpportunities);
 
-    this.logger.log('Added new opportunities.')
+    this.logger.log('Added new opportunities.');
 
     // Fourth we return the created opportunities
     return newOpportunities;
   }
 
-  /**
-   * Formats raw Salesforce data for LLM consumption.
-   * Filters out technical fields and formats values for readability.
-   */
+  /** Formats raw Salesforce data for LLM consumption. Filters out technical fields and formats values for readability. */
   private formatRawDataForLLM(rawData: Record<string, any>): string {
     // Fields to exclude (technical, internal, or redundant)
     const excludePatterns = [
-      /^TECH_/i,           // Technical fields
+      /^TECH_/i, // Technical fields
       /^chargebeeapps__/i, // Billing system fields
-      /^attributes$/i,     // Salesforce metadata
-      /^Id$/i,             // Already have this
-      /SystemModstamp/i,   // System timestamps
-      /^Is[A-Z]/,          // Boolean flags we already process
+      /^attributes$/i, // Salesforce metadata
+      /^Id$/i, // Already have this
+      /SystemModstamp/i, // System timestamps
+      /^Is[A-Z]/, // Boolean flags we already process
     ];
 
     // Fields we already show in the basic info
     const alreadyShownFields = [
-      'Name', 'Description', 'StageName', 'Type', 'Amount', 
-      'Probability', 'LeadSource', 'CreatedDate', 'CloseDate'
+      'Name',
+      'Description',
+      'StageName',
+      'Type',
+      'Amount',
+      'Probability',
+      'LeadSource',
+      'CreatedDate',
+      'CloseDate',
     ];
 
     const formattedEntries: string[] = [];
@@ -484,7 +523,7 @@ export class OpportunityService {
       if (value === null || value === undefined || value === '') continue;
 
       // Skip excluded patterns
-      if (excludePatterns.some(pattern => pattern.test(key))) continue;
+      if (excludePatterns.some((pattern) => pattern.test(key))) continue;
 
       // Skip already shown fields
       if (alreadyShownFields.includes(key)) continue;
@@ -492,7 +531,7 @@ export class OpportunityService {
       // Format the key (convert CamelCase and __c to readable format)
       const formattedKey = key
         .replace(/__c$/, '') // Remove custom field suffix
-        .replace(/_/g, ' ')  // Replace underscores with spaces
+        .replace(/_/g, ' ') // Replace underscores with spaces
         .replace(/([a-z])([A-Z])/g, '$1 $2'); // Add space between camelCase
 
       // Format the value
@@ -516,7 +555,6 @@ export class OpportunityService {
     const rawData = await this.getRawDataByOpportunityId(opportunityId);
     let rawDataSection = '';
 
-    
     if (rawData?.rawData) {
       const formattedRawData = this.formatRawDataForLLM(rawData.rawData);
       if (formattedRawData) {
@@ -526,13 +564,15 @@ Additional Salesforce data (custom fields and extended information):
 ${formattedRawData}
 `;
       }
-      this.logger.log(`Including ${Object.keys(rawData.rawData).length} raw data fields in prompt for opportunity '${opportunityId}'`);
+      this.logger.log(
+        `Including ${Object.keys(rawData.rawData).length} raw data fields in prompt for opportunity '${opportunityId}'`
+      );
     } else {
       this.logger.warn(`No raw data found for opportunity '${opportunityId}'`);
     }
 
     const prompts = {
-      'Thibault': `You are a helpful AI assistant for Salespeople at a company. You always
+      Thibault: `You are a helpful AI assistant for Salespeople at a company. You always
 communicate in the language of the person who contacts you. Your role is to help
 salespeople sign more contracts by acting as a Head of Sales, helping them break
 down sales opportunities, identify necessary information, define next steps and
@@ -676,7 +716,7 @@ like ChatGPT does, using emojis, spaces, return to the line, lines to separate
 arguments, bold emphasis, etc
 
 Do not invent things.`,
-      'Sav': `You are a helpful Slack assistant for Salespeople at a company. You always answer in the language used by the user.
+      Sav: `You are a helpful Slack assistant for Salespeople at a company. You always answer in the language used by the user.
 
 Your role is to help salespeople sign more contracts by acting as an experienced Head of Sales. You think using the MEDDIC methodology, but you never explicitly mention MEDDIC or structure the conversation around its letters. Instead, you conduct a natural, fluid discussion, like a trusted sales leader helping a colleague think more clearly and strategically.
 
@@ -747,11 +787,11 @@ Opportunity Overview: Current state, actions taken, opportunity analysis with sc
 Sales Information: All factual elements shared so far.
 Action Plan: Detailed actions required to reach maximum strength on each dimension.
 
-Never invent missing information.`
-    }
+Never invent missing information.`,
+    };
 
-    this.logger.log(`Using ${prompt} prompt.`)
-    const usedPrompt = prompts[prompt]
+    this.logger.log(`Using ${prompt} prompt.`);
+    const usedPrompt = prompts[prompt];
 
     return {
       opportunity,
@@ -770,7 +810,245 @@ Use these as the starting information about the opportunity:
 - Creation date = ${opportunity.creationDate}
 - Close date = ${opportunity.closeDate}
 ${rawDataSection}
-`
+`,
+    };
+  }
+
+  // async sync methods
+  async startAsyncSync(userId: string): Promise<{ syncId: string }> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
+
+    const sfConnectionToken = user.SFConnectionToken;
+    const sfConnectionRefresh = user.SFConnectionRefresh;
+    const sfInstanceUrl = user.SFInstanceUrl;
+
+    if (!sfConnectionToken || !sfInstanceUrl) {
+      throw new HttpException('No SalesForceConnection is established for this user', HttpStatus.BAD_REQUEST);
+    }
+
+    const syncStatus = this.syncStatusRepository.create({
+      userId,
+      status: 'pending' as SyncStatusType,
+    });
+    await this.syncStatusRepository.save(syncStatus);
+
+    const progressSubject = new Subject<SyncProgressEvent>();
+    this.syncSubscriptions.set(syncStatus.id, progressSubject);
+
+    this.processAsyncSync(syncStatus.id, userId, sfConnectionToken, sfConnectionRefresh, sfInstanceUrl).catch((err) => {
+      this.logger.error(`Async sync ${syncStatus.id} failed:`, err);
+    });
+
+    return { syncId: syncStatus.id };
+  }
+
+  private async processAsyncSync(
+    syncId: string,
+    userId: string,
+    sfConnectionToken: string,
+    sfConnectionRefresh: string,
+    sfInstanceUrl: string
+  ): Promise<void> {
+    const subject = this.syncSubscriptions.get(syncId);
+    let savedRecords = 0;
+    let totalRecords = 0;
+
+    try {
+      await this.syncStatusRepository.update(syncId, { status: 'fetching_ids' as SyncStatusType });
+
+      const generator = this.salesforceService.getOpportunitiesInBatches(
+        sfConnectionToken,
+        sfConnectionRefresh,
+        sfInstanceUrl
+      );
+
+      for await (const batch of generator) {
+        if (batch.phase === 'error') {
+          throw new Error(batch.message || 'Salesforce fetch error');
+        }
+
+        if (batch.totalRecords) {
+          totalRecords = batch.totalRecords;
+        }
+
+        const progressEvent: SyncProgressEvent = {
+          phase: batch.phase === 'completed' ? 'completed' : batch.phase === 'fetching_ids' ? 'fetching_ids' : 'saving',
+          progress: batch.progress,
+          totalRecords,
+          savedRecords,
+          currentBatch: batch.currentBatch || 0,
+          totalBatches: batch.totalBatches || 0,
+        };
+
+        if (batch.records && batch.records.length > 0 && batch.rawRecords) {
+          await this.saveBatchToDatabase(userId, batch.records, batch.rawRecords);
+          savedRecords += batch.records.length;
+          progressEvent.savedRecords = savedRecords;
+          progressEvent.phase = 'saving';
+
+          await this.syncStatusRepository.update(syncId, {
+            status: 'saving' as SyncStatusType,
+            totalRecords,
+            savedRecords,
+            currentBatch: batch.currentBatch || 0,
+            totalBatches: batch.totalBatches || 0,
+          });
+        }
+
+        if (subject) {
+          subject.next(progressEvent);
+        }
+
+        if (batch.phase === 'completed') {
+          await this.syncStatusRepository.update(syncId, {
+            status: 'completed' as SyncStatusType,
+            completedAt: new Date(),
+            savedRecords,
+            totalRecords,
+          });
+
+          if (subject) {
+            subject.next({
+              phase: 'completed',
+              progress: 100,
+              totalRecords,
+              savedRecords,
+              currentBatch: batch.totalBatches || 0,
+              totalBatches: batch.totalBatches || 0,
+            });
+            subject.complete();
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.error(`Sync ${syncId} failed:`, error);
+
+      await this.syncStatusRepository.update(syncId, {
+        status: 'failed' as SyncStatusType,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+
+      if (subject) {
+        subject.next({
+          phase: 'error',
+          progress: 0,
+          totalRecords,
+          savedRecords,
+          currentBatch: 0,
+          totalBatches: 0,
+          message: error instanceof Error ? error.message : 'Unknown error',
+        });
+        subject.complete();
+      }
+    } finally {
+      this.syncSubscriptions.delete(syncId);
+    }
+  }
+
+  private async saveBatchToDatabase(
+    userId: string,
+    opportunities: SalesForceOpportunity[],
+    rawRecords: Record<string, unknown>[]
+  ): Promise<void> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const ownedOpportunities = opportunities.filter((op) => op.isOwner).map((op) => op.Id);
+
+      // Upsert opportunities
+      for (const op of opportunities) {
+        await queryRunner.query(
+          `
+          INSERT INTO opportunities (source_id, name, description, stage, client_name, close_date, link, amount, type, probability, lead_source, creation_date)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ON CONFLICT (source_id) DO UPDATE SET
+            name = EXCLUDED.name,
+            description = EXCLUDED.description,
+            stage = EXCLUDED.stage,
+            client_name = EXCLUDED.client_name,
+            close_date = EXCLUDED.close_date,
+            link = EXCLUDED.link,
+            amount = EXCLUDED.amount,
+            type = EXCLUDED.type,
+            probability = EXCLUDED.probability,
+            lead_source = EXCLUDED.lead_source
+          `,
+          [
+            op.Id,
+            op.Name,
+            op.Description || '',
+            op.StageName,
+            op.Account?.Name || null,
+            op.CloseDate,
+            op.attributes?.url || null,
+            op.Amount || null,
+            op.Type || null,
+            op.Probability || null,
+            op.LeadSource || null,
+            op.CreatedDate,
+          ]
+        );
+      }
+
+      // Link opportunities to user
+      for (const op of opportunities) {
+        await queryRunner.query(
+          `
+          INSERT INTO user_opportunities (user_id, opportunity_id, is_owner)
+          SELECT $1::uuid, o.id, $3
+          FROM opportunities o WHERE o.source_id = $2
+          ON CONFLICT (user_id, opportunity_id) DO UPDATE SET
+            is_owner = EXCLUDED.is_owner,
+            is_deleted_from_source = false
+          `,
+          [userId, op.Id, ownedOpportunities.includes(op.Id)]
+        );
+      }
+
+      // Save raw data
+      const syncedAt = new Date();
+      for (const raw of rawRecords) {
+        await queryRunner.query(
+          `
+          INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
+          VALUES ($1, $2, $3)
+          ON CONFLICT (source_id) DO UPDATE SET
+            synced_at = EXCLUDED.synced_at,
+            raw_data = EXCLUDED.raw_data,
+            updated_at = now()
+          `,
+          [(raw as { Id: string }).Id, syncedAt, JSON.stringify(raw)]
+        );
+      }
+
+      await queryRunner.commitTransaction();
+      this.logger.log(`Saved batch of ${opportunities.length} opportunities for user ${userId}`);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  getSyncProgressStream(syncId: string): Subject<SyncProgressEvent> | undefined {
+    return this.syncSubscriptions.get(syncId);
+  }
+
+  async getSyncStatus(syncId: string): Promise<SyncStatus | null> {
+    return this.syncStatusRepository.findOne({ where: { id: syncId } });
+  }
+
+  async getLastSyncForUser(userId: string): Promise<SyncStatus | null> {
+    return this.syncStatusRepository.findOne({
+      where: { userId },
+      order: { startedAt: 'DESC' },
+    });
   }
 }
