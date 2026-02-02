@@ -1,11 +1,73 @@
-import { Controller, Get, Post, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpException,
+  HttpStatus,
+  MessageEvent,
+  Param,
+  Post,
+  Query,
+  Request,
+  Sse,
+  UseGuards,
+} from '@nestjs/common';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { GetOpportunitiesFilters, OpportunityService, OpportunitySortField, SortOrder } from './opportunity.service';
+import {
+  GetOpportunitiesFilters,
+  OpportunityService,
+  OpportunitySortField,
+  SortOrder,
+  SyncProgressEvent,
+} from './opportunity.service';
 
 @Controller('opportunities')
 export class OpportunityController {
   constructor(private readonly opportunityService: OpportunityService) {}
 
+  @UseGuards(JwtAuthGuard)
+  @Post('sync/start')
+  async startSync(@Request() req): Promise<{ syncId: string }> {
+    const userId = req.user.userId;
+    return this.opportunityService.startAsyncSync(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('sync/last')
+  async getLastSync(@Request() req) {
+    return this.opportunityService.getLastSyncForUser(req.user.userId);
+  }
+
+  @Sse('sync/:syncId/progress')
+  syncProgress(@Param('syncId') syncId: string): Observable<MessageEvent> {
+    const subject = this.opportunityService.getSyncProgressStream(syncId);
+
+    if (!subject) {
+      throw new HttpException('Sync not found or already completed', HttpStatus.NOT_FOUND);
+    }
+
+    return subject.asObservable().pipe(
+      map(
+        (event: SyncProgressEvent) =>
+          ({
+            data: JSON.stringify(event),
+          }) as MessageEvent
+      )
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('sync/:syncId/status')
+  async getSyncStatus(@Param('syncId') syncId: string) {
+    const status = await this.opportunityService.getSyncStatus(syncId);
+    if (!status) {
+      throw new HttpException('Sync not found', HttpStatus.NOT_FOUND);
+    }
+    return status;
+  }
+
+  // Legacy sync endpoint
   @UseGuards(JwtAuthGuard)
   @Post('sync')
   sync(@Request() req) {
@@ -37,7 +99,7 @@ export class OpportunityController {
     @Query('onlyWon') onlyWon?: string,
     @Query('onlyDiscussed') onlyDiscussed?: string,
     @Query('sortBy') sortBy?: OpportunitySortField,
-    @Query('sortOrder') sortOrder?: SortOrder,
+    @Query('sortOrder') sortOrder?: SortOrder
   ) {
     const userId = req.user.userId;
 

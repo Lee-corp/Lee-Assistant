@@ -2,7 +2,16 @@ import { Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiAgentService } from '../ai-agent/ai-agent.service';
-import { Opportunity, User, Conversation, Message, UserOpportunity, Account, OpportunityRawData } from '../../entities';
+import {
+  Opportunity,
+  User,
+  Conversation,
+  Message,
+  UserOpportunity,
+  Account,
+  OpportunityRawData,
+  SyncStatus,
+} from '../../entities';
 import { OpportunityService } from '../opportunities/opportunity.service';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { ChatController } from './chat.controller';
@@ -12,10 +21,27 @@ import { AuthService } from '../auth/auth.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Account, Opportunity, OpportunityRawData, Conversation, User, Message, UserOpportunity]),
+    TypeOrmModule.forFeature([
+      Account,
+      Opportunity,
+      OpportunityRawData,
+      Conversation,
+      User,
+      Message,
+      UserOpportunity,
+      SyncStatus,
+    ]),
   ],
   controllers: [ChatController],
-  providers: [AuthService, OpportunityService, ChatService, SalesforceService, JwtService, AiAgentService, TempTableService],
+  providers: [
+    AuthService,
+    OpportunityService,
+    ChatService,
+    SalesforceService,
+    JwtService,
+    AiAgentService,
+    TempTableService,
+  ],
   exports: [ChatService],
 })
 export class ChatModule {}
