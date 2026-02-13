@@ -1,11 +1,14 @@
 import {
+    Body,
   Controller,
+  Delete,
   Get,
   HttpException,
   HttpStatus,
   MessageEvent,
   Param,
   Post,
+  Put,
   Query,
   Request,
   Sse,
@@ -18,9 +21,11 @@ import {
   GetOpportunitiesFilters,
   OpportunityService,
   OpportunitySortField,
+  OpportunitySource,
   SortOrder,
   SyncProgressEvent,
 } from './opportunity.service';
+import { CreateOpportunityDto, UpdateOpportunityDto } from '../../dto/opportunity.dto';
 
 @Controller('opportunities')
 export class OpportunityController {
@@ -87,6 +92,34 @@ export class OpportunityController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post()
+  create(@Request() req, @Body() createOpportunityDto: CreateOpportunityDto) {
+    const userId = req.user.userId;
+    return this.opportunityService.create(userId, createOpportunityDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  getOne(@Request() req, @Param('id') id: string) {
+    const userId = req.user.userId;
+    return this.opportunityService.getOpportunityByIdForUser(userId, id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Put(':id')
+  update(@Request() req, @Param('id') id: string, @Body() updateOpportunityDto: UpdateOpportunityDto) {
+    const userId = req.user.userId;
+    return this.opportunityService.update(userId, id, updateOpportunityDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id')
+  delete(@Request() req, @Param('id') id: string) {
+    const userId = req.user.userId;
+    return this.opportunityService.delete(userId, id);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get()
   getAll(
     @Request() req,
@@ -99,7 +132,8 @@ export class OpportunityController {
     @Query('onlyWon') onlyWon?: string,
     @Query('onlyDiscussed') onlyDiscussed?: string,
     @Query('sortBy') sortBy?: OpportunitySortField,
-    @Query('sortOrder') sortOrder?: SortOrder
+    @Query('sortOrder') sortOrder?: SortOrder,
+    @Query('source') source?: OpportunitySource
   ) {
     const userId = req.user.userId;
 
@@ -114,6 +148,7 @@ export class OpportunityController {
       onlyDiscussed: onlyDiscussed === 'true',
       sortBy,
       sortOrder,
+      source,
     };
 
     return this.opportunityService.getAllByUserId(userId, filters);

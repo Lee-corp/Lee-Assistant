@@ -6,9 +6,9 @@ import { Subject } from 'rxjs';
 import * as fs from 'fs';
 import * as path from 'path';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType } from '../../entities';
+import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType, Conversation } from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
-import { PaginatedOpportunitiesResponse } from '../../dto/opportunity.dto';
+import { CreateOpportunityDto, PaginatedOpportunitiesResponse, UpdateOpportunityDto } from '../../dto/opportunity.dto';
 import { SalesForceOpportunity } from 'src/types';
 
 // Event sent to frontend via SSE during sync
@@ -36,12 +36,15 @@ export enum SortOrder {
   DESC = 'DESC',
 }
 
+export type OpportunitySource = 'salesforce' | 'standalone' | 'all';
+
 export interface GetOpportunitiesFilters {
   onlyMine?: boolean;
   onlyClosed?: boolean;
   onlyOpen?: boolean;
   onlyWon?: boolean;
   onlyDiscussed?: boolean;
+  source?: OpportunitySource;
   sortBy?: OpportunitySortField;
   sortOrder?: SortOrder;
   cursor?: string;
@@ -122,6 +125,16 @@ export class OpportunityService {
     if (filters?.onlyDiscussed) {
       queryBuilder.andWhere('users.conversation_id IS NOT NULL');
       countQueryBuilder.andWhere('users.conversation_id IS NOT NULL');
+    }
+
+    if (filters?.source && filters.source !== 'all') {
+      if (filters.source === 'standalone') {
+        queryBuilder.andWhere('opportunity.source_id IS NULL');
+        countQueryBuilder.andWhere('opportunity.source_id IS NULL');
+      } else if (filters.source === 'salesforce') {
+        queryBuilder.andWhere('opportunity.source_id IS NOT NULL');
+        countQueryBuilder.andWhere('opportunity.source_id IS NOT NULL');
+      }
     }
 
     if (filters?.search && filters.search.trim()) {
@@ -247,7 +260,9 @@ export class OpportunityService {
     };
   }
 
-  async getRawDataBySourceId(sourceId: string): Promise<OpportunityRawData | null> {
+  async getRawDataBySourceId(sourceId?: string): Promise<OpportunityRawData | null> {
+    if (!sourceId) return null;
+
     const rawData = await this.opportunityRawDataRepository.findOne({ where: { sourceId } });
     this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`);
     return rawData;
@@ -260,6 +275,120 @@ export class OpportunityService {
       return null;
     }
     return this.getRawDataBySourceId(opportunity.salesforceOpportunityId);
+  }
+
+  async getOpportunityByIdForUser(userId: string, opportunityId: string): Promise<Opportunity | undefined> {
+    const opportunity = await this.opportunityRepository
+      .createQueryBuilder('opportunity')
+      .leftJoinAndSelect('opportunity.users', 'users')
+      .leftJoinAndSelect('users.conversation', 'conversation')
+      .where('opportunity.id = :opportunityId', { opportunityId })
+      .andWhere('users.user_id = :userId', { userId })
+      .getOne();
+
+    if (!opportunity) {
+      return undefined;
+    }
+
+    this.logger.log(`Returning opportunity '${opportunity.id}' for user '${userId}'.`);
+    return opportunity;
+  }
+
+  async create(userId: string, dto: CreateOpportunityDto): Promise<Opportunity> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+    }
+
+    // Create opportunity with no source_id (standalone)
+    const opportunity = new Opportunity();
+    // salesforceOpportunityId left undefined = standalone opportunity
+    opportunity.name = dto.name;
+    opportunity.description = dto.description || '';
+    opportunity.stage = dto.stage;
+    opportunity.clientName = dto.clientName;
+    opportunity.closeDate = dto.closeDate;
+    opportunity.amount = dto.amount;
+    opportunity.type = dto.type;
+    opportunity.probability = dto.probability;
+    opportunity.leadSource = dto.leadSource;
+    opportunity.creationDate = new Date();
+
+    const savedOpportunity = await this.opportunityRepository.save(opportunity);
+
+    // Create user-opportunity link with is_owner = true
+    const userOpportunity = new UserOpportunity();
+    userOpportunity.userId = userId;
+    userOpportunity.opportunityId = savedOpportunity.id;
+    userOpportunity.isOwner = true;
+    userOpportunity.isDeletedFromSource = false;
+
+    // Create conversation for this user-opportunity pair
+    const conversation = new Conversation();
+    conversation.model = 'gpt-4o-mini';
+    conversation.messages = [];
+    userOpportunity.conversation = conversation;
+
+    await this.opportunityRepository.manager.save(userOpportunity);
+
+    this.logger.log(`Created standalone opportunity '${savedOpportunity.id}' for user '${userId}'.`);
+    return savedOpportunity;
+  }
+
+  async update(userId: string, opportunityId: string, dto: UpdateOpportunityDto): Promise<Opportunity> {
+    const opportunity = await this.getOpportunityByIdForUser(userId, opportunityId);
+
+    if (!opportunity) {
+      throw new HttpException('Opportunity not found', HttpStatus.NOT_FOUND);
+    }
+
+    // Check if user is owner
+    const userOpportunity = opportunity.users.find((u) => u.userId === userId);
+    if (!userOpportunity?.isOwner) {
+      throw new HttpException('Only the owner can update this opportunity', HttpStatus.FORBIDDEN);
+    }
+
+    // Check if standalone (source_id is null)
+    if (opportunity.salesforceOpportunityId !== null) {
+      throw new HttpException('Cannot update Salesforce opportunities', HttpStatus.FORBIDDEN);
+    }
+
+    // Apply updates
+    if (dto.name !== undefined) opportunity.name = dto.name;
+    if (dto.description !== undefined) opportunity.description = dto.description;
+    if (dto.stage !== undefined) opportunity.stage = dto.stage;
+    if (dto.clientName !== undefined) opportunity.clientName = dto.clientName;
+    if (dto.closeDate !== undefined) opportunity.closeDate = dto.closeDate;
+    if (dto.amount !== undefined) opportunity.amount = dto.amount;
+    if (dto.type !== undefined) opportunity.type = dto.type;
+    if (dto.probability !== undefined) opportunity.probability = dto.probability;
+    if (dto.leadSource !== undefined) opportunity.leadSource = dto.leadSource;
+
+    const updatedOpportunity = await this.opportunityRepository.save(opportunity);
+    this.logger.log(`Updated standalone opportunity '${opportunityId}' by user '${userId}'.`);
+    return updatedOpportunity;
+  }
+
+  async delete(userId: string, opportunityId: string): Promise<void> {
+    const opportunity = await this.getOpportunityByIdForUser(userId, opportunityId);
+
+    if (!opportunity) {
+      throw new HttpException('Opportunity not found', HttpStatus.NOT_FOUND);
+    }
+
+    // Check if user is owner
+    const userOpportunity = opportunity.users.find((u) => u.userId === userId);
+    if (!userOpportunity?.isOwner) {
+      throw new HttpException('Only the owner can delete this opportunity', HttpStatus.FORBIDDEN);
+    }
+
+    // Check if standalone (source_id is null)
+    if (opportunity.salesforceOpportunityId !== null) {
+      throw new HttpException('Cannot delete Salesforce opportunities', HttpStatus.FORBIDDEN);
+    }
+
+    await this.opportunityRepository.remove(opportunity);
+    this.logger.log(`Deleted standalone opportunity '${opportunityId}' by user '${userId}'.`);
   }
 
   async syncWithSFUsingTempTable(userId: string): Promise<Opportunity[]> {
@@ -401,7 +530,7 @@ export class OpportunityService {
       this.logger.log(`All raw data saved successfully!`);
     });
 
-    return newOpportunities;
+    return newOpportunities
   }
 
   async syncWithSF(userId: string): Promise<Opportunity[]> {

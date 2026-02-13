@@ -66,7 +66,7 @@ export interface Account {
 }
 export interface Opportunity {
   id: string;
-  salesforceOpportunityId: string;
+  salesforceOpportunityId?: string; // Optional for standalone opportunities
   name: string;
   description: string;
   stage: string;
@@ -87,6 +87,30 @@ export interface Opportunity {
 
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface CreateOpportunityDto {
+  name: string;
+  description?: string;
+  stage: string;
+  clientName?: string;
+  closeDate: Date | string;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
+}
+
+export interface UpdateOpportunityDto {
+  name?: string;
+  description?: string;
+  stage?: string;
+  clientName?: string;
+  closeDate?: Date | string;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
 }
 export interface Message {
   id: string;

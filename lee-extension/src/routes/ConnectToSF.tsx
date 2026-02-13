@@ -4,13 +4,18 @@ import { useRouting } from "~Shared/Context/RoutingContext"
 
 export const ConnectToSF = () => {
   const { navigate } = useRouting()
-  const { token } = useAuthContext()
+  const { token, logout } = useAuthContext()
 
   const handleConnectToSalesforce = async () => {
     if (!token) {
       throw "Not connected"
     }
     navigate("/connecting")
+  }
+
+  const handleDisconnect = async () => {
+    await logout()
+    navigate("/")
   }
 
   return (
@@ -82,8 +87,22 @@ export const ConnectToSF = () => {
 
             <button
               onClick={() => navigate("/opportunities")}
-              className="w-full py-4 bg-gray-100 text-gray-700 font-semibold rounded-full hover:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200 hover:scale-105">
-              Skip for now
+              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-semibold rounded-full hover:from-emerald-600 hover:to-green-700 focus:outline-none focus:ring-4 focus:ring-emerald-300 transition-all duration-200 hover:scale-105 shadow-lg mb-4"
+            >
+              <div className="flex items-center justify-center space-x-2">
+                <span>Skip for Now</span>
+              </div>
+            </button>
+
+            <p className="text-xs text-gray-500 text-center mb-6">
+              Create and manage opportunities manually. You can connect Salesforce anytime later.
+            </p>
+
+            <button
+              onClick={handleDisconnect}
+              className="w-full py-4 bg-gray-100 text-gray-700 font-semibold rounded-full hover:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200 hover:scale-105"
+            >
+              Log Out
             </button>
           </div>
         </div>

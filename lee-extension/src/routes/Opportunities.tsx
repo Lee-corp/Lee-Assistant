@@ -1,31 +1,58 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
+  createOpportunity,
   filterLabels,
   type AllFilters,
   type AppliedFilters,
   type OpportunityQuery,
+  type OpportunitySource,
   type Sort
 } from "~Shared/Api"
 import { useAuthContext, useSync, useUserContext } from "~Shared/Context"
+import { OpportunityForm } from "~Shared/UI";
 import { useRouting } from "~Shared/Context/RoutingContext"
 import { useDebounce, useOpportunities } from "~Shared/Hooks"
+import type { CreateOpportunityDto } from "~Shared/Types";
+
+const sourceLabels: Record<OpportunitySource, string> = {
+  all: 'All Sources',
+  salesforce: 'Salesforce',
+  standalone: 'Manual',
+};
 
 export const Opportunities = () => {
   const { navigate } = useRouting()
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState<string | undefined>()
-  const debouncedSearchQuery = useDebounce(searchQuery, 500) // Debounce search with 500ms delay
-  const [statusFilter, setStatusFilter] = useState<AllFilters>("all")
+  const debouncedSearchQuery = useDebounce(searchQuery, 500); // Debounce search with 500ms delay
+  const [statusFilter, setStatusFilter] = useState<AllFilters>('all');
+  const [sourceFilter, setSourceFilter] = useState<OpportunitySource>('all');
   const [sort, setSort] = useState<Sort>({
     sortBy: "creationDate",
     sortOrder: "DESC"
   })
   const [showFilters, setShowFilters] = useState(false)
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const observerTarget = useRef<HTMLDivElement>(null)
 
   const { user, isLoading, isFetching } = useUserContext()
   const { logout } = useAuthContext()
+
+  // Create opportunity mutation
+  const { mutate: createOpp, isPending: isCreating } = useMutation({
+    mutationFn: createOpportunity,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['opportunities'] });
+      setShowCreateModal(false);
+    },
+  });
+
+  const handleCreateOpportunity = (data: CreateOpportunityDto) => {
+    createOpp(data);
+  };
 
   const filters: OpportunityQuery = useMemo(
     () => ({
@@ -39,9 +66,10 @@ export const Opportunities = () => {
           {} as AppliedFilters
         ),
       sort: sort,
-      search: debouncedSearchQuery
+      search: debouncedSearchQuery,
+      source: sourceFilter,
     }),
-    [statusFilter, sort, debouncedSearchQuery]
+    [statusFilter, sort, debouncedSearchQuery, sourceFilter]
   )
 
   const {
@@ -146,51 +174,69 @@ export const Opportunities = () => {
               </p>
             </div>
           </div>
+          <div className="flex space-x-2 sm:space-x-3 min-w-0">
+            <button
+              onClick={() => setShowCreateModal(true)}
+              disabled={isInitialLoading}
+              className={`h-11 px-3 sm:px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg min-w-0 bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700 focus:ring-green-300 ${
+                isInitialLoading ? 'opacity-70 cursor-not-allowed' : ''
+              }`}
+              title="Create Opportunity"
+            >
+              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              <span className="hidden sm:inline">Create</span>
+            </button>
 
-          <div className="flex space-x-3 min-w-0">
             <button
               onClick={handleSalesforce}
               disabled={isInitialLoading || (isConnectedToSF && isSyncLoading)}
-              className={`h-11 px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center gap-2 shadow-lg min-w-0 relative overflow-hidden ${
+              className={`h-11 px-3 sm:px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg min-w-0 ${
                 !isConnectedToSF
-                  ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 focus:ring-blue-300"
+                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 focus:ring-blue-300'
                   : isSyncError
-                    ? "bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 focus:ring-red-300"
+                    ? 'bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 focus:ring-red-300'
                     : isSyncLoading
-                      ? "bg-gray-600 text-white cursor-not-allowed"
-                      : "bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700 focus:ring-indigo-300"
-              }`}>
-              <span className="relative z-10 flex items-center gap-2">
-                <img
-                  src={require("../../assets/salesforce.svg")}
-                  alt="Salesforce"
-                  className="w-5 h-5"
-                />
-                {isSyncLoading && (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
-                )}
-                <span className="truncate">
-                  {!isConnectedToSF
-                    ? "Connect"
-                    : isSyncError
-                      ? "Reconnect"
-                      : isSyncLoading
-                        ? progress > 0
-                          ? `${progress}%`
-                          : "Starting..."
-                        : "Sync"}
-                </span>
+                      ? 'bg-gray-400 text-white cursor-not-allowed'
+                      : 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700 focus:ring-indigo-300'
+              }`}
+              title={!isConnectedToSF ? 'Connect Salesforce' : isSyncError ? 'Reconnect Salesforce' : 'Sync Salesforce'}
+            >
+              {isSyncLoading ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
+              ) : (
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+              )}
+              <span className="hidden sm:inline">
+                {!isConnectedToSF
+                  ? 'Connect SF'
+                  : isSyncError
+                    ? 'Reconnect'
+                    : isSyncLoading
+                      ? 'Syncing...'
+                      : isInitialLoading
+                        ? 'Preparing...'
+                        : 'Sync SF'
+                }
               </span>
             </button>
 
             <button
               onClick={handleDisconnect}
-              className={`h-11 px-4 bg-gray-100 text-gray-700 font-semibold rounded-full focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200 flex items-center justify-center min-w-0 ${
+              className={`h-11 px-3 sm:px-4 bg-gray-100 text-gray-700 font-semibold rounded-full focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200 flex items-center justify-center gap-2 min-w-0 ${
                 isInitialLoading
-                  ? "cursor-not-allowed opacity-70"
-                  : "hover:bg-gray-200 hover:scale-105"
-              }`}>
-              <span className="truncate">Log out</span>
+                  ? 'cursor-not-allowed opacity-70'
+                  : 'hover:bg-gray-200 hover:scale-105'
+              }`}
+              title="Log out"
+            >
+              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              <span className="hidden sm:inline">Log out</span>
             </button>
           </div>
         </div>
@@ -285,60 +331,66 @@ export const Opportunities = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-medium text-gray-600 whitespace-nowrap">
-                Sort:
-              </span>
-              <div className="flex gap-2 flex-1">
-                <select
-                  value={sort.sortBy}
-                  onChange={(e) =>
-                    setSort((prev) => ({
-                      ...prev,
-                      sortBy: e.target.value as any
-                    }))
-                  }
-                  className={`flex-1 px-3 py-2 bg-gray-100 rounded-full text-xs font-medium text-gray-700 border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-200 cursor-pointer ${
-                    isInitialLoading ? "opacity-70 cursor-not-allowed" : ""
-                  }`}
-                  disabled={isInitialLoading}>
-                  <option value="closeDate">Close Date</option>
-                  <option value="creationDate">Created Date</option>
-                  <option value="amount">Amount</option>
-                  <option value="probability">Probability</option>
-                  <option value="name">Name</option>
-                  <option value="stage">Stage</option>
-                </select>
+          {/* Source Filter */}
+          <div className="flex items-start gap-2 flex-wrap">
+            <span className="text-sm font-medium text-gray-600 whitespace-nowrap pt-2">Source:</span>
+            <div className="flex gap-2 flex-wrap flex-1">
+              {(Object.entries(sourceLabels) as [OpportunitySource, string][]).map(([value, label]) => (
                 <button
-                  onClick={() =>
-                    setSort((prev) => ({
-                      ...prev,
-                      sortOrder: prev.sortOrder === "ASC" ? "DESC" : "ASC"
-                    }))
-                  }
-                  className={`p-2 bg-gray-100 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 flex-shrink-0 ${
-                    isInitialLoading
-                      ? "opacity-70 cursor-not-allowed"
-                      : "hover:bg-gray-200"
-                  }`}
+                  key={value}
+                  onClick={() => setSourceFilter(value)}
+                  className={`px-3 py-2 rounded-full text-xs font-medium transition-all duration-200 whitespace-nowrap ${
+                    sourceFilter === value
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  } ${isInitialLoading ? 'opacity-70 cursor-not-allowed hover:!bg-gray-100' : ''}`}
                   disabled={isInitialLoading}
-                  title={sort.sortOrder === "ASC" ? "Ascending" : "Descending"}>
-                  <svg
-                    className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${sort.sortOrder === "ASC" ? "rotate-180" : ""}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
+                >
+                  {label}
                 </button>
-              </div>
+              ))}
             </div>
           </div>
+
+          {/* Sort Dropdown */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-medium text-gray-600 whitespace-nowrap">Sort:</span>
+            <div className="flex gap-2 flex-1">
+              <select
+                value={sort.sortBy}
+                onChange={(e) => setSort(prev => ({...prev, sortBy: e.target.value as any}))}
+                className={`flex-1 px-3 py-2 bg-gray-100 rounded-full text-xs font-medium text-gray-700 border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-200 cursor-pointer ${
+                  isInitialLoading ? 'opacity-70 cursor-not-allowed' : ''
+                }`}
+                disabled={isInitialLoading}
+              >
+                <option value="closeDate">Close Date</option>
+                <option value="creationDate">Created Date</option>
+                <option value="amount">Amount</option>
+                <option value="probability">Probability</option>
+                <option value="name">Name</option>
+                <option value="stage">Stage</option>
+              </select>
+              <button
+                onClick={() => setSort(prev => ({...prev, sortOrder: prev.sortOrder === 'ASC' ? 'DESC' : 'ASC'}))}
+                className={`p-2 bg-gray-100 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 flex-shrink-0 ${
+                  isInitialLoading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-gray-200'
+                }`}
+                disabled={isInitialLoading}
+                title={sort.sortOrder === 'ASC' ? 'Ascending' : 'Descending'}
+              >
+                <svg
+                  className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${sort.sortOrder === 'ASC' ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
         )}
       </div>
 
@@ -423,6 +475,13 @@ export const Opportunities = () => {
                             {opportunity.type}
                           </span>
                         )}
+                        <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
+                          opportunity.salesforceOpportunityId
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}>
+                          {opportunity.salesforceOpportunityId ? 'Salesforce' : 'Manual'}
+                        </span>
                       </div>
                       <p className="text-sm font-medium text-gray-600">
                         <span className="text-gray-500">Client:</span>{" "}
@@ -523,29 +582,73 @@ export const Opportunities = () => {
         ) : (
           // No opportunities at all state
           <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <svg
-                className="w-16 h-16 text-gray-300 mx-auto mb-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1}
-                  d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                />
+            <div className="text-center max-w-md">
+              <svg className="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
               <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                No opportunities found
+                {isConnectedToSF ? 'No opportunities found' : 'Get started with your first opportunity'}
               </h3>
               <p className="text-gray-500 mb-4">
-                Try Connecting with Salesforce to load your opportunities.
+                {isConnectedToSF
+                  ? 'Sync with Salesforce or create one manually.'
+                  : 'Create your first opportunity manually, or connect Salesforce to import existing opportunities.'}
               </p>
+              <div className="flex gap-3 justify-center flex-wrap">
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold rounded-full hover:from-green-600 hover:to-emerald-700 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-200 hover:scale-105 shadow-lg"
+                >
+                  Create Opportunity
+                </button>
+                {isConnectedToSF ? (
+                  <button
+                    onClick={handleSync}
+                    className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-all duration-200 hover:scale-105 shadow-lg"
+                  >
+                    Sync Salesforce
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleReconnect}
+                    className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-full hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-200 hover:scale-105 shadow-lg"
+                  >
+                    Connect Salesforce
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
       </div>
+
+      {/* Create Opportunity Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold text-gray-800">Create Opportunity</h2>
+                <button
+                  onClick={() => setShowCreateModal(false)}
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                >
+                  <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div className="p-6">
+              <OpportunityForm
+                onSubmit={handleCreateOpportunity}
+                onCancel={() => setShowCreateModal(false)}
+                isLoading={isCreating}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

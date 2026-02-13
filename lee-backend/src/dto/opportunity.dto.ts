@@ -1,4 +1,29 @@
 import { OpportunitySortField, SortOrder } from '../modules/opportunities/opportunity.service';
+import { SalesForceOpportunityType } from '../types/salesforce.types';
+
+export class CreateOpportunityDto {
+  name: string;
+  description?: string;
+  stage: string;
+  clientName?: string;
+  closeDate: Date;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
+}
+
+export class UpdateOpportunityDto {
+  name?: string;
+  description?: string;
+  stage?: string;
+  clientName?: string;
+  closeDate?: Date;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
+}
 
 export interface GetOpportunitiesQuery {
   cursor?: string;
