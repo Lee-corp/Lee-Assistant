@@ -9,6 +9,11 @@
         "include": "views",
         "outDir": "dist/src",
         "watchAssets": true
+      },
+      {
+        "include": "**/*.prompt.md",
+        "outDir": "dist/src",
+        "watchAssets": true
       }
     ],
     "watchAssets": true
