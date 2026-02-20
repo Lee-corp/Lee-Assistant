@@ -196,6 +196,36 @@ export class OpportunityService {
     return opportunity ?? undefined;
   }
 
+  async getByUserAndSalesforceId(
+    userId: string,
+    salesforceId: string
+  ): Promise<(Opportunity & { messageCount: number }) | null> {
+    const result = await this.opportunityRepository
+      .createQueryBuilder('opportunity')
+      .leftJoin('opportunity.users', 'users')
+      .addSelect((subQuery) => {
+        return subQuery
+          .select('COUNT(messages.id)', 'messageCount')
+          .from('user_opportunities', 'users')
+          .leftJoin('users.conversation', 'conversation')
+          .leftJoin('conversation.messages', 'messages')
+          .where('users.opportunityId = opportunity.id')
+          .andWhere('users.user_id = :userId');
+      }, 'messageCount')
+      .where('users.user_id = :userId', { userId })
+      .andWhere('opportunity.salesforceOpportunityId = :salesforceId', { salesforceId })
+      .getRawAndEntities();
+
+    if (result.entities.length === 0) {
+      return null;
+    }
+
+    return {
+      ...result.entities[0],
+      messageCount: parseInt(result.raw[0].messageCount, 10) || 0,
+    };
+  }
+
   async getRawDataBySourceId(sourceId: string): Promise<OpportunityRawData | null> {
     const rawData = await this.opportunityRawDataRepository.findOne({ where: { sourceId } });
     this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`)

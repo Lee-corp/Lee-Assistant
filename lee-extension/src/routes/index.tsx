@@ -8,6 +8,7 @@ import { ConnectingSF } from "./ConnectingSF"
 import { Splash } from "./Splash"
 import ChatScreen from "./ChatScreen"
 import OpportunityDetails from "./OpportunityDetails"
+import { SFOpportunityResolver } from "./SFOpportunityResolver"
 
 export const Routing = () => {
 
@@ -21,6 +22,7 @@ export const Routing = () => {
     <Route path="/connecting" element={<ConnectingSF />} />
     <Route path="/chat" element={<ChatScreen />} />
     <Route path="/opportunity-details" element={<OpportunityDetails />} />
+      <Route path="/resolve-opportunity" element={<SFOpportunityResolver />} />
   </Routes>
   )
 }

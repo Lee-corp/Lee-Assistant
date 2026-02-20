@@ -14,6 +14,17 @@ export class OpportunityController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('sf/:salesforceId')
+  async getBySalesforceId(@Request() req, @Param('salesforceId') salesforceId: string) {
+    const userId = req.user.userId;
+    const opportunity = await this.opportunityService.getByUserAndSalesforceId(userId, salesforceId);
+    if (!opportunity) {
+      throw new HttpException('Opportunity not found', HttpStatus.NOT_FOUND);
+    }
+    return opportunity;
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get()
   getAll(
     @Request() req,

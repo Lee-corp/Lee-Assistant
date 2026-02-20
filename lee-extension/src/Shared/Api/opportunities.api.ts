@@ -61,6 +61,17 @@ export const syncWithSF = async (): Promise<Opportunity[]> => {
   return response.data
 }
 
+export const getOpportunityBySalesforceId = async (
+  salesforceId: string
+): Promise<Opportunity | null> => {
+  try {
+    const response = await client.get(`/opportunities/sf/${salesforceId}`)
+    return response.data
+  } catch {
+    return null
+  }
+}
+
 export const deleteSFConnection = async (): Promise<void> => {
   const response = await client.delete(`/users/disconnect`);
   return response.data;
