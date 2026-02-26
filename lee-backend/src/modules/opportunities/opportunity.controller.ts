@@ -25,11 +25,39 @@ import {
   SortOrder,
   SyncProgressEvent,
 } from './opportunity.service';
-import { CreateOpportunityDto, UpdateOpportunityDto } from '../../dto/opportunity.dto';
+import { AiExtractDto, AiCompileDto, AiChangesDto, AiConversationalExtractDto, CreateOpportunityDto, UpdateOpportunityDto } from '../../dto/opportunity.dto';
+import { OpportunityAiService } from './opportunity-ai.service';
 
 @Controller('opportunities')
 export class OpportunityController {
-  constructor(private readonly opportunityService: OpportunityService) {}
+  constructor(
+    private readonly opportunityService: OpportunityService,
+    private readonly opportunityAiService: OpportunityAiService,
+  ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/conversational-extract')
+  aiConversationalExtract(@Body() dto: AiConversationalExtractDto) {
+    return this.opportunityAiService.conversationalExtract(dto.messages);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/extract')
+  aiExtract(@Body() dto: AiExtractDto) {
+    return this.opportunityAiService.extractFields(dto.description);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/compile')
+  aiCompile(@Body() dto: AiCompileDto) {
+    return this.opportunityAiService.compileConfirmation(dto.fields);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/changes')
+  aiChanges(@Body() dto: AiChangesDto) {
+    return this.opportunityAiService.processChanges(dto.currentFields, dto.changeDescription);
+  }
 
   @UseGuards(JwtAuthGuard)
   @Post('sync/start')

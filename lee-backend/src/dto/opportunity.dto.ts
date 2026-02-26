@@ -44,3 +44,20 @@ export interface PaginatedOpportunitiesResponse<T> {
   hasMore: boolean;
   total: number;
 }
+
+export class AiExtractDto {
+  description: string;
+}
+
+export class AiConversationalExtractDto {
+  messages: Array<{ role: string; content: string }>;
+}
+
+export class AiCompileDto {
+  fields: Record<string, any>;
+}
+
+export class AiChangesDto {
+  currentFields: Record<string, any>;
+  changeDescription: string;
+}

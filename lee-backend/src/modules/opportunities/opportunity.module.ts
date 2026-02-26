@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OpportunityController } from './opportunity.controller';
 
@@ -8,20 +9,21 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { OpportunityService } from './opportunity.service';
 import { Conversation, User, Opportunity, Account, OpportunityRawData, SyncStatus } from '../../entities';
+import { OpportunityAiService } from './opportunity-ai.service';
 import { TempTableService } from './temp-opportunity.service';
 import { AuthService } from '../auth/auth.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Account, Opportunity, OpportunityRawData, User, Conversation, SyncStatus]),
-
+    ConfigModule,
     JwtModule.register({
       secret: jwtConstants.secret,
       signOptions: { expiresIn: '60m' },
     }),
   ],
   controllers: [OpportunityController],
-  providers: [AuthService, OpportunityService, JwtAuthGuard, SalesforceService, TempTableService],
+  providers: [AuthService, OpportunityService, OpportunityAiService, JwtAuthGuard, SalesforceService, TempTableService],
   exports: [OpportunityService],
 })
 export class OpportunityModule {}

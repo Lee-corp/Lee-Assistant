@@ -1,0 +1,304 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useRouting } from '~Shared/Context/RoutingContext';
+import { UserMessage, AssistantMessage, ErrorMessage } from '~Shared/UI/ChatMessages';
+import { aiConversationalExtract, aiCompileConfirmation, aiProcessChanges, createOpportunity, updateOpportunity } from '~Shared/Api';
+import type { CreateOpportunityPhase, OpportunityFields, CreateOpportunityDto, UpdateOpportunityDto } from '~Shared/Types';
+import { useQueryClient } from '@tanstack/react-query';
+
+interface ChatEntry {
+  id: string;
+  type: 'user' | 'assistant' | 'error' | 'confirm-actions';
+  content: string;
+  savedId?: string;
+}
+
+let entryCounter = 0;
+const nextId = () => `entry-${++entryCounter}`;
+
+export const CreateOpportunity = () => {
+  const { navigate } = useRouting();
+  const queryClient = useQueryClient();
+
+  const [phase, setPhase] = useState<CreateOpportunityPhase>('describe');
+  const [entries, setEntries] = useState<ChatEntry[]>([
+    { id: nextId(), type: 'assistant', content: 'Describe the opportunity you want to create. Include as many details as you can - name, client, stage, expected close date, deal value, etc.' },
+  ]);
+  const [input, setInput] = useState('');
+  const [fields, setFields] = useState<OpportunityFields>({});
+  const [conversationHistory, setConversationHistory] = useState<Array<{ role: string; content: string }>>([]);
+  const [savedOpportunityId, setSavedOpportunityId] = useState<string | null>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [entries, phase]);
+
+  const isLoading = phase === 'extracting' || phase === 'compiling' || phase === 'saving' || phase === 'updating';
+
+  const addEntry = (entry: Omit<ChatEntry, 'id'>) => {
+    const newEntry = { ...entry, id: nextId() };
+    setEntries(prev => [...prev, newEntry]);
+    return newEntry;
+  };
+
+  const handleDescribe = async () => {
+    const description = input.trim();
+    if (!description) return;
+
+    setInput('');
+    if (textareaRef.current) textareaRef.current.style.height = 'auto';
+
+    addEntry({ type: 'user', content: description });
+
+    const updatedHistory = [...conversationHistory, { role: 'user', content: description }];
+    setConversationHistory(updatedHistory);
+    setPhase('extracting');
+
+    try {
+      const result = await aiConversationalExtract(updatedHistory);
+      setFields(result.extracted);
+
+      if (result.status === 'needs_more_info' && result.followUp) {
+        const historyWithFollowUp = [...updatedHistory, { role: 'assistant', content: result.followUp }];
+        setConversationHistory(historyWithFollowUp);
+        addEntry({ type: 'assistant', content: result.followUp });
+        setPhase('describe');
+      } else {
+        setPhase('compiling');
+        await compileAndShow(result.extracted);
+      }
+    } catch (err: any) {
+      addEntry({ type: 'error', content: err?.message || 'Failed to extract fields. Please try again.' });
+      setPhase('describe');
+    }
+  };
+
+  const compileAndShow = async (fieldsToCompile: OpportunityFields) => {
+    try {
+      const confirmation = await aiCompileConfirmation(fieldsToCompile);
+      addEntry({ type: 'assistant', content: confirmation });
+      addEntry({ type: 'confirm-actions', content: '' });
+      setPhase('confirming');
+    } catch (err: any) {
+      addEntry({ type: 'error', content: err?.message || 'Failed to compile confirmation. Please try again.' });
+      setPhase('describe');
+    }
+  };
+
+  const handleSave = async () => {
+    setPhase('saving');
+    try {
+      if (savedOpportunityId) {
+        const dto: UpdateOpportunityDto = {
+          name: fields.name,
+          stage: fields.stage,
+          closeDate: fields.closeDate,
+          description: fields.description,
+          clientName: fields.clientName,
+          amount: fields.amount,
+          type: fields.type,
+          probability: fields.probability,
+          leadSource: fields.leadSource,
+        };
+        await updateOpportunity(savedOpportunityId, dto);
+        queryClient.invalidateQueries({ queryKey: ['opportunities'] });
+        addEntry({ type: 'assistant', content: 'Opportunity updated successfully! You can request more changes or click Finish to go back to the list.' });
+      } else {
+        const dto: CreateOpportunityDto = {
+          name: fields.name!,
+          stage: fields.stage!,
+          closeDate: fields.closeDate!,
+          description: fields.description,
+          clientName: fields.clientName,
+          amount: fields.amount,
+          type: fields.type,
+          probability: fields.probability,
+          leadSource: fields.leadSource,
+        };
+        const created = await createOpportunity(dto);
+        setSavedOpportunityId(created.id);
+        queryClient.invalidateQueries({ queryKey: ['opportunities'] });
+        addEntry({ type: 'assistant', content: 'Opportunity saved successfully! You can now request changes or click Finish to go back to the list.' });
+      }
+      setPhase('saved');
+    } catch (err: any) {
+      addEntry({ type: 'error', content: err?.message || 'Failed to save opportunity. Please try again.' });
+      setPhase('confirming');
+    }
+  };
+
+  const handleChangeRequest = async () => {
+    const changeText = input.trim();
+    if (!changeText) return;
+
+    setInput('');
+    if (textareaRef.current) textareaRef.current.style.height = 'auto';
+
+    addEntry({ type: 'user', content: changeText });
+    setPhase('updating');
+
+    try {
+      const updatedFields = await aiProcessChanges(fields, changeText);
+      setFields(updatedFields);
+      setPhase('compiling');
+      await compileAndShow(updatedFields);
+    } catch (err: any) {
+      addEntry({ type: 'error', content: err?.message || 'Failed to process changes. Please try again.' });
+      setPhase('saved');
+    }
+  };
+
+  const handleFinish = () => {
+    navigate('/opportunities');
+  };
+
+  const handleInputChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInput(event.target.value);
+    const textarea = event.target;
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      if (phase === 'describe') handleDescribe();
+      else if (phase === 'saved') handleChangeRequest();
+    }
+  };
+
+  const handleFormSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (phase === 'describe') handleDescribe();
+    else if (phase === 'saved') handleChangeRequest();
+  };
+
+  const showInput = phase === 'describe' || phase === 'saved';
+
+  return (
+    <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
+      {/* Header */}
+      <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={() => navigate('/opportunities')}
+            className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
+          >
+            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-lg font-bold text-gray-800">Create Opportunity</h1>
+            <p className="text-sm text-gray-500">Describe your opportunity in natural language</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        {entries.map((entry) => {
+          if (entry.type === 'user') {
+            return <UserMessage key={entry.id} content={entry.content} />;
+          }
+          if (entry.type === 'assistant') {
+            return <AssistantMessage key={entry.id} content={entry.content} />;
+          }
+          if (entry.type === 'error') {
+            return <ErrorMessage key={entry.id} message={entry.content} retryAction={() => setPhase('describe')} />;
+          }
+          if (entry.type === 'confirm-actions') {
+            return (
+              <div key={entry.id} className="flex mb-4">
+                <div className="w-8 h-8 mr-3 flex-shrink-0" />
+                <div className="flex gap-3">
+                  {phase === 'confirming' && (
+                    <button
+                      onClick={handleSave}
+                      className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold rounded-full hover:from-green-600 hover:to-emerald-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-200 hover:scale-105 shadow-lg text-sm"
+                    >
+                      Save Opportunity
+                    </button>
+                  )}
+                  {phase === 'saving' && (
+                    <button
+                      disabled
+                      className="px-6 py-3 bg-gray-400 text-white font-semibold rounded-full cursor-not-allowed shadow-lg text-sm flex items-center gap-2"
+                    >
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Saving...
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          }
+          return null;
+        })}
+
+        {/* Loading indicator */}
+        {(phase === 'extracting' || phase === 'compiling' || phase === 'updating') && (
+          <div className="flex mb-4">
+            <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
+              <img src={require('/assets/icon.png')} alt="Lee AI" className="w-full h-full object-cover" />
+            </div>
+            <div className="w-8 h-8 rounded-full overflow-hidden shadow-md">
+              <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Bottom area */}
+      {phase === 'saved' && (
+        <div className="px-6 pb-2">
+          <button
+            onClick={handleFinish}
+            className="w-full px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 shadow-lg text-sm"
+          >
+            Finish
+          </button>
+        </div>
+      )}
+
+      {showInput && (
+        <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6">
+          <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
+            <div className="flex-1 relative">
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                placeholder={phase === 'saved' ? 'Describe what you want to change...' : 'Describe your opportunity...'}
+                disabled={isLoading}
+                rows={1}
+                className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
+                style={{ height: 'auto' }}
+              />
+              <button
+                type="submit"
+                disabled={isLoading || !input.trim()}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+              >
+                Send
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CreateOpportunity;
