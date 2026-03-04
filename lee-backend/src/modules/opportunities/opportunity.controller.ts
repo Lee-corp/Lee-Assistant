@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpException, HttpStatus, Param, Post, Query, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { GetOpportunitiesFilters, OpportunityService, OpportunitySortField, SortOrder } from './opportunity.service';
 
