@@ -3,6 +3,8 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Subject } from 'rxjs';
+import * as fs from 'fs';
+import * as path from 'path';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType } from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
@@ -426,7 +428,7 @@ export class OpportunityService {
     }
 
     // Second we connect to Salesforce API to retrieve all opportunities related to the user
-    const { opportunities: sfOpportunities } = await this.salesforceService.getOpportunities(
+    const sfOpportunities = await this.salesforceService.getOpportunitiesLegacy(
       sfConnectionToken,
       sfConnectionRefresh,
       sfInstanceUrl
@@ -481,9 +483,15 @@ export class OpportunityService {
 
     this.logger.log(`Found ${newOpportunities.length} new opportunities for user '${userId}'.`);
 
-    // Third we create the opportunities in our database
+    // Third we create the opportunities in our database in batches
+    // (TypeORM's save() generates a SELECT with 1 param per entity, exceeding PG limits with large datasets)
     const createdOpportunities = this.opportunityRepository.create(newOpportunities);
-    await this.opportunityRepository.save(createdOpportunities);
+    const SAVE_BATCH_SIZE = 1000;
+    for (let i = 0; i < createdOpportunities.length; i += SAVE_BATCH_SIZE) {
+      const batch = createdOpportunities.slice(i, i + SAVE_BATCH_SIZE);
+      await this.opportunityRepository.save(batch);
+      this.logger.log(`Saved batch ${Math.floor(i / SAVE_BATCH_SIZE) + 1}: ${batch.length} opportunities`);
+    }
 
     this.logger.log('Added new opportunities.');
 
