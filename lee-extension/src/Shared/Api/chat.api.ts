@@ -14,3 +14,12 @@ export const getMessages = async (opportunityId: string) => {
 
   return response.data as ChatMessage[]
 }
+
+export const transcribeAudio = async (audioBlob: Blob) => {
+  const formData = new FormData()
+  formData.append('audio', audioBlob, 'recording.webm')
+  const response = await client.post('/chat/transcribe', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+  return response.data as { transcript: string, audioBase64: string, audioMimeType: string }
+}

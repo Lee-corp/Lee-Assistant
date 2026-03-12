@@ -51,7 +51,7 @@ export class ChatService {
     return messages;
   }
 
-  onSendMessage(opportunityId: string, userId: string, textMessage: string, onEvent: (e: ResponseState) => void): () => void {
+  onSendMessage(opportunityId: string, userId: string, textMessage: string, onEvent: (e: ResponseState) => void, audioData?: { base64: string, mimeType: string }): () => void {
     let userOpportunity: UserOpportunity | undefined
 
     // Creating the user message
@@ -59,6 +59,11 @@ export class ChatService {
     userMessage.content = textMessage
     userMessage.role = 'user'
     userMessage.createdAt = new Date()
+
+    if (audioData) {
+      userMessage.audioBase64 = audioData.base64
+      userMessage.audioMimeType = audioData.mimeType
+    }
 
 
     const onComplete = ({ lastResponseId, content }) => {

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouting } from '~Shared/Context/RoutingContext';
-import { useConversation } from '~Shared/Hooks';
+import { useConversation, useAudioRecorder } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage } from '~Shared/UI/ChatMessages';
 
@@ -18,6 +18,20 @@ export const ChatScreen = () => {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
+
+  const formatDuration = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleStopAndSendAudio = async () => {
+    const blob = await stopRecording();
+    if (blob.size > 0) {
+      await newMessage.sendAudio(blob);
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -144,7 +158,7 @@ export const ChatScreen = () => {
               const messageKey = message.id;
               
               if (message.role === 'user') {
-                return <UserMessage key={messageKey} content={message.content} />;
+                return <UserMessage key={messageKey} content={message.content} audioBase64={message.audioBase64} audioMimeType={message.audioMimeType} />;
               } else if (message.role === 'error') {
                 return <ErrorMessage key={messageKey} message={message.content} retryAction={() => {}} />;
               } else if (message.role === 'system') {
@@ -196,35 +210,76 @@ export const ChatScreen = () => {
 
       {(hasMessages || newMessage.isLoading) && (
         <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6">
-          <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
-            <div className="flex-1 relative">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask me anything about this opportunity..."
-                disabled={newMessage.isLoading || currentConversation.isPending}
-                rows={1}
-                className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
-                style={{ height: 'auto' }}
-              />
+          {isRecording ? (
+            <div className="flex items-center space-x-4">
               <button
-                type="submit"
-                disabled={newMessage.isLoading || currentConversation.isPending || !input.trim()}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+                onClick={cancelRecording}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors"
+                title="Cancel recording"
               >
-                {newMessage.isLoading ? (
-                  <div className="flex items-center space-x-1">
-                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Sending</span>
-                  </div>
-                ) : (
-                  'Send'
-                )}
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <div className="flex-1 flex items-center space-x-3 px-6 py-4 bg-red-50 rounded-2xl">
+                <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                <span className="text-red-600 font-medium text-sm">Recording {formatDuration(duration)}</span>
+              </div>
+              <button
+                onClick={handleStopAndSendAudio}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 flex items-center justify-center transition-all shadow-lg"
+                title="Stop and send"
+              >
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
               </button>
             </div>
-          </form>
+          ) : (
+            <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
+              <div className="flex-1 relative">
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ask me anything about this opportunity..."
+                  disabled={newMessage.isLoading || currentConversation.isPending}
+                  rows={1}
+                  className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
+                  style={{ height: 'auto' }}
+                />
+                {input.trim() ? (
+                  <button
+                    type="submit"
+                    disabled={newMessage.isLoading || currentConversation.isPending || !input.trim()}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+                  >
+                    {newMessage.isLoading ? (
+                      <div className="flex items-center space-x-1">
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        <span>Sending</span>
+                      </div>
+                    ) : (
+                      'Send'
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    disabled={newMessage.isLoading || currentConversation.isPending}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 w-10 h-10 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 shadow-lg flex items-center justify-center"
+                    title="Record voice message"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
         </div>
       )}
     </div>

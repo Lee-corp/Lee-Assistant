@@ -1,16 +1,102 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import type { FollowUpButton } from '~Shared/Types';
 
+const AudioPlayer = ({ audioBase64, audioMimeType }: { audioBase64: string; audioMimeType: string }) => {
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [audioDuration, setAudioDuration] = useState(0)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const animFrameRef = useRef<number>(0)
+
+  const initAudio = useCallback(() => {
+    if (!audioRef.current) {
+      const audio = new Audio(`data:${audioMimeType};base64,${audioBase64}`)
+      audio.addEventListener('loadedmetadata', () => {
+        setAudioDuration(audio.duration)
+      })
+      audio.addEventListener('ended', () => {
+        setIsPlaying(false)
+        setProgress(0)
+        cancelAnimationFrame(animFrameRef.current)
+      })
+      audioRef.current = audio
+    }
+    return audioRef.current
+  }, [audioBase64, audioMimeType])
+
+  const updateProgress = useCallback(() => {
+    const audio = audioRef.current
+    if (audio && !audio.paused) {
+      setProgress(audio.duration > 0 ? (audio.currentTime / audio.duration) * 100 : 0)
+      animFrameRef.current = requestAnimationFrame(updateProgress)
+    }
+  }, [])
+
+  const togglePlayback = useCallback(() => {
+    const audio = initAudio()
+    if (isPlaying) {
+      audio.pause()
+      cancelAnimationFrame(animFrameRef.current)
+      setIsPlaying(false)
+    } else {
+      audio.play()
+      setIsPlaying(true)
+      animFrameRef.current = requestAnimationFrame(updateProgress)
+    }
+  }, [isPlaying, initAudio, updateProgress])
+
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60)
+    const s = Math.floor(seconds % 60)
+    return `${m}:${s.toString().padStart(2, '0')}`
+  }
+
+  return (
+    <div className="flex items-center space-x-2 mt-2">
+      <button
+        onClick={togglePlayback}
+        className="w-7 h-7 flex-shrink-0 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors"
+      >
+        {isPlaying ? (
+          <svg className="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
+          </svg>
+        ) : (
+          <svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        )}
+      </button>
+      <div className="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden min-w-[60px]">
+        <div
+          className="h-full bg-white/70 rounded-full transition-all duration-100"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      {audioDuration > 0 && (
+        <span className="text-xs text-white/70 flex-shrink-0">{formatTime(audioDuration)}</span>
+      )}
+    </div>
+  )
+}
+
 export const UserMessage = ({
-  content
+  content,
+  audioBase64,
+  audioMimeType,
 }: {
   content: string
+  audioBase64?: string
+  audioMimeType?: string
 }) => {
   return (
     <div className="flex justify-end mb-4">
       <div className="flex items-end space-x-3 max-w-[80%]">
         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-3xl rounded-br-lg px-4 py-3 shadow-lg flex-1">
           <p className="text-sm leading-relaxed">{content}</p>
+          {audioBase64 && audioMimeType && (
+            <AudioPlayer audioBase64={audioBase64} audioMimeType={audioMimeType} />
+          )}
         </div>
         <div className="w-8 h-8 flex-shrink-0 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-md">
           <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

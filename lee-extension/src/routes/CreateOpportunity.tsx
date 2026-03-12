@@ -1,15 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouting } from '~Shared/Context/RoutingContext';
 import { UserMessage, AssistantMessage, ErrorMessage } from '~Shared/UI/ChatMessages';
-import { aiConversationalExtract, aiCompileConfirmation, aiProcessChanges, createOpportunity, updateOpportunity } from '~Shared/Api';
+import { aiConversationalExtract, aiCompileConfirmation, aiProcessChanges, createOpportunity, updateOpportunity, transcribeAudio } from '~Shared/Api';
 import type { CreateOpportunityPhase, OpportunityFields, CreateOpportunityDto, UpdateOpportunityDto } from '~Shared/Types';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAudioRecorder } from '~Shared/Hooks';
 
 interface ChatEntry {
   id: string;
   type: 'user' | 'assistant' | 'error' | 'confirm-actions';
   content: string;
   savedId?: string;
+  audioBase64?: string;
+  audioMimeType?: string;
 }
 
 let entryCounter = 0;
@@ -30,6 +33,43 @@ export const CreateOpportunity = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
+
+  const formatDuration = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleStopAndTranscribe = async () => {
+    const blob = await stopRecording();
+    if (blob.size === 0) return;
+
+    setPhase('extracting');
+    try {
+      const { transcript, audioBase64, audioMimeType } = await transcribeAudio(blob);
+      addEntry({ type: 'user', content: transcript, audioBase64, audioMimeType });
+
+      const updatedHistory = [...conversationHistory, { role: 'user', content: transcript }];
+      setConversationHistory(updatedHistory);
+
+      const result = await aiConversationalExtract(updatedHistory);
+      setFields(result.extracted);
+
+      if (result.status === 'needs_more_info' && result.followUp) {
+        const historyWithFollowUp = [...updatedHistory, { role: 'assistant', content: result.followUp }];
+        setConversationHistory(historyWithFollowUp);
+        addEntry({ type: 'assistant', content: result.followUp });
+        setPhase('describe');
+      } else {
+        setPhase('compiling');
+        await compileAndShow(result.extracted);
+      }
+    } catch (err: any) {
+      addEntry({ type: 'error', content: err?.message || 'Failed to process voice message. Please try again.' });
+      setPhase('describe');
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -205,7 +245,7 @@ export const CreateOpportunity = () => {
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {entries.map((entry) => {
           if (entry.type === 'user') {
-            return <UserMessage key={entry.id} content={entry.content} />;
+            return <UserMessage key={entry.id} content={entry.content} audioBase64={entry.audioBase64} audioMimeType={entry.audioMimeType} />;
           }
           if (entry.type === 'assistant') {
             return <AssistantMessage key={entry.id} content={entry.content} />;
@@ -273,28 +313,69 @@ export const CreateOpportunity = () => {
 
       {showInput && (
         <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6">
-          <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
-            <div className="flex-1 relative">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyDown}
-                placeholder={phase === 'saved' ? 'Describe what you want to change...' : 'Describe your opportunity...'}
-                disabled={isLoading}
-                rows={1}
-                className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
-                style={{ height: 'auto' }}
-              />
+          {isRecording ? (
+            <div className="flex items-center space-x-4">
               <button
-                type="submit"
-                disabled={isLoading || !input.trim()}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+                onClick={cancelRecording}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors"
+                title="Cancel recording"
               >
-                Send
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <div className="flex-1 flex items-center space-x-3 px-6 py-4 bg-red-50 rounded-2xl">
+                <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                <span className="text-red-600 font-medium text-sm">Recording {formatDuration(duration)}</span>
+              </div>
+              <button
+                onClick={handleStopAndTranscribe}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 flex items-center justify-center transition-all shadow-lg"
+                title="Stop and send"
+              >
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
               </button>
             </div>
-          </form>
+          ) : (
+            <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
+              <div className="flex-1 relative">
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
+                  placeholder={phase === 'saved' ? 'Describe what you want to change...' : 'Describe your opportunity...'}
+                  disabled={isLoading}
+                  rows={1}
+                  className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
+                  style={{ height: 'auto' }}
+                />
+                {input.trim() ? (
+                  <button
+                    type="submit"
+                    disabled={isLoading || !input.trim()}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+                  >
+                    Send
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    disabled={isLoading}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 w-10 h-10 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 shadow-lg flex items-center justify-center"
+                    title="Record voice message"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
         </div>
       )}
     </div>

@@ -16,6 +16,7 @@ import { OpportunityService } from '../opportunities/opportunity.service';
 import { SalesforceService } from '../salesforce/salesforce.service';
 import { ChatController } from './chat.controller';
 import { ChatService } from './chat.service';
+import { TranscriptionService } from './transcription.service';
 import { TempTableService } from '../opportunities/temp-opportunity.service';
 import { AuthService } from '../auth/auth.service';
 
@@ -40,6 +41,7 @@ import { AuthService } from '../auth/auth.service';
     SalesforceService,
     JwtService,
     AiAgentService,
+    TranscriptionService,
     TempTableService,
   ],
   exports: [ChatService],
