@@ -176,7 +176,7 @@ export class AiAgentService extends EventEmitter<{state: [ResponseState], comple
         model: this.model,
         instructions: this.instructions,
         input: input,
-        reasoning: { effort: "medium" },
+        // reasoning: { effort: "medium" },
         previous_response_id: lastResponseId,
         stream: true
       };

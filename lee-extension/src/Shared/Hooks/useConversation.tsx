@@ -89,7 +89,7 @@ export function useConversation(options: ConversationOptions = {postProcessing: 
       ])
       reset()
     }
-  }, [state, message])
+  }, [state])
 
   const sendMessage = async function (input: string, options?: MutateOptions<void, Error, {input: string, conversationId?: string}, unknown>) {
     await messageMutation.mutateAsync({
@@ -101,8 +101,23 @@ export function useConversation(options: ConversationOptions = {postProcessing: 
     const id = opportunity.id
     if (!id || !currentConversationQuery.isSuccess) return;
 
+    const audioBase64 = await new Promise<string>((resolve) => {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        const result = reader.result as string
+        resolve(result.split(',')[1])
+      }
+      reader.readAsDataURL(audioBlob)
+    })
+
     const messages = await queryClient.ensureQueryData(messageHistoryOptions())
-    queryClient.setQueryData(['messages', id], [...messages, { role: 'user', id: 'user-' + Date.now(), content: 'Voice message' }])
+    queryClient.setQueryData(['messages', id], [...messages, {
+      role: 'user',
+      id: 'user-' + Date.now(),
+      content: 'Voice message',
+      audioBase64,
+      audioMimeType: audioBlob.type,
+    }])
 
     try {
       await sendAudioMessageStream(id, audioBlob)

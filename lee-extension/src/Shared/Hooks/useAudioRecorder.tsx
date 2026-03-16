@@ -1,5 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+async function ensureMicPermission(): Promise<boolean> {
+  try {
+    const result = await navigator.permissions.query({ name: 'microphone' as PermissionName })
+    if (result.state === 'granted') return true
+    if (result.state === 'denied') return false
+
+    // Permission is "prompt" — side panel can't show the prompt, so open a tab
+    return new Promise<boolean>((resolve) => {
+      const listener = (message: { type: string; granted: boolean }) => {
+        if (message.type === 'MIC_PERMISSION_RESULT') {
+          chrome.runtime.onMessage.removeListener(listener)
+          resolve(message.granted)
+        }
+      }
+      chrome.runtime.onMessage.addListener(listener)
+      chrome.tabs.create({ url: chrome.runtime.getURL('tabs/mic-permission.html') })
+    })
+  } catch {
+    // permissions.query not supported, try getUserMedia directly
+    return true
+  }
+}
+
 export function useAudioRecorder() {
   const [isRecording, setIsRecording] = useState(false)
   const [duration, setDuration] = useState(0)
@@ -24,6 +47,9 @@ export function useAudioRecorder() {
 
   const startRecording = useCallback(async () => {
     try {
+      const hasPermission = await ensureMicPermission()
+      if (!hasPermission) return
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
       chunksRef.current = []
