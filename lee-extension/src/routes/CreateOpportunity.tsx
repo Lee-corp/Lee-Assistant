@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useForm } from 'react-hook-form';
 import { useRouting } from '~Shared/Context/RoutingContext';
 import { UserMessage, AssistantMessage, ErrorMessage } from '~Shared/UI/ChatMessages';
 import { aiConversationalExtract, aiCompileConfirmation, aiProcessChanges, createOpportunity, updateOpportunity, transcribeAudio } from '~Shared/Api';
@@ -20,18 +21,23 @@ export const CreateOpportunity = () => {
   const { navigate } = useRouting();
   const queryClient = useQueryClient();
 
+  const { register, setValue, watch, getValues } = useForm<{ input: string; fields: OpportunityFields }>({
+    defaultValues: { input: '', fields: {} },
+  });
+  const input = watch('input');
+  const fields = getValues('fields');
+
   const [phase, setPhase] = useState<CreateOpportunityPhase>('describe');
   const [entries, setEntries] = useState<ChatEntry[]>([
     { id: nextId(), type: 'assistant', content: 'Describe the opportunity you want to create. Include as many details as you can - name, client, stage, expected close date, deal value, etc.' },
   ]);
-  const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [fields, setFields] = useState<OpportunityFields>({});
   const [conversationHistory, setConversationHistory] = useState<Array<{ role: string; content: string }>>([]);
   const [savedOpportunityId, setSavedOpportunityId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { ref: registerRef, ...inputRegister } = register('input');
   const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
 
   const formatDuration = (seconds: number) => {
@@ -47,7 +53,7 @@ export const CreateOpportunity = () => {
     setIsTranscribing(true);
     try {
       const { transcript } = await transcribeAudio(blob);
-      setInput(transcript);
+      setValue('input', transcript);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
         textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px';
@@ -77,10 +83,10 @@ export const CreateOpportunity = () => {
   };
 
   const handleDescribe = async () => {
-    const description = input.trim();
+    const description = getValues('input').trim();
     if (!description) return;
 
-    setInput('');
+    setValue('input', '');
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
 
     addEntry({ type: 'user', content: description });
@@ -91,7 +97,7 @@ export const CreateOpportunity = () => {
 
     try {
       const result = await aiConversationalExtract(updatedHistory);
-      setFields(result.extracted);
+      setValue('fields', result.extracted);
 
       if (result.status === 'needs_more_info' && result.followUp) {
         const historyWithFollowUp = [...updatedHistory, { role: 'assistant', content: result.followUp }];
@@ -121,34 +127,35 @@ export const CreateOpportunity = () => {
   };
 
   const handleSave = async () => {
+    const currentFields = getValues('fields');
     setPhase('saving');
     try {
       if (savedOpportunityId) {
         const dto: UpdateOpportunityDto = {
-          name: fields.name,
-          stage: fields.stage,
-          closeDate: fields.closeDate,
-          description: fields.description,
-          clientName: fields.clientName,
-          amount: fields.amount,
-          type: fields.type,
-          probability: fields.probability,
-          leadSource: fields.leadSource,
+          name: currentFields.name,
+          stage: currentFields.stage,
+          closeDate: currentFields.closeDate,
+          description: currentFields.description,
+          clientName: currentFields.clientName,
+          amount: currentFields.amount,
+          type: currentFields.type,
+          probability: currentFields.probability,
+          leadSource: currentFields.leadSource,
         };
         await updateOpportunity(savedOpportunityId, dto);
         queryClient.invalidateQueries({ queryKey: ['opportunities'] });
         addEntry({ type: 'assistant', content: 'Opportunity updated successfully! You can request more changes or click Finish to go back to the list.' });
       } else {
         const dto: CreateOpportunityDto = {
-          name: fields.name!,
-          stage: fields.stage!,
-          closeDate: fields.closeDate!,
-          description: fields.description,
-          clientName: fields.clientName,
-          amount: fields.amount,
-          type: fields.type,
-          probability: fields.probability,
-          leadSource: fields.leadSource,
+          name: currentFields.name!,
+          stage: currentFields.stage!,
+          closeDate: currentFields.closeDate!,
+          description: currentFields.description,
+          clientName: currentFields.clientName,
+          amount: currentFields.amount,
+          type: currentFields.type,
+          probability: currentFields.probability,
+          leadSource: currentFields.leadSource,
         };
         const created = await createOpportunity(dto);
         setSavedOpportunityId(created.id);
@@ -163,18 +170,19 @@ export const CreateOpportunity = () => {
   };
 
   const handleChangeRequest = async () => {
-    const changeText = input.trim();
+    const changeText = getValues('input').trim();
     if (!changeText) return;
 
-    setInput('');
+    setValue('input', '');
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
 
     addEntry({ type: 'user', content: changeText });
     setPhase('updating');
 
     try {
-      const updatedFields = await aiProcessChanges(fields, changeText);
-      setFields(updatedFields);
+      const currentFields = getValues('fields');
+      const updatedFields = await aiProcessChanges(currentFields, changeText);
+      setValue('fields', updatedFields);
       setPhase('compiling');
       await compileAndShow(updatedFields);
     } catch (err: any) {
@@ -187,12 +195,11 @@ export const CreateOpportunity = () => {
     navigate('/opportunities');
   };
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(event.target.value);
+  const autoResize = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
     const textarea = event.target;
     textarea.style.height = 'auto';
     textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
-  };
+  }, []);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -336,9 +343,15 @@ export const CreateOpportunity = () => {
             <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
               <div className="flex-1 relative">
                 <textarea
-                  ref={textareaRef}
-                  value={input}
-                  onChange={handleInputChange}
+                  {...inputRegister}
+                  ref={(e) => {
+                    registerRef(e);
+                    textareaRef.current = e;
+                  }}
+                  onChange={(e) => {
+                    inputRegister.onChange(e);
+                    autoResize(e);
+                  }}
                   onKeyDown={handleKeyDown}
                   placeholder={phase === 'saved' ? 'Describe what you want to change...' : 'Describe your opportunity...'}
                   disabled={isLoading}
