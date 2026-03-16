@@ -164,7 +164,7 @@ jobs:
 
       # ── Step 1: Pull repo, install deps, run migrations, rebuild backend ──
 
-      - name: Pull, migrate, and rebuild backend
+      - name: Pull, migrate, clean and rebuild backend
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -182,6 +182,9 @@ jobs:
 
             echo "── Running migrations ──"
             pnpm run -r migration:run
+
+            echo "── Cleaning docker cache ──"
+            docker system prune -f
 
             echo "── Rebuilding and restarting backend ──"
             docker-compose up -d --build --no-deps lee_backend
@@ -207,4 +210,4 @@ jobs:
           script: |
             set -e
             cd ${{ secrets.DEPLOY_PATH }}
-            docker compose up -d --no-deps lee_extension
+            docker-compose up -d --no-deps lee_extension
