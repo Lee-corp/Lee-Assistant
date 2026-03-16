@@ -21,5 +21,5 @@ export const transcribeAudio = async (audioBlob: Blob) => {
   const response = await client.post('/chat/transcribe', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
-  return response.data as { transcript: string, audioBase64: string, audioMimeType: string }
+  return response.data as { transcript: string }
 }

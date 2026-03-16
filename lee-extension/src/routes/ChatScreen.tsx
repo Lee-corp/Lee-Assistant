@@ -3,6 +3,7 @@ import { useRouting } from '~Shared/Context/RoutingContext';
 import { useConversation, useAudioRecorder } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage } from '~Shared/UI/ChatMessages';
+import { transcribeAudio } from '~Shared/Api';
 
 
 export const ChatScreen = () => {
@@ -16,6 +17,7 @@ export const ChatScreen = () => {
   const { newMessage, currentConversation, messageHistory } = useConversation({ postProcessing: false })
 
   const [input, setInput] = useState('');
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
@@ -26,10 +28,23 @@ export const ChatScreen = () => {
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  const handleStopAndSendAudio = async () => {
+  const handleStopAndTranscribe = async () => {
     const blob = await stopRecording();
-    if (blob.size > 0) {
-      await newMessage.sendAudio(blob);
+    if (blob.size === 0) return;
+
+    setIsTranscribing(true);
+    try {
+      const { transcript } = await transcribeAudio(blob);
+      setInput(transcript);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+        textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px';
+        textareaRef.current.focus();
+      }
+    } catch (err) {
+      console.error('Transcription failed', err);
+    } finally {
+      setIsTranscribing(false);
     }
   };
 
@@ -158,7 +173,7 @@ export const ChatScreen = () => {
               const messageKey = message.id;
               
               if (message.role === 'user') {
-                return <UserMessage key={messageKey} content={message.content} audioBase64={message.audioBase64} audioMimeType={message.audioMimeType} />;
+                return <UserMessage key={messageKey} content={message.content} />;
               } else if (message.role === 'error') {
                 return <ErrorMessage key={messageKey} message={message.content} retryAction={() => {}} />;
               } else if (message.role === 'system') {
@@ -226,14 +241,19 @@ export const ChatScreen = () => {
                 <span className="text-red-600 font-medium text-sm">Recording {formatDuration(duration)}</span>
               </div>
               <button
-                onClick={handleStopAndSendAudio}
+                onClick={handleStopAndTranscribe}
                 className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 flex items-center justify-center transition-all shadow-lg"
-                title="Stop and send"
+                title="Stop and transcribe"
               >
                 <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                 </svg>
               </button>
+            </div>
+          ) : isTranscribing ? (
+            <div className="flex items-center justify-center px-6 py-4 bg-indigo-50 rounded-2xl">
+              <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mr-3" />
+              <span className="text-indigo-600 font-medium text-sm">Transcribing...</span>
             </div>
           ) : (
             <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">

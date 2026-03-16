@@ -11,8 +11,6 @@ interface ChatEntry {
   type: 'user' | 'assistant' | 'error' | 'confirm-actions';
   content: string;
   savedId?: string;
-  audioBase64?: string;
-  audioMimeType?: string;
 }
 
 let entryCounter = 0;
@@ -27,6 +25,7 @@ export const CreateOpportunity = () => {
     { id: nextId(), type: 'assistant', content: 'Describe the opportunity you want to create. Include as many details as you can - name, client, stage, expected close date, deal value, etc.' },
   ]);
   const [input, setInput] = useState('');
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [fields, setFields] = useState<OpportunityFields>({});
   const [conversationHistory, setConversationHistory] = useState<Array<{ role: string; content: string }>>([]);
   const [savedOpportunityId, setSavedOpportunityId] = useState<string | null>(null);
@@ -45,29 +44,19 @@ export const CreateOpportunity = () => {
     const blob = await stopRecording();
     if (blob.size === 0) return;
 
-    setPhase('extracting');
+    setIsTranscribing(true);
     try {
-      const { transcript, audioBase64, audioMimeType } = await transcribeAudio(blob);
-      addEntry({ type: 'user', content: transcript, audioBase64, audioMimeType });
-
-      const updatedHistory = [...conversationHistory, { role: 'user', content: transcript }];
-      setConversationHistory(updatedHistory);
-
-      const result = await aiConversationalExtract(updatedHistory);
-      setFields(result.extracted);
-
-      if (result.status === 'needs_more_info' && result.followUp) {
-        const historyWithFollowUp = [...updatedHistory, { role: 'assistant', content: result.followUp }];
-        setConversationHistory(historyWithFollowUp);
-        addEntry({ type: 'assistant', content: result.followUp });
-        setPhase('describe');
-      } else {
-        setPhase('compiling');
-        await compileAndShow(result.extracted);
+      const { transcript } = await transcribeAudio(blob);
+      setInput(transcript);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+        textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px';
+        textareaRef.current.focus();
       }
     } catch (err: any) {
-      addEntry({ type: 'error', content: err?.message || 'Failed to process voice message. Please try again.' });
-      setPhase('describe');
+      addEntry({ type: 'error', content: err?.message || 'Failed to transcribe voice message. Please try again.' });
+    } finally {
+      setIsTranscribing(false);
     }
   };
 
@@ -245,7 +234,7 @@ export const CreateOpportunity = () => {
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {entries.map((entry) => {
           if (entry.type === 'user') {
-            return <UserMessage key={entry.id} content={entry.content} audioBase64={entry.audioBase64} audioMimeType={entry.audioMimeType} />;
+            return <UserMessage key={entry.id} content={entry.content} />;
           }
           if (entry.type === 'assistant') {
             return <AssistantMessage key={entry.id} content={entry.content} />;
@@ -331,12 +320,17 @@ export const CreateOpportunity = () => {
               <button
                 onClick={handleStopAndTranscribe}
                 className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 flex items-center justify-center transition-all shadow-lg"
-                title="Stop and send"
+                title="Stop and transcribe"
               >
                 <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                 </svg>
               </button>
+            </div>
+          ) : isTranscribing ? (
+            <div className="flex items-center justify-center px-6 py-4 bg-indigo-50 rounded-2xl">
+              <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mr-3" />
+              <span className="text-indigo-600 font-medium text-sm">Transcribing...</span>
             </div>
           ) : (
             <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">

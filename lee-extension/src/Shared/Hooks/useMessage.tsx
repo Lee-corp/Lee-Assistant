@@ -276,32 +276,8 @@ export default function useMessage(options: MessageOptions = {}) {
     )
   }, [handleMessage])
 
-  const sendAudioMessage = useCallback(async (conversationId: string, audioBlob: Blob) => {
-    const headers: Record<string, string> = {}
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-
-    const formData = new FormData()
-    formData.append('audio', audioBlob, 'recording.webm')
-
-    set('Sending your voice message...')
-    setState({state: 'loading', conversationId})
-    await fetchEventSource(
-      `${BASE_URL}/chat/${conversationId}/message/audio-stream`,
-      {
-        method: 'POST',
-        headers,
-        body: formData,
-        onmessage: (e) => handleMessage?.(e),
-        openWhenHidden: true,
-      }
-    )
-  }, [handleMessage])
-
   return {
     sendMessage,
-    sendAudioMessage,
     message,
     state,
     reset,

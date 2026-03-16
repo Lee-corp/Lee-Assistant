@@ -116,8 +116,6 @@ export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  audioBase64?: string;
-  audioMimeType?: string;
   conversation: Conversation;
   createdAt: Date;
 }
@@ -133,8 +131,6 @@ export interface ChatMessage {
   role: string,
   type?: string,
   content: string,
-  audioBase64?: string,
-  audioMimeType?: string,
   created_at?: string,
   buttons?: FollowUpButton[],
   // visualization?: Visualization[]
