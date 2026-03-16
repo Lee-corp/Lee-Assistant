@@ -57,7 +57,7 @@ services:
     working_dir: /public
     command: ["npx", "http-server", "--cors", "-p", "8000", "."]
     volumes:
-      - ${EXTENSION_STATIC_PATH:-./static}:/public:ro
+      - ${EXTENSION_STATIC_PATH:-./lee-extension/static}:/public:ro
     ports:
       - 8080:8000
     depends_on:
