@@ -10,6 +10,7 @@ jobs:
   release:
     name: Version, Tag & Build Extension
     runs-on: ubuntu-latest
+    environment: Production
     outputs:
       version: ${{ steps.version-info.outputs.version }}
       tag: ${{ steps.version-info.outputs.tag }}
@@ -74,13 +75,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "chore(release): publish v$VERSION"
+          git commit --no-verify -m "chore(release): publish v$VERSION"
 
       - name: Create tags
         run: pnpm changeset tag
-
-      - name: Push changes and tags
-        run: git push origin --follow-tags
 
       # ── Step 2: Build & package Chrome extension ──
 
@@ -99,7 +97,10 @@ jobs:
         run: pnpm plasmo build --env=.env.prod
 
       - name: Write PEM key
-        run: echo "${{ secrets.CHROME_PEM_KEY }}" > /tmp/chrome_key.pem
+        shell: bash
+        env:
+          PEM_KEY: ${{ secrets.CHROME_PEM_KEY }}
+        run: printf '%s\n' "$PEM_KEY" > /tmp/chrome_key.pem
 
       - name: Package CRX
         run: |
@@ -134,7 +135,10 @@ jobs:
           name: extension-artifacts
           path: release-artifacts/
 
-      # ── Step 3: Create GitHub Release ──
+      # ── Step 3: Push tags & create GitHub Release ──
+
+      - name: Push changes and tags
+        run: git push origin --follow-tags
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -150,6 +154,7 @@ jobs:
     name: Deploy to Server
     needs: release
     runs-on: ubuntu-latest
+    environment: Production
     steps:
       - name: Download extension artifacts
         uses: actions/download-artifact@v4
@@ -179,7 +184,7 @@ jobs:
             pnpm run -r migration:run
 
             echo "── Rebuilding and restarting backend ──"
-            docker compose up -d --build --no-deps lee_backend
+            docker-compose up -d --build --no-deps lee_backend
 
       # ── Step 2: Copy extension artifacts and restart extension server ──
 

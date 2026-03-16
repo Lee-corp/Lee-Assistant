@@ -3,4 +3,4 @@
 "lee-backend": patch
 ---
 
-added permission page and fixed the chat
+making sure cicd works
