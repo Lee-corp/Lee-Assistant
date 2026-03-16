@@ -1,12 +1,5 @@
 import { SalesForceOpportunityType } from 'src/types';
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  OneToMany,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Document, UserOpportunity } from '.';
 
 @Entity('opportunities')
@@ -15,8 +8,8 @@ export class Opportunity {
   id: string;
 
   // Using a generic name to prepare for other platforms later
-  @Column({ name: 'source_id', unique: true })
-  salesforceOpportunityId: string;
+  @Column({ name: 'source_id', unique: true, nullable: true })
+  salesforceOpportunityId?: string;
 
   @Column({ name: 'name' })
   name: string;

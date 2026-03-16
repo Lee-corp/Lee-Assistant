@@ -1,11 +1,14 @@
 import {
+    Body,
   Controller,
+  Delete,
   Get,
   HttpException,
   HttpStatus,
   MessageEvent,
   Param,
   Post,
+  Put,
   Query,
   Request,
   Sse,
@@ -18,13 +21,43 @@ import {
   GetOpportunitiesFilters,
   OpportunityService,
   OpportunitySortField,
+  OpportunitySource,
   SortOrder,
   SyncProgressEvent,
 } from './opportunity.service';
+import { AiExtractDto, AiCompileDto, AiChangesDto, AiConversationalExtractDto, CreateOpportunityDto, UpdateOpportunityDto } from '../../dto/opportunity.dto';
+import { OpportunityAiService } from './opportunity-ai.service';
 
 @Controller('opportunities')
 export class OpportunityController {
-  constructor(private readonly opportunityService: OpportunityService) {}
+  constructor(
+    private readonly opportunityService: OpportunityService,
+    private readonly opportunityAiService: OpportunityAiService,
+  ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/conversational-extract')
+  aiConversationalExtract(@Body() dto: AiConversationalExtractDto) {
+    return this.opportunityAiService.conversationalExtract(dto.messages);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/extract')
+  aiExtract(@Body() dto: AiExtractDto) {
+    return this.opportunityAiService.extractFields(dto.description);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/compile')
+  aiCompile(@Body() dto: AiCompileDto) {
+    return this.opportunityAiService.compileConfirmation(dto.fields);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('ai/changes')
+  aiChanges(@Body() dto: AiChangesDto) {
+    return this.opportunityAiService.processChanges(dto.currentFields, dto.changeDescription);
+  }
 
   @UseGuards(JwtAuthGuard)
   @Post('sync/start')
@@ -87,6 +120,34 @@ export class OpportunityController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post()
+  create(@Request() req, @Body() createOpportunityDto: CreateOpportunityDto) {
+    const userId = req.user.userId;
+    return this.opportunityService.create(userId, createOpportunityDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  getOne(@Request() req, @Param('id') id: string) {
+    const userId = req.user.userId;
+    return this.opportunityService.getOpportunityByIdForUser(userId, id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Put(':id')
+  update(@Request() req, @Param('id') id: string, @Body() updateOpportunityDto: UpdateOpportunityDto) {
+    const userId = req.user.userId;
+    return this.opportunityService.update(userId, id, updateOpportunityDto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id')
+  delete(@Request() req, @Param('id') id: string) {
+    const userId = req.user.userId;
+    return this.opportunityService.delete(userId, id);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get()
   getAll(
     @Request() req,
@@ -99,7 +160,8 @@ export class OpportunityController {
     @Query('onlyWon') onlyWon?: string,
     @Query('onlyDiscussed') onlyDiscussed?: string,
     @Query('sortBy') sortBy?: OpportunitySortField,
-    @Query('sortOrder') sortOrder?: SortOrder
+    @Query('sortOrder') sortOrder?: SortOrder,
+    @Query('source') source?: OpportunitySource
   ) {
     const userId = req.user.userId;
 
@@ -114,6 +176,7 @@ export class OpportunityController {
       onlyDiscussed: onlyDiscussed === 'true',
       sortBy,
       sortOrder,
+      source,
     };
 
     return this.opportunityService.getAllByUserId(userId, filters);

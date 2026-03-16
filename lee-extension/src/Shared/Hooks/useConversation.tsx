@@ -89,7 +89,7 @@ export function useConversation(options: ConversationOptions = {postProcessing: 
       ])
       reset()
     }
-  }, [state, message])
+  }, [state])
 
   const sendMessage = async function (input: string, options?: MutateOptions<void, Error, {input: string, conversationId?: string}, unknown>) {
     await messageMutation.mutateAsync({

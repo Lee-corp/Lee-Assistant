@@ -1,12 +1,17 @@
-import { Body, Controller, Get, MessageEvent, Param, Post, Query, Request, Sse, UseGuards } from '@nestjs/common';
+import { Controller, Get, MessageEvent, Param, Post, Query, Request, Sse, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ChatService } from './chat.service';
+import { TranscriptionService } from './transcription.service';
 import { Observable } from 'rxjs';
 import { responseStateToMessageEvent } from '../ai-agent/ai-agent.service';
 
 @Controller('chat')
 export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(
+    private readonly chatService: ChatService,
+    private readonly transcriptionService: TranscriptionService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Get('messages/:opportunityId')
@@ -33,6 +38,15 @@ export class ChatController {
         }
       })
     })
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('transcribe')
+  @UseInterceptors(FileInterceptor('audio'))
+  async transcribeAudio(@UploadedFile() file: Express.Multer.File): Promise<{ transcript: string }> {
+    const transcript = await this.transcriptionService.transcribe(file.buffer, file.mimetype);
+
+    return { transcript };
   }
 
 }

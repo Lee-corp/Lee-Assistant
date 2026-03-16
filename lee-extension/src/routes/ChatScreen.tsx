@@ -1,300 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouting } from '~Shared/Context/RoutingContext';
-import { useConversation } from '~Shared/Hooks';
-import type { FollowUpButton, Opportunity } from '~Shared/Types';
-
-const UserMessage = ({
-  content
-}: { 
-  content: string
-}) => {
-  return (
-    <div className="flex justify-end mb-4">
-      <div className="flex items-end space-x-3 max-w-[80%]">
-        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-3xl rounded-br-lg px-4 py-3 shadow-lg flex-1">
-          <p className="text-sm leading-relaxed">{content}</p>
-        </div>
-        <div className="w-8 h-8 flex-shrink-0 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-md">
-          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export const ErrorMessage = ({
-  message,
-  retryAction
-}: { message: string, retryAction: () => void }) => {
-  return (
-    <div className="flex mb-4">
-      <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center mr-3 shadow-sm">
-        <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-        </svg>
-      </div>
-      <div className="max-w-[85%]">
-        <div className="bg-red-50 border-l-4 border-red-500 rounded-r-2xl p-4 shadow-sm">
-          <div className="mb-2">
-            <p className="text-red-800 text-sm font-medium">Error</p>
-            <p className="text-red-700 text-sm">{message}</p>
-          </div>
-          {retryAction && (
-            <button
-              onClick={retryAction}
-              className="mt-2 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-full hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-200 hover:scale-105 flex items-center space-x-2"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span>Try Again</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const SystemMessage = ({
-  message,
-  type = 'info'
-}: { message: string, type?: string }) => {
-
-  const getBgColor = () => {
-    switch (type) {
-      case 'warning': return 'bg-yellow-50 border-yellow-500';
-      case 'success': return 'bg-green-50 border-green-500';
-      case 'info':
-      default: return 'bg-blue-50 border-blue-500';
-    }
-  };
-
-  const getIconColor = () => {
-    switch (type) {
-      case 'warning': return 'bg-yellow-100 text-yellow-600';
-      case 'success': return 'bg-green-100 text-green-600';
-      case 'info':
-      default: return 'bg-blue-100 text-blue-600';
-    }
-  };
-
-  const getIcon = () => {
-    switch (type) {
-      case 'warning': return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-        </svg>
-      );
-      case 'success': return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      );
-      case 'info':
-      default: return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      );
-    }
-  };
-
-  return (
-    <div className="flex mb-4">
-      <div className={`w-10 h-10 ${getIconColor()} rounded-full flex items-center justify-center mr-3 shadow-sm`}>
-        {getIcon()}
-      </div>
-      <div className="max-w-[85%]">
-        <div className={`${getBgColor()} border-l-4 rounded-r-2xl p-4 shadow-sm`}>
-          <p className="text-gray-700 text-sm">{message}</p>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-interface AssistantMessageProps {
-  /** show loading spinner and progress bar instead of full message */
-  loading?: boolean,
-  isWelcomeMessage?: boolean,
-  content: string,
-  buttons?: FollowUpButton[],
-  // visualization?: Visualization[],
-  onButtonClick: (c: string, l: string) => void,
-  // onPostClick: (p: Post) => void,
-  // onVisualizationUpdate?: (vis: Visualization) => void,
-  // onSuggestedPromptClick?: (prompt: string) => void
-}
-export const AssistantMessage = ({
-  loading = false,
-  isWelcomeMessage,
-  content,
-  buttons,
-  // visualization,
-  onButtonClick,
-  // onPostClick,
-  // onVisualizationUpdate,
-  // onSuggestedPromptClick
-}: AssistantMessageProps) => {
-  // State to track if we've enhanced visualizations
-  // const [enhancedVisualization, setEnhancedVisualization] = useState<Visualization | null>(null);
-  const [copied, setCopied] = useState(false);
-  
-  // Generate contextual follow-up prompts based on the assistant's message
-  const getSuggestedPrompts = (assistantMessage: string): string[] => {
-    const message = assistantMessage.toLowerCase();
-    
-    if (message.includes('trend') || message.includes('popular')) {
-      return [
-        'Show me data visualizations for this trend',
-        'What are similar trending topics?',
-        'Compare this trend across regions'
-      ];
-    } else if (message.includes('food') || message.includes('recipe') || message.includes('dish')) {
-      return [
-        'Find similar recipes and posts',
-        'Show me nutritional trends for this dish',
-        'What cuisines is this popular in?'
-      ];
-    } else if (message.includes('ingredient') || message.includes('dairy') || message.includes('protein')) {
-      return [
-        'Show ingredient popularity over time',
-        'Find posts featuring this ingredient',
-        'Compare with alternative ingredients'
-      ];
-    } else if (message.includes('region') || message.includes('location') || message.includes('country')) {
-      return [
-        'Compare trends between regions',
-        'Show local food preferences',
-        'What\'s unique to this area?'
-      ];
-    } else if (message.includes('health') || message.includes('nutrition') || message.includes('diet')) {
-      return [
-        'Show healthy alternatives',
-        'Find low-calorie options',
-        'What are the nutritional benefits?'
-      ];
-    } else {
-      return [
-        'Show me recent trending topics',
-        'Visualize trend data over time',
-        'Find related social media posts'
-      ];
-    }
-  };
-
-  const renderContent = (text: string) => {
-    if (!text) {
-      return null;
-    }
-
-    return text
-      .split(/\n{2,}/)
-      .map(block => block.trim())
-      .filter(Boolean)
-      .map((block, blockIndex) => {
-        const lines = block.split('\n');
-        const trimmedLines = lines.map((line) => line.trim());
-        const listCandidates = trimmedLines.filter(Boolean);
-        const isList = listCandidates.length > 0 && listCandidates.every((line) => /^[-*•]/.test(line));
-
-        if (isList) {
-          return (
-            <ul key={`assistant-block-${blockIndex}`} className="list-disc list-inside space-y-1 mb-4 last:mb-0">
-              {trimmedLines.map((line, lineIndex) => (
-                <li key={`assistant-block-${blockIndex}-item-${lineIndex}`}>
-                  {line.replace(/^[-*•]\s*/, '')}
-                </li>
-              ))}
-            </ul>
-          );
-        }
-
-        return (
-          <p key={`assistant-block-${blockIndex}`} className="mb-4 last:mb-0">
-            {lines.map((line, lineIndex) => (
-              <React.Fragment key={`assistant-block-${blockIndex}-line-${lineIndex}`}>
-                {line}
-                {lineIndex < lines.length - 1 && <br />}
-              </React.Fragment>
-            ))}
-          </p>
-        );
-      });
-  };
-
-  return (
-    <div className="flex mb-4">
-      <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
-        <img 
-          src={require('/assets/icon.png')} 
-          alt="Lee AI" 
-          className="w-full h-full object-cover"
-        />
-      </div>
-      <div className="w-full max-w-[85%]">
-        <div className="bg-white rounded-3xl rounded-tl-lg shadow-lg border border-gray-100 overflow-hidden">
-          <div className="p-4">
-            <div className="prose max-w-none">
-              <style>{`
-                .prose-formatted {
-                  font-size: 14px;
-                  line-height: 1.6;
-                  color: #374151;
-                  white-space: pre-line;
-                }
-                .prose-formatted h1, .prose-formatted h2, .prose-formatted h3 {
-                  color: #111827;
-                  font-weight: 600;
-                  margin-top: 1.5em;
-                  margin-bottom: 0.75em;
-                }
-                .prose-formatted h1 { font-size: 1.4em; }
-                .prose-formatted h2 { font-size: 1.25em; }
-                .prose-formatted h3 { font-size: 1.1em; }
-                .prose-formatted p {
-                  margin-bottom: 1.25em;
-                }
-                .prose-formatted ul, .prose-formatted ol {
-                  margin: 1em 0;
-                  padding-left: 1.5em;
-                }
-                .prose-formatted li {
-                  margin-bottom: 0.5em;
-                  line-height: 1.6;
-                }
-                .prose-formatted strong {
-                  color: #111827;
-                  font-weight: 600;
-                }
-                .prose-formatted code {
-                  background: rgba(99, 102, 241, 0.1);
-                  color: #6366f1;
-                  padding: 0.2em 0.4em;
-                  border-radius: 4px;
-                  font-size: 0.9em;
-                }
-                .prose-formatted blockquote {
-                  border-left: 3px solid #6366f1;
-                  padding-left: 1em;
-                  margin: 1.5em 0;
-                  color: #4b5563;
-                  font-style: italic;
-                }
-              `}</style>
-              <div className="prose-formatted">
-                {renderContent(content)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+import { useConversation, useAudioRecorder } from '~Shared/Hooks';
+import type { Opportunity } from '~Shared/Types';
+import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage } from '~Shared/UI/ChatMessages';
+import { transcribeAudio } from '~Shared/Api';
 
 
 export const ChatScreen = () => {
@@ -308,8 +17,36 @@ export const ChatScreen = () => {
   const { newMessage, currentConversation, messageHistory } = useConversation({ postProcessing: false })
 
   const [input, setInput] = useState('');
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
+
+  const formatDuration = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleStopAndTranscribe = async () => {
+    const blob = await stopRecording();
+    if (blob.size === 0) return;
+
+    setIsTranscribing(true);
+    try {
+      const { transcript } = await transcribeAudio(blob);
+      setInput(transcript);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+        textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px';
+        textareaRef.current.focus();
+      }
+    } catch (err) {
+      console.error('Transcription failed', err);
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -488,35 +225,81 @@ export const ChatScreen = () => {
 
       {(hasMessages || newMessage.isLoading) && (
         <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6">
-          <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
-            <div className="flex-1 relative">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask me anything about this opportunity..."
-                disabled={newMessage.isLoading || currentConversation.isPending}
-                rows={1}
-                className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
-                style={{ height: 'auto' }}
-              />
+          {isRecording ? (
+            <div className="flex items-center space-x-4">
               <button
-                type="submit"
-                disabled={newMessage.isLoading || currentConversation.isPending || !input.trim()}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+                onClick={cancelRecording}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors"
+                title="Cancel recording"
               >
-                {newMessage.isLoading ? (
-                  <div className="flex items-center space-x-1">
-                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Sending</span>
-                  </div>
-                ) : (
-                  'Send'
-                )}
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <div className="flex-1 flex items-center space-x-3 px-6 py-4 bg-red-50 rounded-2xl">
+                <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                <span className="text-red-600 font-medium text-sm">Recording {formatDuration(duration)}</span>
+              </div>
+              <button
+                onClick={handleStopAndTranscribe}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 flex items-center justify-center transition-all shadow-lg"
+                title="Stop and transcribe"
+              >
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
               </button>
             </div>
-          </form>
+          ) : isTranscribing ? (
+            <div className="flex items-center justify-center px-6 py-4 bg-indigo-50 rounded-2xl">
+              <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mr-3" />
+              <span className="text-indigo-600 font-medium text-sm">Transcribing...</span>
+            </div>
+          ) : (
+            <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
+              <div className="flex-1 relative">
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ask me anything about this opportunity..."
+                  disabled={newMessage.isLoading || currentConversation.isPending}
+                  rows={1}
+                  className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"
+                  style={{ height: 'auto' }}
+                />
+                {input.trim() ? (
+                  <button
+                    type="submit"
+                    disabled={newMessage.isLoading || currentConversation.isPending || !input.trim()}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 font-medium shadow-lg text-sm"
+                  >
+                    {newMessage.isLoading ? (
+                      <div className="flex items-center space-x-1">
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        <span>Sending</span>
+                      </div>
+                    ) : (
+                      'Send'
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    disabled={newMessage.isLoading || currentConversation.isPending}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 w-10 h-10 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 shadow-lg flex items-center justify-center"
+                    title="Record voice message"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
         </div>
       )}
     </div>

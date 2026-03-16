@@ -66,7 +66,7 @@ export interface Account {
 }
 export interface Opportunity {
   id: string;
-  salesforceOpportunityId: string;
+  salesforceOpportunityId?: string; // Optional for standalone opportunities
   name: string;
   description: string;
   stage: string;
@@ -87,6 +87,30 @@ export interface Opportunity {
 
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface CreateOpportunityDto {
+  name: string;
+  description?: string;
+  stage: string;
+  clientName?: string;
+  closeDate: Date | string;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
+}
+
+export interface UpdateOpportunityDto {
+  name?: string;
+  description?: string;
+  stage?: string;
+  clientName?: string;
+  closeDate?: Date | string;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
 }
 export interface Message {
   id: string;
@@ -116,4 +140,43 @@ export interface ChatMessage {
 export type SalesforceConnectionPayload = {
   accessToken: string;
   instanceUrl: string;
+}
+
+// AI Opportunity Creation types
+
+export type CreateOpportunityPhase =
+  | 'describe'
+  | 'extracting'
+  | 'compiling'
+  | 'confirming'
+  | 'saving'
+  | 'saved'
+  | 'updating';
+
+export interface OpportunityFields {
+  name?: string;
+  description?: string;
+  stage?: string;
+  clientName?: string;
+  closeDate?: string;
+  amount?: number;
+  type?: SalesForceOpportunityType;
+  probability?: number;
+  leadSource?: string;
+}
+
+export interface MissingFieldQuestion {
+  field: string;
+  question: string;
+}
+
+export interface AiExtractResult {
+  extracted: OpportunityFields;
+  missing: MissingFieldQuestion[];
+}
+
+export interface ConversationalExtractResult {
+  extracted: OpportunityFields;
+  status: 'ready' | 'needs_more_info';
+  followUp: string | null;
 }
