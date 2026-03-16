@@ -1,0 +1,205 @@
+name: Release & Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Version, Tag & Build Extension
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version-info.outputs.version }}
+      tag: ${{ steps.version-info.outputs.tag }}
+      changelog: ${{ steps.version-info.outputs.changelog }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ── Step 1: Bump versions, commit, tag ──
+
+      - name: Check for changesets
+        id: changeset-check
+        run: |
+          CHANGESET_FILES=$(find .changeset -name "*.md" ! -name "README.md" ! -name "config.json" 2>/dev/null)
+          if [ -z "$CHANGESET_FILES" ]; then
+            echo "has_changesets=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_changesets=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Abort if no changesets
+        if: steps.changeset-check.outputs.has_changesets == 'false'
+        run: |
+          echo "::error::No changeset files found. Create changesets before releasing."
+          exit 1
+
+      - name: Run changeset version
+        run: pnpm changeset version
+
+      - name: Update lockfile
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Extract version info
+        id: version-info
+        run: |
+          VERSION=$(node -p "require('./lee-extension/package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=lee-extension@$VERSION" >> $GITHUB_OUTPUT
+
+          CHANGELOG=$(awk '/^## '"$VERSION"'/{found=1; next} /^## [0-9]/{if(found) exit} found{print}' lee-extension/CHANGELOG.md)
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGELOG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Commit release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "chore(release): publish v$VERSION"
+
+      - name: Create tags
+        run: pnpm changeset tag
+
+      - name: Push changes and tags
+        run: git push origin --follow-tags
+
+      # ── Step 2: Build & package Chrome extension ──
+
+      - name: Create extension .env
+        run: |
+          cat > lee-extension/.env.prod <<EOF
+          PLASMO_PUBLIC_API_URL=${{ secrets.PLASMO_PUBLIC_API_URL }}
+          PLASMO_PUBLIC_STORAGE_PASSWORD=${{ secrets.PLASMO_PUBLIC_STORAGE_PASSWORD }}
+          PLASMO_PUBLIC_API_STATIC_URL=${{ secrets.PLASMO_PUBLIC_API_STATIC_URL }}
+          PLASMO_PUBLIC_SF_CLIENT_ID=${{ secrets.PLASMO_PUBLIC_SF_CLIENT_ID }}
+          CRX_KEY=${{ secrets.CRX_KEY }}
+          EOF
+
+      - name: Build Chrome extension
+        working-directory: lee-extension
+        run: pnpm plasmo build --env=.env.prod
+
+      - name: Write PEM key
+        run: echo "${{ secrets.CHROME_PEM_KEY }}" > /tmp/chrome_key.pem
+
+      - name: Package CRX
+        run: |
+          pnpx crx3 \
+            -o lee-extension/build/lee-extension.crx \
+            --key=/tmp/chrome_key.pem \
+            -z lee-extension/build/lee-extension.zip \
+            --xml lee-extension/build/updates.xml \
+            --crxURL "${{ secrets.PLASMO_PUBLIC_API_STATIC_URL }}/chrome/lee-extension.crx" \
+            lee-extension/build/chrome-mv3-prod
+
+      - name: Build docs
+        run: |
+          sudo apt-get update && sudo apt-get install -y pandoc texlive-xetex
+          pandoc privacy-policy.docx -o lee-extension/build/privacy-policy.pdf --pdf-engine=xelatex
+          pandoc privacy-policy.docx -o lee-extension/build/privacy-policy.html
+
+      - name: Prepare static artifacts
+        run: |
+          mkdir -p release-artifacts/chrome release-artifacts/privacy-policy
+          cp lee-extension/build/lee-extension.crx release-artifacts/chrome/
+          cp lee-extension/build/lee-extension.zip release-artifacts/chrome/
+          cp lee-extension/build/updates.xml release-artifacts/chrome/
+          cp lee-extension/build/privacy-policy.pdf release-artifacts/privacy-policy/
+          cp lee-extension/build/privacy-policy.html release-artifacts/privacy-policy/
+          cp landing.html release-artifacts/index.html
+          cp lee-extension/assets/icon.png release-artifacts/
+
+      - name: Upload artifacts for deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-artifacts
+          path: release-artifacts/
+
+      # ── Step 3: Create GitHub Release ──
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version-info.outputs.tag }}
+          name: ${{ steps.version-info.outputs.tag }}
+          body: ${{ steps.version-info.outputs.changelog }}
+          files: |
+            release-artifacts/chrome/lee-extension.crx
+            release-artifacts/chrome/lee-extension.zip
+
+  deploy:
+    name: Deploy to Server
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download extension artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-artifacts
+          path: extension-artifacts/
+
+      # ── Step 1: Pull repo, install deps, run migrations, rebuild backend ──
+
+      - name: Pull, migrate, and rebuild backend
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.DEPLOY_PATH }}
+
+            echo "── Pulling latest changes ──"
+            git pull origin main
+
+            echo "── Installing dependencies ──"
+            pnpm install --frozen-lockfile
+
+            echo "── Running migrations ──"
+            pnpm run -r migration:run
+
+            echo "── Rebuilding and restarting backend ──"
+            docker compose up -d --build --no-deps lee_backend
+
+      # ── Step 2: Copy extension artifacts and restart extension server ──
+
+      - name: Copy extension artifacts to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          source: extension-artifacts/*
+          target: ${{ secrets.EXTENSION_STATIC_PATH }}
+          strip_components: 1
+
+      - name: Restart extension server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.DEPLOY_PATH }}
+            docker compose up -d --no-deps lee_extension

@@ -52,23 +52,15 @@ services:
       retries: 3
   
   lee_extension:
-    env_file:
-      - .env
-    build:
-      dockerfile: Dockerfile
-      target: extension
-      args:
-        PLASMO_PUBLIC_API_STATIC_URL: ${PLASMO_PUBLIC_API_STATIC_URL}
-      secrets:
-        - jwt_issuer
-        - jwt_secret
-        - pem_key
-    image: lee_extension_image
+    image: node:22.18-alpine3.21
     container_name: lee_extension_container
+    working_dir: /public
+    command: ["npx", "http-server", "--cors", "-p", "8000", "."]
+    volumes:
+      - ${EXTENSION_STATIC_PATH:-./static}:/public:ro
     ports:
       - 8080:8000
     depends_on:
-      - lee_db
       - lee_backend
     networks:
       - app_network
@@ -80,13 +72,3 @@ networks:
 
 volumes:
   pg_data:
-
-secrets:
-  # Chrome packaging related secrets
-  pem_key:
-    file: secrets/chrome_key.pem
-  # Firefox packaging related secrets
-  jwt_issuer:
-    file: secrets/jwt_issuer.txt
-  jwt_secret:
-    file: secrets/jwt_secret.txt
