@@ -13,12 +13,13 @@ import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './config/constants';
 import { AuthModule, ChatModule, OpportunityModule, UsersModule } from './modules';
 import SFOAuthConfig from './config/salesforce-oauth.config';
+import { ReminderModule } from './modules/reminders/reminder.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [SFOAuthConfig]
+      load: [SFOAuthConfig],
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '../src', 'views'),
@@ -35,6 +36,7 @@ import SFOAuthConfig from './config/salesforce-oauth.config';
     AuthModule,
     OpportunityModule,
     ChatModule,
+    ReminderModule,
   ],
   controllers: [AppController],
   providers: [AppService, SessionConfig],

@@ -19,6 +19,7 @@ import { ChatService } from './chat.service';
 import { TranscriptionService } from './transcription.service';
 import { TempTableService } from '../opportunities/temp-opportunity.service';
 import { AuthService } from '../auth/auth.service';
+import { ReminderModule } from '../reminders/reminder.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AuthService } from '../auth/auth.service';
       UserOpportunity,
       SyncStatus,
     ]),
+    ReminderModule,
   ],
   controllers: [ChatController],
   providers: [

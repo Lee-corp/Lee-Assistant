@@ -52,7 +52,8 @@
       "sidePanel",
       "tabs",
       "scripting",
-      "alarms"
+      "alarms",
+      "notifications"
     ],
     "web_accessible_resources": [
       {

@@ -130,12 +130,18 @@ export const AssistantMessage = ({
 }: AssistantMessageProps) => {
   const [copied, setCopied] = useState(false);
 
+  const hasActionOnly = /```json\s*[\s\S]*?\s*```/.test(content) && !content.replace(/```json\s*[\s\S]*?\s*```/g, '').trim();
+
   const renderContent = (text: string) => {
     if (!text) {
       return null;
     }
 
-    return text
+    // Strip out any json blocks
+    const cleanText = text.replace(/```json\s*[\s\S]*?\s*```/g, '').trim();
+    if (!cleanText) return null;
+
+    return cleanText
       .split(/\n{2,}/)
       .map(block => block.trim())
       .filter(Boolean)
@@ -230,7 +236,18 @@ export const AssistantMessage = ({
                 }
               `}</style>
               <div className="prose-formatted">
-                {renderContent(content)}
+                {hasActionOnly ? (
+                  <div className="flex items-center gap-2 py-0.5">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 text-indigo-700 shadow-sm">
+                      <svg className="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                      Action triggered
+                    </span>
+                  </div>
+                ) : (
+                  renderContent(content)
+                )}
               </div>
             </div>
           </div>

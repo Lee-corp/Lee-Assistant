@@ -10,6 +10,7 @@ import ChatScreen from "./ChatScreen"
 import OpportunityDetails from "./OpportunityDetails"
 import { SFOpportunityResolver } from "./SFOpportunityResolver"
 import CreateOpportunity from "./CreateOpportunity"
+import { Alerts } from "./Alerts"
 
 export const Routing = () => {
 
@@ -25,6 +26,7 @@ export const Routing = () => {
     <Route path="/opportunity-details" element={<OpportunityDetails />} />
     <Route path="/resolve-opportunity" element={<SFOpportunityResolver />} />
     <Route path="/create-opportunity" element={<CreateOpportunity />} />
+    <Route path="/alerts" element={<Alerts />} />
   </Routes>
   )
 }

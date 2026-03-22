@@ -35,6 +35,7 @@ export const Opportunities = () => {
   })
   const [showFilters, setShowFilters] = useState(false)
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   const observerTarget = useRef<HTMLDivElement>(null)
 
@@ -176,6 +177,17 @@ export const Opportunities = () => {
           </div>
           <div className="flex space-x-2 sm:space-x-3 min-w-0">
             <button
+              onClick={() => navigate('/alerts')}
+              className="h-11 px-3 sm:px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg min-w-0 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 focus:ring-amber-200"
+              title="Alerts"
+            >
+              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span className="hidden sm:inline">Alerts</span>
+            </button>
+
+            <button
               onClick={() => navigate('/create-opportunity')}
               disabled={isInitialLoading}
               className={`h-11 px-3 sm:px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg min-w-0 bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700 focus:ring-green-300 ${
@@ -189,58 +201,57 @@ export const Opportunities = () => {
               <span className="hidden sm:inline">Create</span>
             </button>
 
-            <button
-              onClick={handleSalesforce}
-              disabled={isInitialLoading || (isConnectedToSF && isSyncLoading)}
-              className={`h-11 px-3 sm:px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg min-w-0 ${
-                !isConnectedToSF
-                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 focus:ring-blue-300'
-                  : isSyncError
-                    ? 'bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 focus:ring-red-300'
-                    : isSyncLoading
-                      ? 'bg-gray-400 text-white cursor-not-allowed'
-                      : 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700 focus:ring-indigo-300'
-              }`}
-              title={!isConnectedToSF ? 'Connect Salesforce' : isSyncError ? 'Reconnect Salesforce' : 'Sync Salesforce'}
-            >
-              {isSyncLoading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
-              ) : (
+            {/* Settings Dropdown (Sync & Logout) */}
+            <div className="relative">
+              <button
+                onClick={() => setShowMenu(!showMenu)}
+                onBlur={() => setTimeout(() => setShowMenu(false), 200)}
+                className="h-11 px-3 sm:px-4 rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-4 transform hover:scale-105 flex items-center justify-center gap-2 shadow-sm min-w-0 bg-gray-100 text-gray-700 hover:bg-gray-200 focus:ring-gray-300"
+                title="Options"
+              >
                 <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
                 </svg>
-              )}
-              <span className="hidden sm:inline">
-                {!isConnectedToSF
-                  ? 'Connect SF'
-                  : isSyncError
-                    ? 'Reconnect'
-                    : isSyncLoading
-                      ? 'Syncing...'
-                      : isInitialLoading
-                        ? 'Preparing...'
-                        : 'Sync SF'
-                }
-              </span>
-              {isSyncLoading && progress > 0 && (<span>
-                {progress}%
-              </span>)}
-            </button>
+              </button>
 
-            <button
-              onClick={handleDisconnect}
-              className={`h-11 px-3 sm:px-4 bg-gray-100 text-gray-700 font-semibold rounded-full focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200 flex items-center justify-center gap-2 min-w-0 ${
-                isInitialLoading
-                  ? 'cursor-not-allowed opacity-70'
-                  : 'hover:bg-gray-200 hover:scale-105'
-              }`}
-              title="Log out"
-            >
-              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              <span className="hidden sm:inline">Log out</span>
-            </button>
+              {showMenu && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 transform origin-top-right transition-all">
+                  <button
+                    onClick={handleSalesforce}
+                    disabled={isInitialLoading || (isConnectedToSF && isSyncLoading)}
+                    className="w-full flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSyncLoading ? (
+                      <div className="w-4 h-4 mr-3 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
+                    ) : (
+                      <svg className="w-4 h-4 mr-3 flex-shrink-0 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                    )}
+                    <span className="font-medium flex-1 text-left">
+                      {!isConnectedToSF
+                        ? 'Connect SF'
+                        : isSyncError
+                          ? 'Reconnect SF'
+                          : isSyncLoading
+                            ? `Syncing... ${progress > 0 ? progress + '%' : ''}`
+                            : 'Sync Salesforce'
+                      }
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={handleDisconnect}
+                    className="w-full flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50 focus:outline-none border-t border-gray-100"
+                  >
+                    <svg className="w-4 h-4 mr-3 flex-shrink-0 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    <span className="font-medium flex-1 text-left">Log out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

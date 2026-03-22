@@ -4,6 +4,7 @@ export * from './document.entity';
 export * from './message.entity';
 export * from './opportunity.entity';
 export * from './opportunity-raw-data.entity';
+export * from './reminder.entity';
 export * from './sync-status.entity';
 export * from './user.entity';
 export * from './user-opportunities.entity';

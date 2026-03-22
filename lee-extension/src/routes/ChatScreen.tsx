@@ -14,10 +14,21 @@ export const ChatScreen = () => {
     throw "Creating a conversation without having an opportunity state is not allowed."
   }
 
-  const { newMessage, currentConversation, messageHistory } = useConversation({ postProcessing: false })
+  const { newMessage, currentConversation, messageHistory, pendingReminder, confirmPendingReminder, cancelPendingReminder } = useConversation({ postProcessing: false })
 
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [editDate, setEditDate] = useState('');
+
+  useEffect(() => {
+    if (pendingReminder?.date) {
+      const d = new Date(pendingReminder.date);
+      // Format as YYYY-MM-DDThh:mm for datetime-local
+      const iso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      setEditDate(iso);
+    }
+  }, [pendingReminder]);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
@@ -224,7 +235,52 @@ export const ChatScreen = () => {
       </div>
 
       {(hasMessages || newMessage.isLoading) && (
-        <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6">
+        <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6 flex flex-col gap-4">
+          
+          {/* Pending Reminder Confirmation Popup */}
+          {pendingReminder && (
+            <div className="bg-white border border-indigo-100 rounded-xl p-4 shadow-lg relative transform origin-bottom transition-all" style={{ animation: "0.2s cubic-bezier(0.16, 1, 0.3, 1) 0s 1 normal none running spring-up" }}>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
+                  <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-sm font-semibold text-gray-900 mb-1">Confirm New Reminder</h4>
+                  <p className="text-sm font-medium text-gray-800 break-words mb-2">{pendingReminder.title}</p>
+                  
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-3">
+                    <input 
+                      type="datetime-local" 
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="text-sm border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 w-full sm:w-auto"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => confirmPendingReminder({
+                        ...pendingReminder,
+                        date: new Date(editDate).toISOString()
+                      })}
+                      className="px-4 py-1.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 flex-1 sm:flex-none text-center"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      onClick={cancelPendingReminder}
+                      className="px-4 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors shadow-sm flex-1 sm:flex-none text-center"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {isRecording ? (
             <div className="flex items-center space-x-4">
               <button
@@ -255,7 +311,7 @@ export const ChatScreen = () => {
               <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mr-3" />
               <span className="text-indigo-600 font-medium text-sm">Transcribing...</span>
             </div>
-          ) : (
+          ) : !pendingReminder ? (
             <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
               <div className="flex-1 relative">
                 <textarea
@@ -299,7 +355,7 @@ export const ChatScreen = () => {
                 )}
               </div>
             </form>
-          )}
+          ) : null}
         </div>
       )}
     </div>

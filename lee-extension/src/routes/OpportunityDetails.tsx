@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useUserContext } from '../Shared/Context/UserContext';
 import { useRouting } from '~Shared/Context/RoutingContext';
 import { type Opportunity, type UpdateOpportunityDto } from '~Shared/Types';
-import { OpportunityForm } from '~Shared/UI';
+import { OpportunityForm, ReminderCard } from '~Shared/UI';
 import { deleteOpportunity, updateOpportunity } from '~Shared/Api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useReminders } from '~Shared/Hooks';
 
 interface InfoItemProps {
   label: string;
@@ -30,11 +31,15 @@ const OpportunityDetails: React.FC = () => {
   const { user } = useUserContext();
   const { opportunity } = state || {};
   const queryClient = useQueryClient();
+  const { reminders, dismiss, dismissingIds } = useReminders();
 
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const isStandalone = !opportunity?.salesforceOpportunityId;
+  const activeReminders = reminders.filter(
+    (r) => !r.isDismissed && r.opportunityId === opportunity?.id
+  );
 
   const { mutate: updateOpp, isPending: isUpdating } = useMutation({
     mutationFn: (data: UpdateOpportunityDto) => updateOpportunity(opportunity!.id, data),
@@ -42,7 +47,7 @@ const OpportunityDetails: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['opportunities'] });
       setShowEditModal(false);
       // Update the local state by navigating with updated opportunity
-      navigate('/opportunity-details', { state: { opportunity: { ...opportunity, ...updatedOpp } }, replace: true });
+      navigate('/opportunity-details', { state: { opportunity: { ...opportunity, ...updatedOpp } } });
     },
   });
 
@@ -301,6 +306,36 @@ const OpportunityDetails: React.FC = () => {
               )}
             </div>
           </section>
+
+          {activeReminders.length > 0 && (
+            <section className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/40 shadow-sm p-6 md:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-gray-900">Active Reminders</h3>
+                  </div>
+                </div>
+                <span className="text-xs font-medium text-indigo-700 bg-indigo-100 rounded-full px-3 py-1">
+                  {activeReminders.length} reminder{activeReminders.length > 1 ? 's' : ''}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {activeReminders.map(reminder => (
+                  <ReminderCard 
+                    key={reminder.id}
+                    reminder={reminder}
+                    onDismiss={() => dismiss(reminder.id)}
+                    isDismissing={dismissingIds.has(reminder.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           {opportunity.documents && opportunity.documents.length > 0 && (
             <section className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/40 shadow-sm p-6 md:p-8">
