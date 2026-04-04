@@ -259,23 +259,21 @@ export const ConnectingSF = () => {
         )}
       </div>
 
-      {/* Footer Controls */}
-      <div className="absolute bottom-10 left-0 right-0 px-8 flex flex-col items-center">
+      <div className="px-8 pb-10 flex flex-col space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-500">
         {syncStep === "syncing" && (
-          <button
+          <WideButton
             onClick={handleSkipImport}
-            className="text-[10px] uppercase font-semibold tracking-widest text-brand-gray/60 hover:text-slate-900 transition-colors"
-          >
-            Skip and Finish Later
-          </button>
+            variant="transparent"
+            label="Skip and Finish Later"
+            className="text-[10px] uppercase tracking-widest text-brand-gray/60 hover:text-brand-gray"
+          />
         )}
         {(syncStep === "authorizing" || syncStep === "error") && (
-          <button
+          <WideButton
             onClick={goBack}
-            className="text-[10px] uppercase font-semibold tracking-widest text-brand-gray/60 hover:text-slate-900 transition-colors"
-          >
-            Cancel and Return
-          </button>
+            variant="secondary"
+            label="Cancel and Return"
+          />
         )}
       </div>
     </div>

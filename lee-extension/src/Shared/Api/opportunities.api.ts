@@ -128,7 +128,9 @@ export const syncWithSF = async (): Promise<Opportunity[]> => {
   return response.data
 }
 
-export const generateMeddicAnalysis = async (id: string): Promise<{ meddic_analysis: string }> => {
+export const generateMeddicAnalysis = async (
+  id: string
+): Promise<{ meddic_analysis: string }> => {
   const response = await clientV2.post(`/v2/opportunities/${id}/meddic`)
   return response.data
 }
@@ -214,7 +216,9 @@ export const aiExtractFields = async (
 export const aiCompileConfirmation = async (
   fields: OpportunityFields
 ): Promise<string> => {
-  const response = await clientV2.post(`/v2/opportunities/ai/compile`, { fields })
+  const response = await clientV2.post(`/v2/opportunities/ai/compile`, {
+    fields
+  })
   return response.data
 }
 

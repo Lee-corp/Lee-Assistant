@@ -13,7 +13,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement | HTMLTe
 export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputProps>(
   ({ label, error, leftIcon, rightElement, className = "", containerClassName = "", long = false, ...props }, ref) => {
     const Component = long ? "textarea" : "input"
-    
+
     return (
       <div className={`w-full flex flex-col space-y-1.5 ${containerClassName}`}>
         {label && (
