@@ -19,7 +19,7 @@ interface ChatEntry {
 let entryCounter = 0;
 const nextId = () => `entry-${++entryCounter}`;
 
-export const CreateOpportunity = () => {
+export const CreateOpportunity = ({ isWidget = false, onCloseWidget }: { isWidget?: boolean; onCloseWidget?: () => void }) => {
   const { navigate } = useRouting();
   const queryClient = useQueryClient();
 
@@ -140,16 +140,27 @@ export const CreateOpportunity = () => {
     }
   };
 
+  // TODO : refactor this code
   const handleFinish = async () => {
-    try {
-      await sendCreateOppMessage('finish');
-    } catch {
-      // ignore cleanup errors
+    if (conversationActive) {
+      try {
+        await sendCreateOppMessage('finish');
+      } catch {
+        // ignore cleanup errors
+      }
+      setConversationActive(false);
+      await queryClient.invalidateQueries({ queryKey: ['opportunities'] });
     }
-    setConversationActive(false);
-    queryClient.invalidateQueries({ queryKey: ['opportunities'] });
-    navigate('/opportunities');
+    handleExit();
   };
+
+  const handleExit = () => {
+    if (isWidget && onCloseWidget) {
+      onCloseWidget();
+    } else {
+      navigate('/opportunities');
+    }
+  }
 
   const autoResize = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
     const textarea = event.target;
@@ -172,20 +183,24 @@ export const CreateOpportunity = () => {
     <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => conversationActive ? handleFinish() : navigate('/opportunities')}
-              className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
-            >
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={handleFinish}
+            className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
+          >
+            {isWidget ? (
+              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            ) : (
               <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
-            </button>
-            <div>
-              <h1 className="text-lg font-bold text-gray-800">Create Opportunity</h1>
-              <p className="text-sm text-gray-500">Describe your opportunity in natural language</p>
-            </div>
+            )}
+          </button>
+          <div>
+            <h1 className="text-lg font-bold text-gray-800">Create Opportunity</h1>
+            <p className="text-sm text-gray-500">Describe your opportunity in natural language</p>
           </div>
           {conversationActive && (
             <button
@@ -208,7 +223,7 @@ export const CreateOpportunity = () => {
             return <AssistantMessage key={entry.id} content={entry.content} />;
           }
           if (entry.type === 'error') {
-            return <ErrorMessage key={entry.id} message={entry.content} retryAction={() => {}} />;
+            return <ErrorMessage key={entry.id} message={entry.content} retryAction={() => { }} />;
           }
           if (entry.type === 'confirmation' && entry.confirmation) {
             return (
