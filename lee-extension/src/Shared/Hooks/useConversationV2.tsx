@@ -5,15 +5,16 @@ import { useRouting } from "~Shared/Context/RoutingContext";
 
 interface ConversationV2Options {
   postProcessing?: boolean;
+  opportunity?: Opportunity;
 }
 
 export function useConversationV2(options: ConversationV2Options = {}) {
   const { state: routingState } = useRouting<{ opportunity: Opportunity }>();
   const queryClient = useQueryClient();
-  const opportunity: Opportunity | undefined = routingState?.opportunity;
+  const opportunity: Opportunity | undefined = options.opportunity || routingState?.opportunity;
 
   if (!opportunity) {
-    throw "Creating a conversation without having an opportunity state is not allowed.";
+    throw "Creating a conversation without having an opportunity state or opportunity in options is not allowed.";
   }
 
   const currentConversationQuery = useQuery({

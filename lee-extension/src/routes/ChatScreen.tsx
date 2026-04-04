@@ -4,17 +4,18 @@ import { useConversationV2, useAudioRecorder } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage } from '~Shared/UI/ChatMessages';
 import { transcribeAudio } from '~Shared/Api';
+import { Button } from '~Shared/UI/Button';
 
 
-export const ChatScreen = () => {
-  const {navigate, goBack, state} = useRouting<{opportunity: Opportunity}>();
+export const ChatScreen = ({ isWidget = false, widgetOpportunity, onCloseWidget, onToggleDetails }: { isWidget?: boolean, widgetOpportunity?: Opportunity, onCloseWidget?: () => void, onToggleDetails?: () => void }) => {
+  const { navigate, goBack, state } = useRouting<{ opportunity: Opportunity }>();
 
-  const opportunity : Opportunity | undefined  = state?.opportunity;
+  const opportunity: Opportunity | undefined = isWidget ? widgetOpportunity : state?.opportunity;
   if (!opportunity) {
     throw "Creating a conversation without having an opportunity state is not allowed."
   }
 
-  const { newMessage, currentConversation, messageHistory } = useConversationV2()
+  const { newMessage, currentConversation, messageHistory } = useConversationV2({ opportunity })
 
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -58,7 +59,7 @@ export const ChatScreen = () => {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInput(event.target.value);
-    
+
     const textarea = event.target;
     textarea.style.height = 'auto';
     textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
@@ -75,12 +76,12 @@ export const ChatScreen = () => {
     event.preventDefault();
     if (input.trim()) {
       const messageToSend = input.trim();
-      setInput(''); 
-      
+      setInput('');
+
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
-      
+
       await newMessage.send(messageToSend);
     }
   };
@@ -88,6 +89,14 @@ export const ChatScreen = () => {
   const handleStartConversation = async () => {
     const welcomeMessage = `✋`;
     await newMessage.send(welcomeMessage);
+  };
+
+  const handleOpenOpportunityDetails = () => {
+    if (isWidget && onToggleDetails) {
+      onToggleDetails()
+    } else {
+      navigate('/opportunity-details', { state: { opportunity } })
+    }
   };
 
   const hasMessages = messageHistory.data && messageHistory.data.length > 0;
@@ -107,26 +116,38 @@ export const ChatScreen = () => {
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
-  <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
+      <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center space-x-4 flex-1 min-w-0">
-            <button 
-              onClick={() => navigate('/opportunities')} 
-              className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
-            >
-              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            
+            {isWidget ? (
+              <Button
+                variant="transparent"
+                onClick={onCloseWidget}
+                icon={
+                  <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                }
+              />
+            ) : (
+              <button
+                onClick={() => navigate('/opportunities')}
+                className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
+              >
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
+
             <div className="min-w-0 max-w-full">
               <h1 className="text-lg font-bold text-gray-800 truncate" title={opportunity.name}>{opportunity.name}</h1>
               <p className="text-sm text-gray-500 truncate" title={opportunity.clientName || ''}>{opportunity.clientName || 'No client specified'}</p>
             </div>
           </div>
-          
+
           <button
-            onClick={() => navigate('/opportunity-details', { state: { opportunity } })}
+            onClick={handleOpenOpportunityDetails}
             className="flex-shrink-0 flex items-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-all duration-200 hover:scale-105 text-sm font-medium"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,15 +167,15 @@ export const ChatScreen = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
               </div>
-              
+
               <h3 className="text-xl font-bold text-gray-800 mb-2">
                 Ready to explore this opportunity?
               </h3>
-              
+
               <p className="text-gray-600 mb-6 leading-relaxed">
                 Start a conversation with Lee AI to get insights, analysis, and strategic guidance for <span className="font-semibold text-indigo-600">"{opportunity.name}"</span>.
               </p>
-              
+
               <button
                 onClick={handleStartConversation}
                 disabled={newMessage.isLoading}
@@ -171,15 +192,15 @@ export const ChatScreen = () => {
           <>
             {(messageHistory.data ?? []).map((message, idx) => {
               const messageKey = message.id;
-              
+
               if (message.role === 'user') {
                 return <UserMessage key={messageKey} content={message.content} />;
               } else if (message.role === 'error') {
-                return <ErrorMessage key={messageKey} message={message.content} retryAction={() => {}} />;
+                return <ErrorMessage key={messageKey} message={message.content} retryAction={() => { }} />;
               } else if (message.role === 'system') {
                 return <SystemMessage key={messageKey} message={message.content} type={message.type} />;
               } else {
-                return <AssistantMessage key={messageKey} content={message.content} buttons={message.buttons} onButtonClick={() => {}} />;
+                return <AssistantMessage key={messageKey} content={message.content} buttons={message.buttons} onButtonClick={() => { }} />;
               }
             })}
 
@@ -190,9 +211,9 @@ export const ChatScreen = () => {
                     return (
                       <div className="flex mb-6">
                         <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
-                          <img 
-                            src={require('/assets/icon.png')} 
-                            alt="Lee AI" 
+                          <img
+                            src={require('/assets/icon.png')}
+                            alt="Lee AI"
                             className="w-full h-full object-cover"
                           />
                         </div>
@@ -204,12 +225,12 @@ export const ChatScreen = () => {
                       </div>
                     );
                   } else if (newMessage.state === 'message') {
-                    return <AssistantMessage loading content={newMessage.message} buttons={[]} onButtonClick={() => {}} />;
+                    return <AssistantMessage loading content={newMessage.message} buttons={[]} onButtonClick={() => { }} />;
                   } else if (newMessage.state === 'error') {
                     return (
                       <ErrorMessage
                         message={newMessage.message}
-                        retryAction={() => {}}
+                        retryAction={() => { }}
                       />
                     );
                   }
@@ -217,7 +238,7 @@ export const ChatScreen = () => {
                 })()}
               </div>
             )}
-            
+
             <div ref={messagesEndRef} />
           </>
         )}

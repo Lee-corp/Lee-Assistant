@@ -11,11 +11,12 @@ function getKey(persona: string|undefined) {
 
 interface ConversationOptions {
   postProcessing?: boolean
+  opportunity?: Opportunity
 }
 export function useConversation(options: ConversationOptions = {postProcessing: true}) {
   const {state: routingState} = useRouting<{opportunity: Opportunity}>()
   const queryClient = useQueryClient()
-  const opportunity : Opportunity|undefined  = routingState?.opportunity;
+  const opportunity : Opportunity|undefined  = options.opportunity || routingState?.opportunity;
 
   if (!opportunity) {
     throw "Creating a conversation without having an opportunity state is not allowed."

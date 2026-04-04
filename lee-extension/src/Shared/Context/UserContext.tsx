@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { getUserInfo } from '~Shared/Api';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
@@ -14,8 +14,13 @@ export const useUserInfoState = () => {
     retry: false,
   });
 
+  const isConnectedToSF = useMemo(() => {
+    return data?.isConnectedToSF ?? false;
+  }, [data]);
+
   return {
-    user : data,
+    user: data,
+    isConnectedToSF,
     isLoading,
     isFetching,
     error,
@@ -24,6 +29,7 @@ export const useUserInfoState = () => {
 
 type UserContextData = {
   user: User | null;
+  isConnectedToSF: boolean;
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
@@ -31,6 +37,7 @@ type UserContextData = {
 
 const defaultUserContext: UserContextData = {
   user: null,
+  isConnectedToSF: false,
   isLoading: false,
   isFetching: false,
   error: null,

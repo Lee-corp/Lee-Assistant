@@ -1,10 +1,13 @@
 import { type Context, createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { type To, useNavigate } from "react-router-dom";
 import { LAST_ROUTE_KEY } from '~Shared/Config';
+import { useDashboardContext } from './DashboardContext';
+import { isBigScreen } from '~Shared/utils/screens';
 
 
 export const useRoutingState = <State = unknown>() => {
   const navigate = useNavigate()
+  const { activeWidget, setActiveWidget } = useDashboardContext()
   const [previousRoute, setPreviousRoute] = useState<To>('/')
   const [state, setState] = useState<State|undefined>(undefined)
 
@@ -64,14 +67,29 @@ export const useRoutingState = <State = unknown>() => {
   }, [])
 
   const goBack = () => {
+    if (activeWidget) {
+      setActiveWidget(null);
+      return;
+    }
     chrome.storage.sync.set({ [LAST_ROUTE_KEY]: JSON.stringify(previousRoute) });
   }
 
   // TODO: add other params that can be passed to navigate
   const navigateOverride = (to: To, options: {state: State|undefined} = {state: undefined}) => {
+    let finalTo = to;
+    if (isBigScreen()) {
+      if (to === '/create-opportunity') {
+        setActiveWidget({ type: 'opportunity-create' });
+        finalTo = '/opportunities';
+      } else if (to === '/chat') {
+        setActiveWidget({ type: 'opportunity-chat', opportunity: (options.state as any)?.opportunity });
+        finalTo = '/opportunities';
+      }
+    }
+
     // We just set the last route to the new one
     // The watch above will handle changing the route
-    chrome.storage.sync.set({ [LAST_ROUTE_KEY]: JSON.stringify(to), state: JSON.stringify(options.state || null) });
+    chrome.storage.sync.set({ [LAST_ROUTE_KEY]: JSON.stringify(finalTo), state: JSON.stringify(options.state || null) });
   }
 
   return {
