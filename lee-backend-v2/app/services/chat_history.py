@@ -39,7 +39,7 @@ async def touch_conversation(
     last_response_id: str | None = None,
 ) -> None:
     """Update last_message_timestamp (and optionally last_response_id) on a conversation."""
-    values: dict = {"last_message_timestamp": datetime.now(timezone.utc)}
+    values: dict = {"last_message_timestamp": datetime.now(timezone.utc).replace(tzinfo=None)}
     if last_response_id is not None:
         values["last_response_id"] = last_response_id
     await session.execute(

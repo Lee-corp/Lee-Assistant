@@ -169,21 +169,21 @@ export const getLastSyncStatus = async (): Promise<SyncStatus | null> => {
 }
 
 export const aiConversationalExtract = async (messages: Array<{ role: string; content: string }>): Promise<ConversationalExtractResult> => {
-  const response = await client.post(`/opportunities/ai/conversational-extract`, { messages });
+  const response = await client.post(`/v2/opportunities/ai/conversational-extract`, { messages });
   return response.data;
 };
 
 export const aiExtractFields = async (description: string): Promise<AiExtractResult> => {
-  const response = await client.post(`/opportunities/ai/extract`, { description });
+  const response = await client.post(`/v2/opportunities/ai/extract`, { description });
   return response.data;
 };
 
 export const aiCompileConfirmation = async (fields: OpportunityFields): Promise<string> => {
-  const response = await client.post(`/opportunities/ai/compile`, { fields });
+  const response = await client.post(`/v2/opportunities/ai/compile`, { fields });
   return response.data;
 };
 
 export const aiProcessChanges = async (currentFields: OpportunityFields, changeDescription: string): Promise<OpportunityFields> => {
-  const response = await client.post(`/opportunities/ai/changes`, { currentFields, changeDescription });
+  const response = await client.post(`/v2/opportunities/ai/changes`, { currentFields, changeDescription });
   return response.data;
 };

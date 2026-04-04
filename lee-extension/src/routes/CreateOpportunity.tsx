@@ -1,17 +1,19 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useForm } from 'react-hook-form';
 import { useRouting } from '~Shared/Context/RoutingContext';
-import { UserMessage, AssistantMessage, ErrorMessage } from '~Shared/UI/ChatMessages';
-import { aiConversationalExtract, aiCompileConfirmation, aiProcessChanges, createOpportunity, updateOpportunity, transcribeAudio } from '~Shared/Api';
-import type { CreateOpportunityPhase, OpportunityFields, CreateOpportunityDto, UpdateOpportunityDto } from '~Shared/Types';
+import { UserMessage, AssistantMessage, ErrorMessage, ConfirmationMessage } from '~Shared/UI/ChatMessages';
+import { sendCreateOppMessage, transcribeAudio } from '~Shared/Api';
+import type { ConfirmationOption } from '~Shared/Api/chat.api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAudioRecorder } from '~Shared/Hooks';
 
 interface ChatEntry {
   id: string;
-  type: 'user' | 'assistant' | 'error' | 'confirm-actions';
+  type: 'user' | 'assistant' | 'error' | 'confirmation';
   content: string;
-  savedId?: string;
+  confirmation?: {
+    options: ConfirmationOption[];
+    resolved?: Record<string, boolean>;
+  };
 }
 
 let entryCounter = 0;
@@ -21,29 +23,36 @@ export const CreateOpportunity = () => {
   const { navigate } = useRouting();
   const queryClient = useQueryClient();
 
-  const { register, setValue, watch, getValues } = useForm<{ input: string; fields: OpportunityFields }>({
-    defaultValues: { input: '', fields: {} },
-  });
-  const input = watch('input');
-  const fields = getValues('fields');
-
-  const [phase, setPhase] = useState<CreateOpportunityPhase>('describe');
+  const [input, setInput] = useState('');
   const [entries, setEntries] = useState<ChatEntry[]>([
     { id: nextId(), type: 'assistant', content: 'Describe the opportunity you want to create. Include as many details as you can - name, client, stage, expected close date, deal value, etc.' },
   ]);
+  const [isLoading, setIsLoading] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [conversationHistory, setConversationHistory] = useState<Array<{ role: string; content: string }>>([]);
-  const [savedOpportunityId, setSavedOpportunityId] = useState<string | null>(null);
+  const [conversationActive, setConversationActive] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { ref: registerRef, ...inputRegister } = register('input');
   const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
 
   const formatDuration = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [entries, isLoading]);
+
+  const addEntry = (entry: Omit<ChatEntry, 'id'>) => {
+    const newEntry = { ...entry, id: nextId() };
+    setEntries(prev => [...prev, newEntry]);
+    return newEntry;
   };
 
   const handleStopAndTranscribe = async () => {
@@ -53,7 +62,7 @@ export const CreateOpportunity = () => {
     setIsTranscribing(true);
     try {
       const { transcript } = await transcribeAudio(blob);
-      setValue('input', transcript);
+      setInput(transcript);
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
         textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px';
@@ -66,132 +75,79 @@ export const CreateOpportunity = () => {
     }
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const handleSend = async () => {
+    const text = input.trim();
+    if (!text || isLoading) return;
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [entries, phase]);
-
-  const isLoading = phase === 'extracting' || phase === 'compiling' || phase === 'saving' || phase === 'updating';
-
-  const addEntry = (entry: Omit<ChatEntry, 'id'>) => {
-    const newEntry = { ...entry, id: nextId() };
-    setEntries(prev => [...prev, newEntry]);
-    return newEntry;
-  };
-
-  const handleDescribe = async () => {
-    const description = getValues('input').trim();
-    if (!description) return;
-
-    setValue('input', '');
+    setInput('');
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
 
-    addEntry({ type: 'user', content: description });
-
-    const updatedHistory = [...conversationHistory, { role: 'user', content: description }];
-    setConversationHistory(updatedHistory);
-    setPhase('extracting');
+    addEntry({ type: 'user', content: text });
+    setIsLoading(true);
+    setConversationActive(true);
 
     try {
-      const result = await aiConversationalExtract(updatedHistory);
-      setValue('fields', result.extracted);
+      const response = await sendCreateOppMessage('request', text);
 
-      if (result.status === 'needs_more_info' && result.followUp) {
-        const historyWithFollowUp = [...updatedHistory, { role: 'assistant', content: result.followUp }];
-        setConversationHistory(historyWithFollowUp);
-        addEntry({ type: 'assistant', content: result.followUp });
-        setPhase('describe');
+      if (response.type === 'confirmation') {
+        addEntry({
+          type: 'confirmation',
+          content: '',
+          confirmation: { options: response.confirmation.options },
+        });
       } else {
-        setPhase('compiling');
-        await compileAndShow(result.extracted);
+        addEntry({ type: 'assistant', content: response.content });
       }
     } catch (err: any) {
-      addEntry({ type: 'error', content: err?.message || 'Failed to extract fields. Please try again.' });
-      setPhase('describe');
+      addEntry({ type: 'error', content: err?.message || 'Failed to process your message. Please try again.' });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const compileAndShow = async (fieldsToCompile: OpportunityFields) => {
-    try {
-      const confirmation = await aiCompileConfirmation(fieldsToCompile);
-      addEntry({ type: 'assistant', content: confirmation });
-      addEntry({ type: 'confirm-actions', content: '' });
-      setPhase('confirming');
-    } catch (err: any) {
-      addEntry({ type: 'error', content: err?.message || 'Failed to compile confirmation. Please try again.' });
-      setPhase('describe');
-    }
-  };
+  const handleResolve = async (entryId: string, decisions: Record<string, boolean>) => {
+    setIsLoading(true);
 
-  const handleSave = async () => {
-    const currentFields = getValues('fields');
-    setPhase('saving');
+    // Mark this confirmation as resolved
+    setEntries(prev => prev.map(e =>
+      e.id === entryId && e.confirmation
+        ? { ...e, confirmation: { ...e.confirmation, resolved: decisions } }
+        : e
+    ));
+
     try {
-      if (savedOpportunityId) {
-        const dto: UpdateOpportunityDto = {
-          name: currentFields.name,
-          stage: currentFields.stage,
-          closeDate: currentFields.closeDate,
-          description: currentFields.description,
-          clientName: currentFields.clientName,
-          amount: currentFields.amount,
-          type: currentFields.type,
-          probability: currentFields.probability,
-          leadSource: currentFields.leadSource,
-        };
-        await updateOpportunity(savedOpportunityId, dto);
-        queryClient.invalidateQueries({ queryKey: ['opportunities'] });
-        addEntry({ type: 'assistant', content: 'Opportunity updated successfully! You can request more changes or click Finish to go back to the list.' });
+      const response = await sendCreateOppMessage('resolution', undefined, decisions);
+
+      if (response.type === 'confirmation') {
+        addEntry({
+          type: 'confirmation',
+          content: '',
+          confirmation: { options: response.confirmation.options },
+        });
       } else {
-        const dto: CreateOpportunityDto = {
-          name: currentFields.name!,
-          stage: currentFields.stage!,
-          closeDate: currentFields.closeDate!,
-          description: currentFields.description,
-          clientName: currentFields.clientName,
-          amount: currentFields.amount,
-          type: currentFields.type,
-          probability: currentFields.probability,
-          leadSource: currentFields.leadSource,
-        };
-        const created = await createOpportunity(dto);
-        setSavedOpportunityId(created.id);
-        queryClient.invalidateQueries({ queryKey: ['opportunities'] });
-        addEntry({ type: 'assistant', content: 'Opportunity saved successfully! You can now request changes or click Finish to go back to the list.' });
+        addEntry({ type: 'assistant', content: response.content });
       }
-      setPhase('saved');
     } catch (err: any) {
-      addEntry({ type: 'error', content: err?.message || 'Failed to save opportunity. Please try again.' });
-      setPhase('confirming');
+      addEntry({ type: 'error', content: err?.message || 'Failed to process decisions. Please try again.' });
+      // Undo the resolved state so user can retry
+      setEntries(prev => prev.map(e =>
+        e.id === entryId && e.confirmation
+          ? { ...e, confirmation: { ...e.confirmation, resolved: undefined } }
+          : e
+      ));
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleChangeRequest = async () => {
-    const changeText = getValues('input').trim();
-    if (!changeText) return;
-
-    setValue('input', '');
-    if (textareaRef.current) textareaRef.current.style.height = 'auto';
-
-    addEntry({ type: 'user', content: changeText });
-    setPhase('updating');
-
+  const handleFinish = async () => {
     try {
-      const currentFields = getValues('fields');
-      const updatedFields = await aiProcessChanges(currentFields, changeText);
-      setValue('fields', updatedFields);
-      setPhase('compiling');
-      await compileAndShow(updatedFields);
-    } catch (err: any) {
-      addEntry({ type: 'error', content: err?.message || 'Failed to process changes. Please try again.' });
-      setPhase('saved');
+      await sendCreateOppMessage('finish');
+    } catch {
+      // ignore cleanup errors
     }
-  };
-
-  const handleFinish = () => {
+    setConversationActive(false);
+    queryClient.invalidateQueries({ queryKey: ['opportunities'] });
     navigate('/opportunities');
   };
 
@@ -204,36 +160,41 @@ export const CreateOpportunity = () => {
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      if (phase === 'describe') handleDescribe();
-      else if (phase === 'saved') handleChangeRequest();
+      handleSend();
     }
   };
 
-  const handleFormSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (phase === 'describe') handleDescribe();
-    else if (phase === 'saved') handleChangeRequest();
-  };
-
-  const showInput = phase === 'describe' || phase === 'saved';
+  // Check if the last entry is a pending (unresolved) confirmation
+  const lastEntry = entries[entries.length - 1];
+  const hasPendingConfirmation = lastEntry?.type === 'confirmation' && !lastEntry.confirmation?.resolved;
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={() => navigate('/opportunities')}
-            className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
-          >
-            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <div>
-            <h1 className="text-lg font-bold text-gray-800">Create Opportunity</h1>
-            <p className="text-sm text-gray-500">Describe your opportunity in natural language</p>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={() => conversationActive ? handleFinish() : navigate('/opportunities')}
+              className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
+            >
+              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div>
+              <h1 className="text-lg font-bold text-gray-800">Create Opportunity</h1>
+              <p className="text-sm text-gray-500">Describe your opportunity in natural language</p>
+            </div>
           </div>
+          {conversationActive && (
+            <button
+              onClick={handleFinish}
+              className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 shadow-lg text-sm"
+            >
+              Finish
+            </button>
+          )}
         </div>
       </div>
 
@@ -247,39 +208,24 @@ export const CreateOpportunity = () => {
             return <AssistantMessage key={entry.id} content={entry.content} />;
           }
           if (entry.type === 'error') {
-            return <ErrorMessage key={entry.id} message={entry.content} retryAction={() => setPhase('describe')} />;
+            return <ErrorMessage key={entry.id} message={entry.content} retryAction={() => {}} />;
           }
-          if (entry.type === 'confirm-actions') {
+          if (entry.type === 'confirmation' && entry.confirmation) {
             return (
-              <div key={entry.id} className="flex mb-4">
-                <div className="w-8 h-8 mr-3 flex-shrink-0" />
-                <div className="flex gap-3">
-                  {phase === 'confirming' && (
-                    <button
-                      onClick={handleSave}
-                      className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold rounded-full hover:from-green-600 hover:to-emerald-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-all duration-200 hover:scale-105 shadow-lg text-sm"
-                    >
-                      Save Opportunity
-                    </button>
-                  )}
-                  {phase === 'saving' && (
-                    <button
-                      disabled
-                      className="px-6 py-3 bg-gray-400 text-white font-semibold rounded-full cursor-not-allowed shadow-lg text-sm flex items-center gap-2"
-                    >
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Saving...
-                    </button>
-                  )}
-                </div>
-              </div>
+              <ConfirmationMessage
+                key={entry.id}
+                options={entry.confirmation.options}
+                onResolve={(decisions) => handleResolve(entry.id, decisions)}
+                isLoading={isLoading && !entry.confirmation.resolved}
+                resolved={entry.confirmation.resolved}
+              />
             );
           }
           return null;
         })}
 
         {/* Loading indicator */}
-        {(phase === 'extracting' || phase === 'compiling' || phase === 'updating') && (
+        {isLoading && !hasPendingConfirmation && (
           <div className="flex mb-4">
             <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md">
               <img src={require('/assets/icon.png')} alt="Lee AI" className="w-full h-full object-cover" />
@@ -295,19 +241,8 @@ export const CreateOpportunity = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Bottom area */}
-      {phase === 'saved' && (
-        <div className="px-6 pb-2">
-          <button
-            onClick={handleFinish}
-            className="w-full px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 shadow-lg text-sm"
-          >
-            Finish
-          </button>
-        </div>
-      )}
-
-      {showInput && (
+      {/* Input area — hidden while a confirmation is pending */}
+      {!hasPendingConfirmation && (
         <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 p-6">
           {isRecording ? (
             <div className="flex items-center space-x-4">
@@ -340,20 +275,17 @@ export const CreateOpportunity = () => {
               <span className="text-indigo-600 font-medium text-sm">Transcribing...</span>
             </div>
           ) : (
-            <form onSubmit={handleFormSubmit} className="flex items-center space-x-4">
+            <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex items-center space-x-4">
               <div className="flex-1 relative">
                 <textarea
-                  {...inputRegister}
-                  ref={(e) => {
-                    registerRef(e);
-                    textareaRef.current = e;
-                  }}
+                  ref={textareaRef}
+                  value={input}
                   onChange={(e) => {
-                    inputRegister.onChange(e);
+                    setInput(e.target.value);
                     autoResize(e);
                   }}
                   onKeyDown={handleKeyDown}
-                  placeholder={phase === 'saved' ? 'Describe what you want to change...' : 'Describe your opportunity...'}
+                  placeholder="Describe your opportunity..."
                   disabled={isLoading}
                   rows={1}
                   className="w-full px-6 py-4 bg-gray-100 rounded-2xl border-0 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all duration-300 placeholder-gray-500 text-gray-800 pr-20 resize-none overflow-hidden min-h-[56px] max-h-[120px]"

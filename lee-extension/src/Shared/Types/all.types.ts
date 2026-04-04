@@ -66,27 +66,27 @@ export interface Account {
 }
 export interface Opportunity {
   id: string;
-  salesforceOpportunityId?: string; // Optional for standalone opportunities
+  salesforceOpportunityId?: string;
   name: string;
   description: string;
-  stage: string;
+  stage?: string;
   clientName?: string;
-  closeDate: Date;
+  closeDate?: Date;
   link?: string;
   amount?: number;
   type?: SalesForceOpportunityType;
   probability?: number;
   leadSource?: string;
-  creationDate: Date;
+  creationDate?: Date;
 
-  user: User;
+  user?: User;
 
-  documents: Document[];
+  documents?: Document[];
 
   messageCount?: number;
 
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface CreateOpportunityDto {
@@ -152,6 +152,8 @@ export type CreateOpportunityPhase =
   | 'saving'
   | 'saved'
   | 'updating';
+
+export type CreateOppMessageType = 'request' | 'resolution' | 'finish';
 
 export interface OpportunityFields {
   name?: string;

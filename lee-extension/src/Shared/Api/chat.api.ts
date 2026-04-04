@@ -2,7 +2,7 @@ import type { ChatMessage } from "~Shared/Types";
 import { client } from "./client.api";
 
 export const createConversation = async (opportunityId: string, threadId?: string | null) => {
-  const response = await client.post(`/chat/init`, {
+  const response = await client.post(`/v2/chat/init`, {
     opportunityId,
     threadId
   });
@@ -10,15 +10,60 @@ export const createConversation = async (opportunityId: string, threadId?: strin
 }
 
 export const getMessages = async (opportunityId: string) => {
-  const response = await client.get(`/chat/messages/${opportunityId}`)
+  const response = await client.get(`/v2/chat/messages/${opportunityId}`)
 
   return response.data as ChatMessage[]
 }
 
+export const sendMessage = async (opportunityId: string, query: string) => {
+  const response = await client.post(`/v2/chat/messages/${opportunityId}`, { query })
+  return response.data as { content: string; conversation_id: string }
+}
+
+// --- Create Opportunity via Agent chat ---
+
+export interface ConfirmationOption {
+  tool_call_id: string;
+  title: string;
+  description: string;
+  choices: string[];
+}
+
+export interface ConfirmationRequest {
+  options: ConfirmationOption[];
+}
+
+export interface CreateOppTextResponse {
+  type: 'text';
+  content: string;
+  conversation_id: string;
+}
+
+export interface CreateOppConfirmationResponse {
+  type: 'confirmation';
+  confirmation: ConfirmationRequest;
+  conversation_id: string;
+}
+
+export type CreateOppResponse = CreateOppTextResponse | CreateOppConfirmationResponse;
+
+export const sendCreateOppMessage = async (
+  type: 'request' | 'resolution' | 'finish',
+  message?: string,
+  decisions?: Record<string, boolean>,
+): Promise<CreateOppResponse> => {
+  const response = await client.post('/v2/chat/messages/create_opp', {
+    type,
+    message: message ?? null,
+    decisions: decisions ?? null,
+  });
+  return response.data as CreateOppResponse;
+};
+
 export const transcribeAudio = async (audioBlob: Blob) => {
   const formData = new FormData()
   formData.append('audio', audioBlob, 'recording.webm')
-  const response = await client.post('/chat/transcribe', formData, {
+  const response = await client.post('/v2/chat/transcribe', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
   return response.data as { transcript: string }

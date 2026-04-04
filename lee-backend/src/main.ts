@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { createProxyMiddleware } from 'http-proxy-middleware';
 import * as session from 'express-session';
 import { join } from 'path';
 import { readFileSync } from 'fs';
@@ -47,6 +48,14 @@ async function bootstrap() {
 
   const sessionConfig = app.get(SessionConfig).getSessionConfig();
   app.use(session(sessionConfig));
+
+  app.use('/v2', createProxyMiddleware({
+    target: process.env.BACKEND_V2_URL,
+    changeOrigin: true,
+    pathRewrite: {
+      '^/v2': '',
+    }
+  }))
 
   const configService = app.get(ConfigService);
   const port = configService.get('PORT') || 3000;

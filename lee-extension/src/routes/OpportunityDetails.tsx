@@ -120,7 +120,8 @@ const OpportunityDetails: React.FC = () => {
     }
   };
 
-  const getStageColor = (stage: string) => {
+  const getStageColor = (stage?: string) => {
+    if (!stage) return 'bg-gray-100 text-gray-800 border-gray-200';
     switch (stage.toLowerCase()) {
       case 'prospecting':
       case 'qualification':
@@ -239,11 +240,11 @@ const OpportunityDetails: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <InfoItem
                 label="Stage"
-                value={
+                value={opportunity.stage ? (
                   <span className={`inline-flex items-center px-3 py-1 text-xs font-medium rounded-full border ${getStageColor(opportunity.stage)}`}>
                     {opportunity.stage}
                   </span>
-                }
+                ) : undefined}
               />
               <InfoItem
                 label="Type"

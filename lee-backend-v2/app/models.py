@@ -91,6 +91,7 @@ class Opportunity(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
+    raw_data: Mapped["OpportunityRawData"] = relationship(back_populates="opportunity", cascade="all, delete-orphan")
     users: Mapped[list["UserOpportunity"]] = relationship(back_populates="opportunity", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="opportunity")
 
@@ -191,15 +192,13 @@ class OpportunityRawData(Base):
     __tablename__ = "opportunity_raw_data"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
-    source_id: Mapped[str] = mapped_column(String, unique=True)
+    opportunity_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"))
     synced_at: Mapped[datetime] = mapped_column(DateTime)
     raw_data: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
-    __table_args__ = (
-        Index("IDX_opportunity_raw_data_source_id", "source_id"),
-    )
+    opportunity: Mapped["Opportunity"] = relationship(back_populates="raw_data")
 
 
 class SystemPrompt(Base):

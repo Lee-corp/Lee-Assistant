@@ -38,23 +38,11 @@ class OpportunityBase(BaseModel):
     type: SalesForceOpportunityType | None = None
     probability: int | None = None
     lead_source: str | None = None
-    creation_date: datetime
+    creation_date: datetime | None = None
 
 
 class OpportunityCreate(OpportunityBase):
-    pass
-
-
-class CreateStandaloneOpportunityDto(BaseModel):
-    name: str
-    description: str | None = None
-    stage: str
-    client_name: str | None = None
-    close_date: datetime
-    amount: Decimal | None = None
-    type: SalesForceOpportunityType | None = None
-    probability: int | None = None
-    lead_source: str | None = None
+    raw_data: dict | None = None
 
 
 class UpdateOpportunityDto(BaseModel):

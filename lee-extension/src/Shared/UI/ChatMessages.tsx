@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { FollowUpButton } from '~Shared/Types';
+import type { ConfirmationOption } from '~Shared/Api/chat.api';
 
 export const UserMessage = ({
   content,
@@ -233,6 +234,163 @@ export const AssistantMessage = ({
                 {renderContent(content)}
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- Confirmation Message (accordion style, per-option approve/reject) ---
+
+interface ConfirmationMessageProps {
+  options: ConfirmationOption[];
+  onResolve: (decisions: Record<string, boolean>) => void;
+  isLoading: boolean;
+  resolved?: Record<string, boolean>;
+}
+
+export const ConfirmationMessage = ({
+  options,
+  onResolve,
+  isLoading,
+  resolved,
+}: ConfirmationMessageProps) => {
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
+  const [decisions, setDecisions] = useState<Record<string, boolean>>({});
+
+  const allDecided = options.every((opt) => opt.tool_call_id in decisions);
+  const isResolved = !!resolved;
+
+  const handleDecision = (toolCallId: string, approved: boolean) => {
+    setDecisions((prev) => ({ ...prev, [toolCallId]: approved }));
+  };
+
+  const handleSubmit = () => {
+    if (allDecided) onResolve(decisions);
+  };
+
+  return (
+    <div className="flex mb-4">
+      <div className="w-8 h-8 rounded-full overflow-hidden mr-3 shadow-md flex-shrink-0">
+        <img
+          src={require('/assets/icon.png')}
+          alt="Lee AI"
+          className="w-full h-full object-cover"
+        />
+      </div>
+      <div className="w-full max-w-[85%]">
+        <div className="bg-white rounded-3xl rounded-tl-lg shadow-lg border border-gray-100 overflow-hidden">
+          <div className="p-4">
+            <p className="text-sm font-medium text-gray-700 mb-3">
+              The assistant would like to perform the following action{options.length > 1 ? 's' : ''}:
+            </p>
+
+            <div className="space-y-2">
+              {options.map((option, index) => {
+                const isExpanded = expandedIndex === index;
+                const decision = isResolved
+                  ? resolved[option.tool_call_id]
+                  : decisions[option.tool_call_id];
+                const hasDecision = isResolved
+                  ? option.tool_call_id in resolved
+                  : option.tool_call_id in decisions;
+
+                return (
+                  <div
+                    key={option.tool_call_id}
+                    className={`border rounded-xl overflow-hidden transition-colors ${
+                      hasDecision
+                        ? decision
+                          ? 'border-green-200 bg-green-50/30'
+                          : 'border-red-200 bg-red-50/30'
+                        : 'border-gray-200'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedIndex(isExpanded ? null : index)}
+                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-50/80 hover:bg-gray-100 transition-colors text-left"
+                    >
+                      <div className="flex items-center gap-2">
+                        {hasDecision && (
+                          decision ? (
+                            <svg className="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          ) : (
+                            <svg className="w-4 h-4 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          )
+                        )}
+                        <span className="text-sm font-semibold text-gray-800">{option.title}</span>
+                      </div>
+                      <svg
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 flex-shrink-0 ${isExpanded ? 'rotate-180' : ''}`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {isExpanded && (
+                      <div className="px-4 py-3 border-t border-gray-100">
+                        <p className="text-sm text-gray-600 mb-3">{option.description}</p>
+                        {!isResolved && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleDecision(option.tool_call_id, true)}
+                              className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${
+                                decisions[option.tool_call_id] === true
+                                  ? 'bg-green-600 text-white shadow-md'
+                                  : 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'
+                              }`}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDecision(option.tool_call_id, false)}
+                              className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${
+                                decisions[option.tool_call_id] === false
+                                  ? 'bg-red-600 text-white shadow-md'
+                                  : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+                              }`}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Submit button — only when all options have been decided */}
+            {!isResolved && (
+              <div className="mt-4">
+                <button
+                  onClick={handleSubmit}
+                  disabled={!allDecided || isLoading}
+                  className="w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 shadow-md text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                >
+                  {isLoading ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Processing...
+                    </span>
+                  ) : !allDecided
+                    ? `Decide on all actions (${Object.keys(decisions).length}/${options.length})`
+                    : 'Confirm Decisions'
+                  }
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

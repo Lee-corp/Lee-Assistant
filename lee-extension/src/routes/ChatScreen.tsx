@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouting } from '~Shared/Context/RoutingContext';
-import { useConversation, useAudioRecorder } from '~Shared/Hooks';
+import { useConversationV2, useAudioRecorder } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage } from '~Shared/UI/ChatMessages';
 import { transcribeAudio } from '~Shared/Api';
@@ -14,7 +14,7 @@ export const ChatScreen = () => {
     throw "Creating a conversation without having an opportunity state is not allowed."
   }
 
-  const { newMessage, currentConversation, messageHistory } = useConversation({ postProcessing: false })
+  const { newMessage, currentConversation, messageHistory } = useConversationV2()
 
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -121,7 +121,7 @@ export const ChatScreen = () => {
             
             <div className="min-w-0 max-w-full">
               <h1 className="text-lg font-bold text-gray-800 truncate" title={opportunity.name}>{opportunity.name}</h1>
-              <p className="text-sm text-gray-500 truncate" title={opportunity.clientName}>{opportunity.clientName}</p>
+              <p className="text-sm text-gray-500 truncate" title={opportunity.clientName || ''}>{opportunity.clientName || 'No client specified'}</p>
             </div>
           </div>
           
