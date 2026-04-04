@@ -8,12 +8,12 @@ interface ResizerProps {
   orientation?: 'horizontal' | 'vertical';
 }
 
-export const Resizer: React.FC<ResizerProps> = ({ 
-  onResize, 
-  onResizeStart, 
-  onResizeEnd, 
+export const Resizer: React.FC<ResizerProps> = ({
+  onResize,
+  onResizeStart,
+  onResizeEnd,
   className = '',
-  orientation = 'horizontal' 
+  orientation = 'horizontal'
 }) => {
   const [isResizing, setIsResizing] = useState(false);
   const startPosRef = useRef<number | null>(null);
@@ -25,8 +25,8 @@ export const Resizer: React.FC<ResizerProps> = ({
 
     const handleMouseMove = (e: MouseEvent) => {
       if (startPosRef.current !== null) {
-        const delta = isVertical 
-          ? e.clientY - startPosRef.current 
+        const delta = isVertical
+          ? e.clientY - startPosRef.current
           : e.clientX - startPosRef.current;
         onResize(delta);
         startPosRef.current = isVertical ? e.clientY : e.clientX;

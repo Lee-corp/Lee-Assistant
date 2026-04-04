@@ -9,16 +9,16 @@ import { OpportunityChatHeader } from './ChatScreen/OpportunityChatHeader';
 import { MessagesList } from './ChatScreen/MessagesList';
 import { ChatInput } from './ChatScreen/ChatInput';
 
-export const ChatScreen = ({ 
-  isWidget = false, 
-  widgetOpportunity, 
-  onCloseWidget, 
-  onToggleDetails 
-}: { 
-  isWidget?: boolean, 
-  widgetOpportunity?: Opportunity, 
-  onCloseWidget?: () => void, 
-  onToggleDetails?: () => void 
+export const ChatScreen = ({
+  isWidget = false,
+  widgetOpportunity,
+  onCloseWidget,
+  onToggleDetails
+}: {
+  isWidget?: boolean,
+  widgetOpportunity?: Opportunity,
+  onCloseWidget?: () => void,
+  onToggleDetails?: () => void
 }) => {
   const { navigate, goBack, state } = useRouting<{ opportunity: Opportunity }>();
   const { toast } = useToast();
@@ -72,13 +72,13 @@ export const ChatScreen = ({
   if (isLoadingConfig) {
     return (
       <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
-         <OpportunityChatHeader 
-            opportunity={opportunity}
-            isWidget={isWidget}
-            onCloseWidget={onCloseWidget}
-            onNavigateBack={goBack}
-            onOpenDetails={handleOpenOpportunityDetails}
-         />
+        <OpportunityChatHeader
+          opportunity={opportunity}
+          isWidget={isWidget}
+          onCloseWidget={onCloseWidget}
+          onNavigateBack={goBack}
+          onOpenDetails={handleOpenOpportunityDetails}
+        />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center animate-in fade-in slide-in-from-bottom-2">
             <div className="w-12 h-12 border-4 border-brand-indigo/30 border-t-brand-indigo rounded-full animate-spin mb-4 shadow-sm" />
@@ -91,7 +91,7 @@ export const ChatScreen = ({
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100 font-sans">
-      <OpportunityChatHeader 
+      <OpportunityChatHeader
         opportunity={opportunity}
         isWidget={isWidget}
         onCloseWidget={onCloseWidget}
@@ -99,7 +99,7 @@ export const ChatScreen = ({
         onOpenDetails={handleOpenOpportunityDetails}
       />
 
-      <MessagesList 
+      <MessagesList
         messageHistory={messageHistory}
         newMessage={newMessage}
         hasMessages={hasMessages}
@@ -111,7 +111,7 @@ export const ChatScreen = ({
       />
 
       {(hasMessages || newMessage.isLoading) && (
-        <ChatInput 
+        <ChatInput
           onSendMessage={handleSendMessage}
           disabled={isInputDisabled}
         />

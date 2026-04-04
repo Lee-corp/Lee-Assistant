@@ -14,41 +14,49 @@ This document outlines the design principles and component rules established for
 - **Fallback Hierarchy**: `Outfit` > `Inter` > `sans-serif`.
 - **Key usage**: Applied globally via `font-sans` to all UI elements.
 
-
 ## Component Specifications
 
 ### 1. Section Header / Micro-Labels
+
 Use these for labeling groups of items or sections within a container.
+
 - **Text**: `text-micro font-bold uppercase tracking-wider`
 - **Color**: `text-brand-gray`
 - **Icon**: Pair with a small icon (usually `w-3.5 h-3.5`) in the same color for visual balance.
 
 ### 2. Interactive Pill Buttons
+
 Used for multi-choice filters or category selections.
+
 - **Shape**: `rounded-full` (fully pill-shaped)
 - **At Rest**: `bg-brand-gray-light text-brand-gray hover:bg-gray-100`
 - **Active State**: Use a strong theme color (e.g., `bg-brand-indigo text-white`) with a matching faint ring (`ring-2 ring-brand-indigo/20`).
 - **Typography**: `text-xs font-medium`
 
 ### 3. Indicator Dots
+
 Used to signal activity or state without taking much space.
+
 - **Size**: `h-2 w-2` (8px)
 - **Styling**: `rounded-full bg-brand-rose border border-white`
 - **Placement**: Usually placed absolutely in the top-right corner of an icon or relative container.
 
 ### 4. Utility / Utility Actions
+
 Used for secondary toggles or cleanup actions.
+
 - **Typography**: `text-micro font-bold uppercase tracking-tight`
 - **Interaction**: Transition colors on hover (e.g., `text-brand-gray hover:text-gray-600`).
 - **Icons**: Simple 2px stroke icons at `w-3 h-3` size.
 
 ### 5. Layout Containers
+
 Used for menus, sub-sections, and floating toolbars.
+
 - **Background**: `bg-white/50 backdrop-blur-sm`
 - **Border**: `border border-gray-100`
 - **Shadow**: `shadow-sm`
 - **Animation**: Use subtle entry animations (e.g., Lucide's `animate-in fade-in slide-in-from-top-1`).
-
 
 ## Backgrounds & Surfaces
 
@@ -67,7 +75,6 @@ Used for menus, sub-sections, and floating toolbars.
   - `prose-sm` for compact chat-like displays.
   - `max-w-none` to allow full-width responsiveness.
   - `break-words` to handle long URLs or identifiers gracefully.
-
 
 ## Color Palettes
 

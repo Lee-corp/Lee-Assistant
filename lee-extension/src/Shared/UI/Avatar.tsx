@@ -47,10 +47,10 @@ export const Avatar = ({
 
   const words = name.trim().split(/\s+/)
   const firstInitial = words[0]?.[0]?.match(/[a-zA-Z]/) ? words[0][0].toUpperCase() : ""
-  
+
   // Only add second initial if the second word starts with a letter
   const secondInitial = words[1]?.[0]?.match(/[a-zA-Z]/) ? words[1][0].toUpperCase() : ""
-  
+
   const initials = (firstInitial + secondInitial).slice(0, 2) || "?"
 
   // Define refined color palettes for initials
@@ -87,10 +87,10 @@ export const Avatar = ({
 
   const handleLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const target = e.target as HTMLImageElement
-    
+
     // Google's fallback globe is exactly 16x16 even when sz=128 is requested.
-    const isGoogleFallback = 
-      target.src.includes("google.com/s2/favicons") && 
+    const isGoogleFallback =
+      target.src.includes("google.com/s2/favicons") &&
       target.naturalWidth <= 16
 
     if (isGoogleFallback) {
