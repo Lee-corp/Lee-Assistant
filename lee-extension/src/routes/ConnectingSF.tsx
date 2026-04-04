@@ -6,6 +6,7 @@ import { BASE_URL } from "~Shared/Api"
 import { useAuthContext, useSync } from "~Shared/Context"
 import { useRouting } from "~Shared/Context/RoutingContext"
 import { useSalesforceConnect } from "~Shared/Hooks"
+import { Icons, WideButton } from "~Shared/UI"
 
 type SyncSteps = "authorizing" | "syncing" | "readyEarly" | "finished" | "error"
 
@@ -165,151 +166,142 @@ export const ConnectingSF = () => {
   const stepContent = getStepContent()
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="w-full mb-8 flex items-center justify-center pt-8">
-        <img
-          src={require("/assets/icon.png")}
-          alt="icon"
-          className="w-10 h-10 rounded-full shadow-md"
-        />
-        <span className="ml-3 text-2xl font-semibold text-gray-800">Lee</span>
+    <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100 overflow-y-auto overflow-x-hidden selection:bg-blue-100">
+      <div className="flex-none pt-8 px-6">
+        {/* Branding Header */}
+        <div className="w-full mb-8 flex items-center justify-center animate-in fade-in slide-in-from-top-2 duration-700">
+        <div className="relative">
+          <Icons.Lee className="w-12 h-12 rounded-full shadow-lg ring-4 ring-white" />
+          <div className="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-sm animate-pulse" />
+        </div>
+        <span className="ml-4 text-3xl font-extrabold text-slate-900 tracking-tight">Lee</span>
       </div>
+    </div>
 
-      <div className="flex-1 flex items-center justify-center px-6">
-        <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-8 mb-auto mt-28">
+      <div className="flex-initial flex items-center justify-center px-6 pb-12">
+        <div className="w-full max-w-sm bg-white rounded-[2.5rem] shadow-2xl p-10 mb-auto animate-in fade-in zoom-in-95 duration-700">
           <div className="text-center">
-            <div className="mb-6">
-              <div className="w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center shadow-lg">
-                <img
-                  src={require("/assets/salesforce.svg")}
-                  alt="Salesforce"
-                  className="w-12 h-12"
-                />
+            {/* Salesforce Animation Context */}
+            <div className="mb-8 relative">
+              <div className="w-24 h-24 mx-auto bg-gradient-to-tr from-blue-50 to-white p-0.5 rounded-[2rem] shadow-xl shadow-blue-100/40 border border-blue-50 overflow-hidden">
+                <div className="w-full h-full bg-white rounded-[1.9rem] flex items-center justify-center relative">
+                  <Icons.Salesforce className={`w-14 h-14 ${syncStep === 'syncing' ? 'animate-bounce' : ''}`} />
+                  {syncStep === 'syncing' && (
+                    <div className="absolute inset-0 bg-blue-400/10 animate-pulse" />
+                  )}
+                </div>
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">
+            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-3">
               {stepContent.title}
             </h2>
-            <p className="text-gray-600 mb-6">{stepContent.description}</p>
+            <p className="text-sm font-medium text-brand-gray mb-10 leading-relaxed text-pretty italic">
+              {stepContent.description}
+            </p>
 
-            {stepContent.showWarning && (
-              <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg mb-6">
-                <div className="flex items-start space-x-2">
-                  <svg
-                    className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"
-                    />
-                  </svg>
-                  <p className="text-yellow-800 text-sm">
-                    <span className="font-medium">Warning:</span> Do not close
-                    the extension from the sidebar during the authorization
-                    process.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {stepContent.showInfoBanner && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg mb-6">
-                <div className="flex items-start space-x-2">
-                  <svg
-                    className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <p className="text-blue-800 text-sm">
-                    <span className="font-medium">Note:</span> This process may
-                    take several minutes depending on the amount of data.
-                  </p>
-                </div>
-              </div>
-            )}
-
+            {/* Premium Progress Section */}
             {stepContent.showProgress && (
-              <div className="mb-6">
-                <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+              <div className="mb-10 px-2 animate-in fade-in duration-700">
+                <div className="flex items-center justify-between mb-3 px-1">
+                  <span className="text-micro font-bold uppercase tracking-widest text-brand-gray">Sync Status</span>
+                  <span className="text-micro font-bold uppercase tracking-widest text-blue-600">{progress}%</span>
+                </div>
+                <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden ring-4 ring-gray-50/50">
                   <div
-                    className="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition-all duration-500"
+                    className="bg-gradient-to-r from-blue-500 via-indigo-500 to-indigo-600 h-3 rounded-full transition-all duration-1000 ease-out shadow-lg shadow-blue-200/50"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  {progress}% complete
-                </p>
               </div>
             )}
 
+            {/* Modern Banner/Alert Section */}
+            {(stepContent.showWarning || stepContent.showInfoBanner || error) && (
+              <div className="space-y-4 mb-10 text-left animate-in slide-in-from-bottom-2 duration-500">
+                {stepContent.showWarning && (
+                  <div className="p-4 bg-amber-50/50 border border-amber-100 rounded-[1.25rem] flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-amber-400 rounded-full mt-1.5 ring-4 ring-amber-100" />
+                    <p className="text-[11px] font-bold uppercase tracking-tight text-amber-900 leading-normal">
+                      Keep the extension open during authorization to ensure a successful connection.
+                    </p>
+                  </div>
+                )}
+                
+                {stepContent.showInfoBanner && (
+                  <div className="p-4 bg-blue-50/50 border border-blue-100 rounded-[1.25rem] flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-blue-400 rounded-full mt-1.5 ring-4 ring-blue-100" />
+                    <p className="text-[11px] font-bold uppercase tracking-tight text-blue-900 leading-normal">
+                      Larger datasets may take a few moments to synchronize completely.
+                    </p>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="p-4 bg-rose-50/50 border border-rose-100 rounded-[1.25rem] flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-rose-400 rounded-full mt-1.5 ring-4 ring-rose-100" />
+                    <p className="text-[11px] font-bold uppercase tracking-tight text-rose-900 leading-normal">{error}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Standardized Loading State */}
             {stepContent.showLoading && !stepContent.showProgress && (
-              <div className="flex justify-center mb-6">
+              <div className="flex justify-center mb-10 py-4 animate-in zoom-in duration-500">
                 <div className="relative">
-                  <div className="w-12 h-12 border-4 border-blue-200 rounded-full"></div>
-                  <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
+                  <div className="w-16 h-16 border-4 border-gray-100 rounded-full ring-8 ring-gray-50/50"></div>
+                  <div className="w-16 h-16 border-4 border-brand-indigo border-t-transparent rounded-full animate-spin absolute top-0 left-0 shadow-xl"></div>
                 </div>
               </div>
             )}
 
-            {error && (
-              <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-2xl mb-6">
-                <p className="text-red-700 text-sm">{error}</p>
-              </div>
-            )}
+            {/* Action Area */}
+            <div className="space-y-4 pt-2">
+              {stepContent.showEarlyView && (
+                <WideButton
+                  onClick={handleViewEarly}
+                  variant="success"
+                  label="View Local Deals"
+                  className="animate-bounce"
+                />
+              )}
 
-            {stepContent.showEarlyView && (
-              <button
-                onClick={handleViewEarly}
-                className="w-full py-4 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-full hover:from-green-600 hover:to-green-700 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all duration-200 hover:scale-105 shadow-lg mb-3">
-                View Opportunities Now
-              </button>
-            )}
+              {stepContent.showSuccess && (
+                <WideButton
+                  onClick={handleFinished}
+                  variant="primary"
+                  label="Enter Dashboard"
+                />
+              )}
 
-            {stepContent.showSuccess && (
-              <button
-                onClick={handleFinished}
-                className="w-full py-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-full hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-200 hover:scale-105 shadow-lg">
-                View Opportunities
-              </button>
-            )}
-
-            {stepContent.showError && (
-              <button
-                onClick={handleRetry}
-                className="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transition-all duration-200 hover:scale-105 shadow-lg">
-                Try Again
-              </button>
-            )}
+              {stepContent.showError && (
+                <WideButton
+                  onClick={handleRetry}
+                  variant="danger"
+                  label="Attempt Reconnection"
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="px-8 pb-8">
+      <div className="px-8 pb-10 flex flex-col space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-500">
         {syncStep === "syncing" && (
-          <button
+          <WideButton
             onClick={handleSkipImport}
-            className="w-full py-3 text-gray-600 font-medium hover:text-gray-800 transition-colors">
-            Skip Import & Connect Later
-          </button>
+            variant="transparent"
+            label="Skip and Finish Later"
+            className="text-[10px] uppercase tracking-widest text-brand-gray/60 hover:text-brand-gray"
+          />
         )}
         {(syncStep === "authorizing" || syncStep === "error") && (
-          <button
+          <WideButton
             onClick={goBack}
-            className="w-full py-4 bg-gray-200 text-gray-700 font-semibold rounded-full hover:bg-gray-300 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-200">
-            Cancel
-          </button>
+            variant="secondary"
+            label="Cancel and Return"
+          />
         )}
       </div>
     </div>

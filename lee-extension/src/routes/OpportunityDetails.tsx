@@ -24,11 +24,11 @@ const InfoItem: React.FC<InfoItemProps> = ({ label, value, fallback = 'Not speci
   );
 };
 
-const OpportunityDetails: React.FC = () => {
-  const { state } = useRouting<{opportunity: Opportunity}>();
+const OpportunityDetails = ({ isWidget = false, widgetOpportunity, onCloseWidget }: { isWidget?: boolean, widgetOpportunity?: Opportunity, onCloseWidget?: () => void }) => {
+  const { state } = useRouting<{ opportunity: Opportunity }>();
   const { goBack, navigate } = useRouting();
   const { user } = useUserContext();
-  const { opportunity } = state || {};
+  const opportunity = isWidget ? widgetOpportunity : state?.opportunity;
   const queryClient = useQueryClient();
 
   const [showEditModal, setShowEditModal] = useState(false);
@@ -41,8 +41,7 @@ const OpportunityDetails: React.FC = () => {
     onSuccess: (updatedOpp) => {
       queryClient.invalidateQueries({ queryKey: ['opportunities'] });
       setShowEditModal(false);
-      // Update the local state by navigating with updated opportunity
-      navigate('/opportunity-details', { state: { opportunity: { ...opportunity, ...updatedOpp } }, replace: true });
+      navigate('/opportunity-details', { state: { opportunity: { ...opportunity, ...updatedOpp } } });
     },
   });
 
@@ -53,6 +52,14 @@ const OpportunityDetails: React.FC = () => {
       navigate('/opportunities');
     },
   });
+
+  const handleGoBack = () => {
+    if (isWidget && onCloseWidget) {
+      onCloseWidget();
+    } else {
+      goBack();
+    }
+  };
 
   if (!opportunity) {
     return (
@@ -67,10 +74,10 @@ const OpportunityDetails: React.FC = () => {
             <h2 className="text-xl font-bold text-gray-800 mb-2">No Opportunity Data</h2>
             <p className="text-gray-600 mb-4">Unable to load opportunity details.</p>
             <button
-              onClick={goBack}
+              onClick={handleGoBack}
               className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 hover:scale-105 font-medium"
             >
-              Go Back
+              goBack
             </button>
           </div>
         </div>
@@ -102,7 +109,7 @@ const OpportunityDetails: React.FC = () => {
 
   const getOpportunityTypeColor = (type?: string) => {
     if (!type) return 'bg-gray-100 text-gray-800 border-gray-200';
-    
+
     switch (type) {
       case 'New Customer':
         return 'bg-green-100 text-green-800 border-green-200';
@@ -156,15 +163,21 @@ const OpportunityDetails: React.FC = () => {
       <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center space-x-4 flex-1 min-w-0">
-            <button 
-              onClick={goBack} 
+            <button
+              onClick={handleGoBack}
               className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
             >
-              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
+              {isWidget ? (
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              )}
             </button>
-            
+
             <div className="min-w-0 max-w-full">
               <h1 className="text-xl font-bold text-gray-800 truncate" title="Opportunity Details">Details</h1>
             </div>
@@ -280,11 +293,10 @@ const OpportunityDetails: React.FC = () => {
               <InfoItem
                 label="Source"
                 value={
-                  <span className={`inline-flex items-center px-3 py-1 text-xs font-medium rounded-full border ${
-                    isStandalone
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                      : 'bg-blue-100 text-blue-800 border-blue-200'
-                  }`}>
+                  <span className={`inline-flex items-center px-3 py-1 text-xs font-medium rounded-full border ${isStandalone
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-blue-100 text-blue-800 border-blue-200'
+                    }`}>
                     {isStandalone ? 'Manual Entry' : 'Salesforce'}
                   </span>
                 }

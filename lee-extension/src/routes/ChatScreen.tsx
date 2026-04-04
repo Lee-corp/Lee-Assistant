@@ -4,17 +4,18 @@ import { useConversation, useAudioRecorder } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage } from '~Shared/UI/ChatMessages';
 import { transcribeAudio } from '~Shared/Api';
+import { Button } from '~Shared/UI/Button';
 
 
-export const ChatScreen = () => {
+export const ChatScreen = ({ isWidget = false, widgetOpportunity, onCloseWidget, onToggleDetails }: { isWidget?: boolean, widgetOpportunity?: Opportunity, onCloseWidget?: () => void, onToggleDetails?: () => void }) => {
   const {navigate, goBack, state} = useRouting<{opportunity: Opportunity}>();
 
-  const opportunity : Opportunity | undefined  = state?.opportunity;
+  const opportunity : Opportunity | undefined  = isWidget ? widgetOpportunity : state?.opportunity;
   if (!opportunity) {
     throw "Creating a conversation without having an opportunity state is not allowed."
   }
 
-  const { newMessage, currentConversation, messageHistory } = useConversation({ postProcessing: false })
+  const { newMessage, currentConversation, messageHistory } = useConversation({ postProcessing: false, opportunity })
 
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -90,6 +91,14 @@ export const ChatScreen = () => {
     await newMessage.send(welcomeMessage);
   };
 
+  const handleOpenOpportunityDetails = () => {
+    if (isWidget && onToggleDetails) {
+      onToggleDetails()
+    } else {
+      navigate('/opportunity-details', { state: { opportunity } })
+    }
+  };
+
   const hasMessages = messageHistory.data && messageHistory.data.length > 0;
 
   if (messageHistory.isPending || currentConversation.isPending) {
@@ -110,14 +119,26 @@ export const ChatScreen = () => {
   <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-6 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center space-x-4 flex-1 min-w-0">
-            <button 
-              onClick={() => navigate('/opportunities')} 
-              className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
-            >
-              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
+            {isWidget ? (
+              <Button
+                variant="transparent"
+                onClick={onCloseWidget}
+                icon={
+                  <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                }
+              />
+            ) : (
+              <button 
+                onClick={() => navigate('/opportunities')} 
+                className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors duration-200"
+              >
+                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
             
             <div className="min-w-0 max-w-full">
               <h1 className="text-lg font-bold text-gray-800 truncate" title={opportunity.name}>{opportunity.name}</h1>
@@ -126,7 +147,7 @@ export const ChatScreen = () => {
           </div>
           
           <button
-            onClick={() => navigate('/opportunity-details', { state: { opportunity } })}
+            onClick={handleOpenOpportunityDetails}
             className="flex-shrink-0 flex items-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full transition-all duration-200 hover:scale-105 text-sm font-medium"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

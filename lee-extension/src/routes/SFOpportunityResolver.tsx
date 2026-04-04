@@ -30,6 +30,7 @@ export const SFOpportunityResolver = () => {
       if (found) {
         hasNavigatedRef.current = true
         chrome.storage.local.remove(LAST_RESOLVED_KEY).catch(() => {})
+        
         navigate("/chat", { state: { opportunity: found } as never })
       } else {
         setNotFound(true)

@@ -39,11 +39,20 @@ module.exports = {
         "border-color": "rgba(255, 255, 255, 0.1)",
         "border-hover": "rgba(255, 255, 255, 0.2)",
         
-        black: "#000000",
+        black: "#12121F",
         white: "#ffffff",
+        
+        "brand-indigo": "#4F46E5",
+        "brand-emerald": "#059669",
+        "brand-rose": "#F43F5E",
+        "brand-gray": "#9CA3AF",
+        "brand-gray-light": "#F9FAFB",
       },
       fontFamily: {
         sans: ['Outfit', 'Inter', 'sans-serif'],
+      },
+      fontSize: {
+        'micro': '10px',
       },
       animation: {
         'pulse-purple': 'pulse-purple 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -88,6 +97,8 @@ module.exports = {
         'message': '0 4px 12px rgba(0, 0, 0, 0.3)',
         'button': '0 2px 8px rgba(0, 0, 0, 0.2)',
         'button-hover': '0 4px 12px rgba(0, 0, 0, 0.3)',
+        'brand-glow': '0 0 15px rgba(79, 70, 229, 0.4)',
+        'brand-rose-glow': '0 0 15px rgba(244, 63, 94, 0.4)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
@@ -114,6 +125,9 @@ module.exports = {
         md: '8px',
         lg: '16px',
         xl: '32px',
+      },
+      screens: {
+        'big': '801px',
       },
       typography: (theme) => ({
         DEFAULT: {
