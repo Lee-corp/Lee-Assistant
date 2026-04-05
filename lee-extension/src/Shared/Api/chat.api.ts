@@ -1,8 +1,8 @@
 import type { ChatMessage } from "~Shared/Types";
-import { client } from "./client.api";
+import { clientV2 } from "./client.api";
 
 export const createConversation = async (opportunityId: string, threadId?: string | null) => {
-  const response = await client.post(`/v2/chat/init`, {
+  const response = await clientV2.post(`/v2/chat/init`, {
     opportunityId,
     threadId
   });
@@ -10,13 +10,13 @@ export const createConversation = async (opportunityId: string, threadId?: strin
 }
 
 export const getMessages = async (opportunityId: string) => {
-  const response = await client.get(`/v2/chat/messages/${opportunityId}`)
+  const response = await clientV2.get(`/v2/chat/messages/${opportunityId}`)
 
   return response.data as ChatMessage[]
 }
 
 export const sendMessage = async (opportunityId: string, query: string) => {
-  const response = await client.post(`/v2/chat/messages/${opportunityId}`, { query })
+  const response = await clientV2.post(`/v2/chat/messages/${opportunityId}`, { query })
   return response.data as { content: string; conversation_id: string }
 }
 
@@ -52,7 +52,7 @@ export const sendCreateOppMessage = async (
   message?: string,
   decisions?: Record<string, boolean>,
 ): Promise<CreateOppResponse> => {
-  const response = await client.post('/v2/chat/messages/create_opp', {
+  const response = await clientV2.post('/v2/chat/messages/create_opp', {
     type,
     message: message ?? null,
     decisions: decisions ?? null,
@@ -63,7 +63,7 @@ export const sendCreateOppMessage = async (
 export const transcribeAudio = async (audioBlob: Blob) => {
   const formData = new FormData()
   formData.append('audio', audioBlob, 'recording.webm')
-  const response = await client.post('/v2/chat/transcribe', formData, {
+  const response = await clientV2.post('/v2/chat/transcribe', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
   return response.data as { transcript: string }

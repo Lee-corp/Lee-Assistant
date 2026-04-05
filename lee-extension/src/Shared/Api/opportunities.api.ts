@@ -7,7 +7,7 @@ import type {
   UpdateOpportunityDto
 } from "~Shared/Types"
 
-import { client } from "./client.api"
+import { client, clientV2 } from "./client.api"
 
 export const filterLabels = {
   all: "All",
@@ -190,7 +190,7 @@ export const getLastSyncStatus = async (): Promise<SyncStatus | null> => {
 export const aiConversationalExtract = async (
   messages: Array<{ role: string; content: string }>
 ): Promise<ConversationalExtractResult> => {
-  const response = await client.post(
+  const response = await clientV2.post(
     `/v2/opportunities/ai/conversational-extract`,
     { messages }
   )
@@ -200,7 +200,7 @@ export const aiConversationalExtract = async (
 export const aiExtractFields = async (
   description: string
 ): Promise<AiExtractResult> => {
-  const response = await client.post(`/v2/opportunities/ai/extract`, {
+  const response = await clientV2.post(`/v2/opportunities/ai/extract`, {
     description
   })
   return response.data
@@ -209,7 +209,7 @@ export const aiExtractFields = async (
 export const aiCompileConfirmation = async (
   fields: OpportunityFields
 ): Promise<string> => {
-  const response = await client.post(`/v2/opportunities/ai/compile`, { fields })
+  const response = await clientV2.post(`/v2/opportunities/ai/compile`, { fields })
   return response.data
 }
 
@@ -217,7 +217,7 @@ export const aiProcessChanges = async (
   currentFields: OpportunityFields,
   changeDescription: string
 ): Promise<OpportunityFields> => {
-  const response = await client.post(`/v2/opportunities/ai/changes`, {
+  const response = await clientV2.post(`/v2/opportunities/ai/changes`, {
     currentFields,
     changeDescription
   })
