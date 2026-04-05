@@ -1,5 +1,7 @@
 import type { Opportunity } from "~Shared/Types"
 import { Icons, Avatar, Tag } from "~Shared/UI"
+import { logoResolver } from "~Shared/utils"
+
 
 interface Props {
   opportunity: Opportunity
@@ -15,7 +17,10 @@ export const OpportunityCard = ({ opportunity, onNavigate }: Props) => {
         <div>
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-center gap-3">
-              <Avatar name={opportunity.name} />
+              <Avatar 
+                name={opportunity.clientName || opportunity.name} 
+                src={logoResolver(opportunity.clientName || opportunity.name)}
+              />
               <h3 className="text-base font-bold text-slate-900 tracking-tight transition-colors duration-200 group-hover:text-brand-indigo">
                 {opportunity.name}
               </h3>

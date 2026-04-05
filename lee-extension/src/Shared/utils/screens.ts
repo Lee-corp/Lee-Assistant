@@ -11,18 +11,3 @@ export const isBigScreen = () => {
   if (typeof window === "undefined") return true
   return window.innerWidth >= BIG_SCREEN_WIDTH
 }
-
-export const useIsBigScreen = () => {
-  const [isBig, setIsBig] = useState(isBigScreen())
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsBig(isBigScreen())
-    }
-
-    window.addEventListener("resize", handleResize)
-    return () => window.removeEventListener("resize", handleResize)
-  }, [])
-
-  return isBig
-}
