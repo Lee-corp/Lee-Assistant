@@ -4,9 +4,9 @@ import * as z from 'zod';
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import { createAccountAccountsPostResponseTransformer, createDocumentDocumentsPostResponseTransformer, createOpportunityOpportunitiesPostResponseTransformer, createPromptPromptsPostResponseTransformer, getAccountAccountsAccountIdGetResponseTransformer, getAgentRunAgentRunsAgentRunIdGetResponseTransformer, getConversationConversationsConversationIdGetResponseTransformer, getCostDashboardDashboardCostsGetResponseTransformer, getDocumentDocumentsDocumentIdGetResponseTransformer, getOpportunityOpportunitiesOpportunityIdGetResponseTransformer, getPromptPromptsPromptIdGetResponseTransformer, getSyncStatusSyncStatusSyncStatusIdGetResponseTransformer, getUserUsersUserIdGetResponseTransformer, listAccountsAccountsGetResponseTransformer, listAgentRunsAgentRunsGetResponseTransformer, listConversationMessagesConversationsConversationIdMessagesGetResponseTransformer, listConversationsConversationsGetResponseTransformer, listDocumentsDocumentsGetResponseTransformer, listOpportunitiesOpportunitiesGetResponseTransformer, listPromptsPromptsGetResponseTransformer, listSyncStatusesSyncStatusGetResponseTransformer, listUsersUsersGetResponseTransformer, setPromptActivePromptsNameActivePutResponseTransformer, updateAccountAccountsAccountIdPutResponseTransformer, updateDocumentDocumentsDocumentIdPutResponseTransformer, updateOpportunityOpportunitiesOpportunityIdPutResponseTransformer, updateUserUsersUserIdPutResponseTransformer } from './transformers.gen';
-import type { CreateAccountAccountsPostData, CreateAccountAccountsPostErrors, CreateAccountAccountsPostResponses, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostErrors, CreateDocumentDocumentsPostResponses, CreateOpportunityOpportunitiesPostData, CreateOpportunityOpportunitiesPostErrors, CreateOpportunityOpportunitiesPostResponses, CreatePromptPromptsPostData, CreatePromptPromptsPostErrors, CreatePromptPromptsPostResponses, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteErrors, DeleteAccountAccountsAccountIdDeleteResponses, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteErrors, DeleteConversationConversationsConversationIdDeleteResponses, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteErrors, DeleteDocumentDocumentsDocumentIdDeleteResponses, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteErrors, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponses, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteErrors, DeletePromptPromptsPromptIdDeleteResponses, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteErrors, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponses, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteErrors, DeleteUserUsersUserIdDeleteResponses, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetErrors, GetAccountAccountsAccountIdGetResponses, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetErrors, GetAgentRunAgentRunsAgentRunIdGetResponses, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetErrors, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponses, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetErrors, GetConversationConversationsConversationIdGetResponses, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetErrors, GetCostDashboardDashboardCostsGetResponses, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetErrors, GetDocumentDocumentsDocumentIdGetResponses, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetErrors, GetOpportunityOpportunitiesOpportunityIdGetResponses, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetErrors, GetPromptPromptsPromptIdGetResponses, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetErrors, GetSyncStatusSyncStatusSyncStatusIdGetResponses, GetUserUsersUserIdGetData, GetUserUsersUserIdGetErrors, GetUserUsersUserIdGetResponses, HealthHealthGetData, HealthHealthGetResponses, ListAccountsAccountsGetData, ListAccountsAccountsGetErrors, ListAccountsAccountsGetResponses, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetErrors, ListAgentRunsAgentRunsGetResponses, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetErrors, ListConversationMessagesConversationsConversationIdMessagesGetResponses, ListConversationsConversationsGetData, ListConversationsConversationsGetErrors, ListConversationsConversationsGetResponses, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetErrors, ListDocumentsDocumentsGetResponses, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetErrors, ListOpportunitiesOpportunitiesGetResponses, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetResponses, ListPromptsPromptsGetData, ListPromptsPromptsGetErrors, ListPromptsPromptsGetResponses, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetErrors, ListSyncStatusesSyncStatusGetResponses, ListUsersUsersGetData, ListUsersUsersGetErrors, ListUsersUsersGetResponses, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutErrors, SetPromptActivePromptsNameActivePutResponses, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutErrors, UpdateAccountAccountsAccountIdPutResponses, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutErrors, UpdateDocumentDocumentsDocumentIdPutResponses, UpdateOpportunityOpportunitiesOpportunityIdPutData, UpdateOpportunityOpportunitiesOpportunityIdPutErrors, UpdateOpportunityOpportunitiesOpportunityIdPutResponses, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutErrors, UpdateUserUsersUserIdPutResponses } from './types.gen';
-import { zCreateAccountAccountsPostBody, zCreateAccountAccountsPostResponse, zCreateDocumentDocumentsPostBody, zCreateDocumentDocumentsPostResponse, zCreateOpportunityOpportunitiesPostBody, zCreateOpportunityOpportunitiesPostResponse, zCreatePromptPromptsPostBody, zCreatePromptPromptsPostResponse, zDeleteAccountAccountsAccountIdDeletePath, zDeleteAccountAccountsAccountIdDeleteResponse, zDeleteConversationConversationsConversationIdDeletePath, zDeleteConversationConversationsConversationIdDeleteResponse, zDeleteDocumentDocumentsDocumentIdDeletePath, zDeleteDocumentDocumentsDocumentIdDeleteResponse, zDeleteOpportunityOpportunitiesOpportunityIdDeletePath, zDeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, zDeletePromptPromptsPromptIdDeletePath, zDeletePromptPromptsPromptIdDeleteResponse, zDeleteSyncStatusSyncStatusSyncStatusIdDeletePath, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, zDeleteUserUsersUserIdDeletePath, zDeleteUserUsersUserIdDeleteResponse, zGetAccountAccountsAccountIdGetPath, zGetAccountAccountsAccountIdGetResponse, zGetAgentRunAgentRunsAgentRunIdGetPath, zGetAgentRunAgentRunsAgentRunIdGetResponse, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetPath, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, zGetConversationConversationsConversationIdGetPath, zGetConversationConversationsConversationIdGetResponse, zGetCostDashboardDashboardCostsGetQuery, zGetCostDashboardDashboardCostsGetResponse, zGetDocumentDocumentsDocumentIdGetPath, zGetDocumentDocumentsDocumentIdGetResponse, zGetOpportunityOpportunitiesOpportunityIdGetPath, zGetOpportunityOpportunitiesOpportunityIdGetResponse, zGetPromptPromptsPromptIdGetPath, zGetPromptPromptsPromptIdGetResponse, zGetSyncStatusSyncStatusSyncStatusIdGetPath, zGetSyncStatusSyncStatusSyncStatusIdGetResponse, zGetUserUsersUserIdGetPath, zGetUserUsersUserIdGetResponse, zHealthHealthGetResponse, zListAccountsAccountsGetQuery, zListAccountsAccountsGetResponse, zListAgentRunsAgentRunsGetQuery, zListAgentRunsAgentRunsGetResponse, zListConversationMessagesConversationsConversationIdMessagesGetPath, zListConversationMessagesConversationsConversationIdMessagesGetResponse, zListConversationsConversationsGetQuery, zListConversationsConversationsGetResponse, zListDocumentsDocumentsGetQuery, zListDocumentsDocumentsGetResponse, zListOpportunitiesOpportunitiesGetQuery, zListOpportunitiesOpportunitiesGetResponse, zListPromptNamesPromptsNamesGetResponse, zListPromptsPromptsGetQuery, zListPromptsPromptsGetResponse, zListSyncStatusesSyncStatusGetQuery, zListSyncStatusesSyncStatusGetResponse, zListUsersUsersGetQuery, zListUsersUsersGetResponse, zSetPromptActivePromptsNameActivePutPath, zSetPromptActivePromptsNameActivePutQuery, zSetPromptActivePromptsNameActivePutResponse, zUpdateAccountAccountsAccountIdPutBody, zUpdateAccountAccountsAccountIdPutPath, zUpdateAccountAccountsAccountIdPutResponse, zUpdateDocumentDocumentsDocumentIdPutBody, zUpdateDocumentDocumentsDocumentIdPutPath, zUpdateDocumentDocumentsDocumentIdPutResponse, zUpdateOpportunityOpportunitiesOpportunityIdPutBody, zUpdateOpportunityOpportunitiesOpportunityIdPutPath, zUpdateOpportunityOpportunitiesOpportunityIdPutResponse, zUpdateUserUsersUserIdPutBody, zUpdateUserUsersUserIdPutPath, zUpdateUserUsersUserIdPutResponse } from './zod.gen';
+import { createAccountAccountsPostResponseTransformer, createDocumentDocumentsPostResponseTransformer, createPromptPromptsPostResponseTransformer, getAccountAccountsAccountIdGetResponseTransformer, getAgentRunAgentRunsAgentRunIdGetResponseTransformer, getConversationConversationsConversationIdGetResponseTransformer, getCostDashboardDashboardCostsGetResponseTransformer, getDocumentDocumentsDocumentIdGetResponseTransformer, getOpportunityOpportunitiesOpportunityIdGetResponseTransformer, getPromptPromptsPromptIdGetResponseTransformer, getSyncStatusSyncStatusSyncStatusIdGetResponseTransformer, getUserStatsUsersUserIdStatsGetResponseTransformer, getUserUsersUserIdGetResponseTransformer, listAccountsAccountsGetResponseTransformer, listAgentRunsAgentRunsGetResponseTransformer, listConversationMessagesConversationsConversationIdMessagesGetResponseTransformer, listConversationsConversationsGetResponseTransformer, listDocumentsDocumentsGetResponseTransformer, listOpportunitiesOpportunitiesGetResponseTransformer, listPromptsPromptsGetResponseTransformer, listSyncStatusesSyncStatusGetResponseTransformer, listUsersUsersGetResponseTransformer, setPromptActivePromptsNameActivePutResponseTransformer, updateAccountAccountsAccountIdPutResponseTransformer, updateDocumentDocumentsDocumentIdPutResponseTransformer, updateUserUsersUserIdPutResponseTransformer } from './transformers.gen';
+import type { CreateAccountAccountsPostData, CreateAccountAccountsPostErrors, CreateAccountAccountsPostResponses, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostErrors, CreateDocumentDocumentsPostResponses, CreatePromptPromptsPostData, CreatePromptPromptsPostErrors, CreatePromptPromptsPostResponses, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteErrors, DeleteAccountAccountsAccountIdDeleteResponses, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteErrors, DeleteConversationConversationsConversationIdDeleteResponses, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteErrors, DeleteDocumentDocumentsDocumentIdDeleteResponses, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteErrors, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponses, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteErrors, DeletePromptPromptsPromptIdDeleteResponses, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteErrors, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponses, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteErrors, DeleteUserUsersUserIdDeleteResponses, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetErrors, GetAccountAccountsAccountIdGetResponses, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetErrors, GetAgentRunAgentRunsAgentRunIdGetResponses, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetErrors, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponses, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetErrors, GetConversationConversationsConversationIdGetResponses, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetErrors, GetCostDashboardDashboardCostsGetResponses, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetErrors, GetDocumentDocumentsDocumentIdGetResponses, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetErrors, GetOpportunityOpportunitiesOpportunityIdGetResponses, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetErrors, GetPromptPromptsPromptIdGetResponses, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetErrors, GetSyncStatusSyncStatusSyncStatusIdGetResponses, GetUserStatsUsersUserIdStatsGetData, GetUserStatsUsersUserIdStatsGetErrors, GetUserStatsUsersUserIdStatsGetResponses, GetUserUsersUserIdGetData, GetUserUsersUserIdGetErrors, GetUserUsersUserIdGetResponses, HealthHealthGetData, HealthHealthGetResponses, ListAccountsAccountsGetData, ListAccountsAccountsGetErrors, ListAccountsAccountsGetResponses, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetErrors, ListAgentRunsAgentRunsGetResponses, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetErrors, ListConversationMessagesConversationsConversationIdMessagesGetResponses, ListConversationsConversationsGetData, ListConversationsConversationsGetErrors, ListConversationsConversationsGetResponses, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetErrors, ListDocumentsDocumentsGetResponses, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetErrors, ListOpportunitiesOpportunitiesGetResponses, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetErrors, ListPromptNamesPromptsNamesGetResponses, ListPromptsPromptsGetData, ListPromptsPromptsGetErrors, ListPromptsPromptsGetResponses, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetErrors, ListSyncStatusesSyncStatusGetResponses, ListUsersUsersGetData, ListUsersUsersGetErrors, ListUsersUsersGetResponses, LoginAuthLoginPostData, LoginAuthLoginPostErrors, LoginAuthLoginPostResponses, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutErrors, SetPromptActivePromptsNameActivePutResponses, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutErrors, UpdateAccountAccountsAccountIdPutResponses, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutErrors, UpdateDocumentDocumentsDocumentIdPutResponses, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutErrors, UpdateUserUsersUserIdPutResponses } from './types.gen';
+import { zCreateAccountAccountsPostBody, zCreateAccountAccountsPostQuery, zCreateAccountAccountsPostResponse, zCreateDocumentDocumentsPostBody, zCreateDocumentDocumentsPostQuery, zCreateDocumentDocumentsPostResponse, zCreatePromptPromptsPostBody, zCreatePromptPromptsPostQuery, zCreatePromptPromptsPostResponse, zDeleteAccountAccountsAccountIdDeletePath, zDeleteAccountAccountsAccountIdDeleteQuery, zDeleteAccountAccountsAccountIdDeleteResponse, zDeleteConversationConversationsConversationIdDeletePath, zDeleteConversationConversationsConversationIdDeleteQuery, zDeleteConversationConversationsConversationIdDeleteResponse, zDeleteDocumentDocumentsDocumentIdDeletePath, zDeleteDocumentDocumentsDocumentIdDeleteQuery, zDeleteDocumentDocumentsDocumentIdDeleteResponse, zDeleteOpportunityOpportunitiesOpportunityIdDeletePath, zDeleteOpportunityOpportunitiesOpportunityIdDeleteQuery, zDeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, zDeletePromptPromptsPromptIdDeletePath, zDeletePromptPromptsPromptIdDeleteQuery, zDeletePromptPromptsPromptIdDeleteResponse, zDeleteSyncStatusSyncStatusSyncStatusIdDeletePath, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteQuery, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, zDeleteUserUsersUserIdDeletePath, zDeleteUserUsersUserIdDeleteQuery, zDeleteUserUsersUserIdDeleteResponse, zGetAccountAccountsAccountIdGetPath, zGetAccountAccountsAccountIdGetQuery, zGetAccountAccountsAccountIdGetResponse, zGetAgentRunAgentRunsAgentRunIdGetPath, zGetAgentRunAgentRunsAgentRunIdGetQuery, zGetAgentRunAgentRunsAgentRunIdGetResponse, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetPath, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetQuery, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, zGetConversationConversationsConversationIdGetPath, zGetConversationConversationsConversationIdGetQuery, zGetConversationConversationsConversationIdGetResponse, zGetCostDashboardDashboardCostsGetQuery, zGetCostDashboardDashboardCostsGetResponse, zGetDocumentDocumentsDocumentIdGetPath, zGetDocumentDocumentsDocumentIdGetQuery, zGetDocumentDocumentsDocumentIdGetResponse, zGetOpportunityOpportunitiesOpportunityIdGetPath, zGetOpportunityOpportunitiesOpportunityIdGetQuery, zGetOpportunityOpportunitiesOpportunityIdGetResponse, zGetPromptPromptsPromptIdGetPath, zGetPromptPromptsPromptIdGetQuery, zGetPromptPromptsPromptIdGetResponse, zGetSyncStatusSyncStatusSyncStatusIdGetPath, zGetSyncStatusSyncStatusSyncStatusIdGetQuery, zGetSyncStatusSyncStatusSyncStatusIdGetResponse, zGetUserStatsUsersUserIdStatsGetPath, zGetUserStatsUsersUserIdStatsGetQuery, zGetUserStatsUsersUserIdStatsGetResponse, zGetUserUsersUserIdGetPath, zGetUserUsersUserIdGetQuery, zGetUserUsersUserIdGetResponse, zHealthHealthGetResponse, zListAccountsAccountsGetQuery, zListAccountsAccountsGetResponse, zListAgentRunsAgentRunsGetQuery, zListAgentRunsAgentRunsGetResponse, zListConversationMessagesConversationsConversationIdMessagesGetPath, zListConversationMessagesConversationsConversationIdMessagesGetQuery, zListConversationMessagesConversationsConversationIdMessagesGetResponse, zListConversationsConversationsGetQuery, zListConversationsConversationsGetResponse, zListDocumentsDocumentsGetQuery, zListDocumentsDocumentsGetResponse, zListOpportunitiesOpportunitiesGetQuery, zListOpportunitiesOpportunitiesGetResponse, zListPromptNamesPromptsNamesGetQuery, zListPromptNamesPromptsNamesGetResponse, zListPromptsPromptsGetQuery, zListPromptsPromptsGetResponse, zListSyncStatusesSyncStatusGetQuery, zListSyncStatusesSyncStatusGetResponse, zListUsersUsersGetQuery, zListUsersUsersGetResponse, zLoginAuthLoginPostBody, zLoginAuthLoginPostResponse, zSetPromptActivePromptsNameActivePutPath, zSetPromptActivePromptsNameActivePutQuery, zSetPromptActivePromptsNameActivePutResponse, zUpdateAccountAccountsAccountIdPutBody, zUpdateAccountAccountsAccountIdPutPath, zUpdateAccountAccountsAccountIdPutQuery, zUpdateAccountAccountsAccountIdPutResponse, zUpdateDocumentDocumentsDocumentIdPutBody, zUpdateDocumentDocumentsDocumentIdPutPath, zUpdateDocumentDocumentsDocumentIdPutQuery, zUpdateDocumentDocumentsDocumentIdPutResponse, zUpdateUserUsersUserIdPutBody, zUpdateUserUsersUserIdPutPath, zUpdateUserUsersUserIdPutQuery, zUpdateUserUsersUserIdPutResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -23,6 +23,25 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * Login
+ */
+export const loginAuthLoginPost = <ThrowOnError extends boolean = false>(options: Options<LoginAuthLoginPostData, ThrowOnError>) => (options.client ?? client).post<LoginAuthLoginPostResponses, LoginAuthLoginPostErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zLoginAuthLoginPostBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseType: 'json',
+    responseValidator: async (data) => await zLoginAuthLoginPostResponse.parseAsync(data),
+    url: '/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Get Cost Dashboard
  */
 export const getCostDashboardDashboardCostsGet = <ThrowOnError extends boolean = false>(options?: Options<GetCostDashboardDashboardCostsGetData, ThrowOnError>) => (options?.client ?? client).get<GetCostDashboardDashboardCostsGetResponses, GetCostDashboardDashboardCostsGetErrors, ThrowOnError>({
@@ -34,6 +53,7 @@ export const getCostDashboardDashboardCostsGet = <ThrowOnError extends boolean =
     responseTransformer: getCostDashboardDashboardCostsGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetCostDashboardDashboardCostsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/dashboard/costs',
     ...options
 });
@@ -50,6 +70,7 @@ export const listUsersUsersGet = <ThrowOnError extends boolean = false>(options?
     responseTransformer: listUsersUsersGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListUsersUsersGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/users',
     ...options
 });
@@ -61,9 +82,10 @@ export const deleteUserUsersUserIdDelete = <ThrowOnError extends boolean = false
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeleteUserUsersUserIdDeletePath,
-        query: z.never().optional()
+        query: zDeleteUserUsersUserIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeleteUserUsersUserIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/users/{user_id}',
     ...options
 });
@@ -75,11 +97,12 @@ export const getUserUsersUserIdGet = <ThrowOnError extends boolean = false>(opti
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetUserUsersUserIdGetPath,
-        query: z.never().optional()
+        query: zGetUserUsersUserIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getUserUsersUserIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetUserUsersUserIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/users/{user_id}',
     ...options
 });
@@ -91,17 +114,35 @@ export const updateUserUsersUserIdPut = <ThrowOnError extends boolean = false>(o
     requestValidator: async (data) => await z.object({
         body: zUpdateUserUsersUserIdPutBody,
         path: zUpdateUserUsersUserIdPutPath,
-        query: z.never().optional()
+        query: zUpdateUserUsersUserIdPutQuery.optional()
     }).parseAsync(data),
     responseTransformer: updateUserUsersUserIdPutResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zUpdateUserUsersUserIdPutResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/users/{user_id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get User Stats
+ */
+export const getUserStatsUsersUserIdStatsGet = <ThrowOnError extends boolean = false>(options: Options<GetUserStatsUsersUserIdStatsGetData, ThrowOnError>) => (options.client ?? client).get<GetUserStatsUsersUserIdStatsGetResponses, GetUserStatsUsersUserIdStatsGetErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zGetUserStatsUsersUserIdStatsGetPath,
+        query: zGetUserStatsUsersUserIdStatsGetQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: getUserStatsUsersUserIdStatsGetResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zGetUserStatsUsersUserIdStatsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/users/{user_id}/stats',
+    ...options
 });
 
 /**
@@ -116,6 +157,7 @@ export const listAccountsAccountsGet = <ThrowOnError extends boolean = false>(op
     responseTransformer: listAccountsAccountsGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListAccountsAccountsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/accounts',
     ...options
 });
@@ -127,11 +169,12 @@ export const createAccountAccountsPost = <ThrowOnError extends boolean = false>(
     requestValidator: async (data) => await z.object({
         body: zCreateAccountAccountsPostBody,
         path: z.never().optional(),
-        query: z.never().optional()
+        query: zCreateAccountAccountsPostQuery.optional()
     }).parseAsync(data),
     responseTransformer: createAccountAccountsPostResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zCreateAccountAccountsPostResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/accounts',
     ...options,
     headers: {
@@ -147,9 +190,10 @@ export const deleteAccountAccountsAccountIdDelete = <ThrowOnError extends boolea
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeleteAccountAccountsAccountIdDeletePath,
-        query: z.never().optional()
+        query: zDeleteAccountAccountsAccountIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeleteAccountAccountsAccountIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/accounts/{account_id}',
     ...options
 });
@@ -161,11 +205,12 @@ export const getAccountAccountsAccountIdGet = <ThrowOnError extends boolean = fa
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetAccountAccountsAccountIdGetPath,
-        query: z.never().optional()
+        query: zGetAccountAccountsAccountIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getAccountAccountsAccountIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetAccountAccountsAccountIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/accounts/{account_id}',
     ...options
 });
@@ -177,11 +222,12 @@ export const updateAccountAccountsAccountIdPut = <ThrowOnError extends boolean =
     requestValidator: async (data) => await z.object({
         body: zUpdateAccountAccountsAccountIdPutBody,
         path: zUpdateAccountAccountsAccountIdPutPath,
-        query: z.never().optional()
+        query: zUpdateAccountAccountsAccountIdPutQuery.optional()
     }).parseAsync(data),
     responseTransformer: updateAccountAccountsAccountIdPutResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zUpdateAccountAccountsAccountIdPutResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/accounts/{account_id}',
     ...options,
     headers: {
@@ -202,28 +248,9 @@ export const listOpportunitiesOpportunitiesGet = <ThrowOnError extends boolean =
     responseTransformer: listOpportunitiesOpportunitiesGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListOpportunitiesOpportunitiesGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/opportunities',
     ...options
-});
-
-/**
- * Create Opportunity
- */
-export const createOpportunityOpportunitiesPost = <ThrowOnError extends boolean = false>(options: Options<CreateOpportunityOpportunitiesPostData, ThrowOnError>) => (options.client ?? client).post<CreateOpportunityOpportunitiesPostResponses, CreateOpportunityOpportunitiesPostErrors, ThrowOnError>({
-    requestValidator: async (data) => await z.object({
-        body: zCreateOpportunityOpportunitiesPostBody,
-        path: z.never().optional(),
-        query: z.never().optional()
-    }).parseAsync(data),
-    responseTransformer: createOpportunityOpportunitiesPostResponseTransformer,
-    responseType: 'json',
-    responseValidator: async (data) => await zCreateOpportunityOpportunitiesPostResponse.parseAsync(data),
-    url: '/opportunities',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
 });
 
 /**
@@ -233,9 +260,10 @@ export const deleteOpportunityOpportunitiesOpportunityIdDelete = <ThrowOnError e
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeleteOpportunityOpportunitiesOpportunityIdDeletePath,
-        query: z.never().optional()
+        query: zDeleteOpportunityOpportunitiesOpportunityIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeleteOpportunityOpportunitiesOpportunityIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/opportunities/{opportunity_id}',
     ...options
 });
@@ -247,33 +275,14 @@ export const getOpportunityOpportunitiesOpportunityIdGet = <ThrowOnError extends
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetOpportunityOpportunitiesOpportunityIdGetPath,
-        query: z.never().optional()
+        query: zGetOpportunityOpportunitiesOpportunityIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getOpportunityOpportunitiesOpportunityIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetOpportunityOpportunitiesOpportunityIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/opportunities/{opportunity_id}',
     ...options
-});
-
-/**
- * Update Opportunity
- */
-export const updateOpportunityOpportunitiesOpportunityIdPut = <ThrowOnError extends boolean = false>(options: Options<UpdateOpportunityOpportunitiesOpportunityIdPutData, ThrowOnError>) => (options.client ?? client).put<UpdateOpportunityOpportunitiesOpportunityIdPutResponses, UpdateOpportunityOpportunitiesOpportunityIdPutErrors, ThrowOnError>({
-    requestValidator: async (data) => await z.object({
-        body: zUpdateOpportunityOpportunitiesOpportunityIdPutBody,
-        path: zUpdateOpportunityOpportunitiesOpportunityIdPutPath,
-        query: z.never().optional()
-    }).parseAsync(data),
-    responseTransformer: updateOpportunityOpportunitiesOpportunityIdPutResponseTransformer,
-    responseType: 'json',
-    responseValidator: async (data) => await zUpdateOpportunityOpportunitiesOpportunityIdPutResponse.parseAsync(data),
-    url: '/opportunities/{opportunity_id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
 });
 
 /**
@@ -288,6 +297,7 @@ export const listConversationsConversationsGet = <ThrowOnError extends boolean =
     responseTransformer: listConversationsConversationsGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListConversationsConversationsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/conversations',
     ...options
 });
@@ -299,9 +309,10 @@ export const deleteConversationConversationsConversationIdDelete = <ThrowOnError
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeleteConversationConversationsConversationIdDeletePath,
-        query: z.never().optional()
+        query: zDeleteConversationConversationsConversationIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeleteConversationConversationsConversationIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/conversations/{conversation_id}',
     ...options
 });
@@ -313,11 +324,12 @@ export const getConversationConversationsConversationIdGet = <ThrowOnError exten
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetConversationConversationsConversationIdGetPath,
-        query: z.never().optional()
+        query: zGetConversationConversationsConversationIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getConversationConversationsConversationIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetConversationConversationsConversationIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/conversations/{conversation_id}',
     ...options
 });
@@ -329,10 +341,11 @@ export const getAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessage
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetPath,
-        query: z.never().optional()
+        query: zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetQuery.optional()
     }).parseAsync(data),
     responseType: 'json',
     responseValidator: async (data) => await zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/conversations/{conversation_id}/agent-runs/{run_id}/messages',
     ...options
 });
@@ -344,11 +357,12 @@ export const listConversationMessagesConversationsConversationIdMessagesGet = <T
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zListConversationMessagesConversationsConversationIdMessagesGetPath,
-        query: z.never().optional()
+        query: zListConversationMessagesConversationsConversationIdMessagesGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: listConversationMessagesConversationsConversationIdMessagesGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListConversationMessagesConversationsConversationIdMessagesGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/conversations/{conversation_id}/messages',
     ...options
 });
@@ -365,6 +379,7 @@ export const listDocumentsDocumentsGet = <ThrowOnError extends boolean = false>(
     responseTransformer: listDocumentsDocumentsGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListDocumentsDocumentsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/documents',
     ...options
 });
@@ -376,11 +391,12 @@ export const createDocumentDocumentsPost = <ThrowOnError extends boolean = false
     requestValidator: async (data) => await z.object({
         body: zCreateDocumentDocumentsPostBody,
         path: z.never().optional(),
-        query: z.never().optional()
+        query: zCreateDocumentDocumentsPostQuery.optional()
     }).parseAsync(data),
     responseTransformer: createDocumentDocumentsPostResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zCreateDocumentDocumentsPostResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/documents',
     ...options,
     headers: {
@@ -396,9 +412,10 @@ export const deleteDocumentDocumentsDocumentIdDelete = <ThrowOnError extends boo
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeleteDocumentDocumentsDocumentIdDeletePath,
-        query: z.never().optional()
+        query: zDeleteDocumentDocumentsDocumentIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeleteDocumentDocumentsDocumentIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/documents/{document_id}',
     ...options
 });
@@ -410,11 +427,12 @@ export const getDocumentDocumentsDocumentIdGet = <ThrowOnError extends boolean =
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetDocumentDocumentsDocumentIdGetPath,
-        query: z.never().optional()
+        query: zGetDocumentDocumentsDocumentIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getDocumentDocumentsDocumentIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetDocumentDocumentsDocumentIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/documents/{document_id}',
     ...options
 });
@@ -426,11 +444,12 @@ export const updateDocumentDocumentsDocumentIdPut = <ThrowOnError extends boolea
     requestValidator: async (data) => await z.object({
         body: zUpdateDocumentDocumentsDocumentIdPutBody,
         path: zUpdateDocumentDocumentsDocumentIdPutPath,
-        query: z.never().optional()
+        query: zUpdateDocumentDocumentsDocumentIdPutQuery.optional()
     }).parseAsync(data),
     responseTransformer: updateDocumentDocumentsDocumentIdPutResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zUpdateDocumentDocumentsDocumentIdPutResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/documents/{document_id}',
     ...options,
     headers: {
@@ -442,14 +461,15 @@ export const updateDocumentDocumentsDocumentIdPut = <ThrowOnError extends boolea
 /**
  * List Prompt Names
  */
-export const listPromptNamesPromptsNamesGet = <ThrowOnError extends boolean = false>(options?: Options<ListPromptNamesPromptsNamesGetData, ThrowOnError>) => (options?.client ?? client).get<ListPromptNamesPromptsNamesGetResponses, unknown, ThrowOnError>({
+export const listPromptNamesPromptsNamesGet = <ThrowOnError extends boolean = false>(options?: Options<ListPromptNamesPromptsNamesGetData, ThrowOnError>) => (options?.client ?? client).get<ListPromptNamesPromptsNamesGetResponses, ListPromptNamesPromptsNamesGetErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: z.never().optional(),
-        query: z.never().optional()
+        query: zListPromptNamesPromptsNamesGetQuery.optional()
     }).parseAsync(data),
     responseType: 'json',
     responseValidator: async (data) => await zListPromptNamesPromptsNamesGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/prompts/names',
     ...options
 });
@@ -466,6 +486,7 @@ export const listPromptsPromptsGet = <ThrowOnError extends boolean = false>(opti
     responseTransformer: listPromptsPromptsGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListPromptsPromptsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/prompts',
     ...options
 });
@@ -477,11 +498,12 @@ export const createPromptPromptsPost = <ThrowOnError extends boolean = false>(op
     requestValidator: async (data) => await z.object({
         body: zCreatePromptPromptsPostBody,
         path: z.never().optional(),
-        query: z.never().optional()
+        query: zCreatePromptPromptsPostQuery.optional()
     }).parseAsync(data),
     responseTransformer: createPromptPromptsPostResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zCreatePromptPromptsPostResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/prompts',
     ...options,
     headers: {
@@ -497,9 +519,10 @@ export const deletePromptPromptsPromptIdDelete = <ThrowOnError extends boolean =
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeletePromptPromptsPromptIdDeletePath,
-        query: z.never().optional()
+        query: zDeletePromptPromptsPromptIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeletePromptPromptsPromptIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/prompts/{prompt_id}',
     ...options
 });
@@ -511,11 +534,12 @@ export const getPromptPromptsPromptIdGet = <ThrowOnError extends boolean = false
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetPromptPromptsPromptIdGetPath,
-        query: z.never().optional()
+        query: zGetPromptPromptsPromptIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getPromptPromptsPromptIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetPromptPromptsPromptIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/prompts/{prompt_id}',
     ...options
 });
@@ -532,6 +556,7 @@ export const setPromptActivePromptsNameActivePut = <ThrowOnError extends boolean
     responseTransformer: setPromptActivePromptsNameActivePutResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zSetPromptActivePromptsNameActivePutResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/prompts/{name}/active',
     ...options
 });
@@ -548,6 +573,7 @@ export const listSyncStatusesSyncStatusGet = <ThrowOnError extends boolean = fal
     responseTransformer: listSyncStatusesSyncStatusGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListSyncStatusesSyncStatusGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/sync-status',
     ...options
 });
@@ -559,9 +585,10 @@ export const deleteSyncStatusSyncStatusSyncStatusIdDelete = <ThrowOnError extend
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zDeleteSyncStatusSyncStatusSyncStatusIdDeletePath,
-        query: z.never().optional()
+        query: zDeleteSyncStatusSyncStatusSyncStatusIdDeleteQuery.optional()
     }).parseAsync(data),
     responseValidator: async (data) => await zDeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/sync-status/{sync_status_id}',
     ...options
 });
@@ -573,11 +600,12 @@ export const getSyncStatusSyncStatusSyncStatusIdGet = <ThrowOnError extends bool
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetSyncStatusSyncStatusSyncStatusIdGetPath,
-        query: z.never().optional()
+        query: zGetSyncStatusSyncStatusSyncStatusIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getSyncStatusSyncStatusSyncStatusIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetSyncStatusSyncStatusSyncStatusIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/sync-status/{sync_status_id}',
     ...options
 });
@@ -594,6 +622,7 @@ export const listAgentRunsAgentRunsGet = <ThrowOnError extends boolean = false>(
     responseTransformer: listAgentRunsAgentRunsGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zListAgentRunsAgentRunsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/agent-runs',
     ...options
 });
@@ -605,11 +634,12 @@ export const getAgentRunAgentRunsAgentRunIdGet = <ThrowOnError extends boolean =
     requestValidator: async (data) => await z.object({
         body: z.never().optional(),
         path: zGetAgentRunAgentRunsAgentRunIdGetPath,
-        query: z.never().optional()
+        query: zGetAgentRunAgentRunsAgentRunIdGetQuery.optional()
     }).parseAsync(data),
     responseTransformer: getAgentRunAgentRunsAgentRunIdGetResponseTransformer,
     responseType: 'json',
     responseValidator: async (data) => await zGetAgentRunAgentRunsAgentRunIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/agent-runs/{agent_run_id}',
     ...options
 });

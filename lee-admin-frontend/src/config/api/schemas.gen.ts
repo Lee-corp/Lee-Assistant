@@ -968,6 +968,11 @@ export const AdminOpportunityReadSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Updated At'
+        },
+        message_count: {
+            type: 'integer',
+            title: 'Message Count',
+            default: 0
         }
     },
     type: 'object',
@@ -979,139 +984,7 @@ export const AdminOpportunityReadSchema = {
         'updated_at'
     ],
     title: 'AdminOpportunityRead',
-    description: 'Extends the shared read schema with admin-visible fields.'
-} as const;
-
-export const AdminOpportunityUpdateSchema = {
-    properties: {
-        name: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Name'
-        },
-        description: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Description'
-        },
-        stage: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Stage'
-        },
-        client_name: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Client Name'
-        },
-        close_date: {
-            anyOf: [
-                {
-                    type: 'string',
-                    format: 'date-time'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Close Date'
-        },
-        link: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Link'
-        },
-        amount: {
-            anyOf: [
-                {
-                    type: 'number'
-                },
-                {
-                    type: 'string',
-                    pattern: '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Amount'
-        },
-        type: {
-            anyOf: [
-                {
-                    $ref: '#/components/schemas/SalesForceOpportunityType'
-                },
-                {
-                    type: 'null'
-                }
-            ]
-        },
-        probability: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Probability'
-        },
-        lead_source: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Lead Source'
-        },
-        source_id: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Source Id'
-        }
-    },
-    type: 'object',
-    title: 'AdminOpportunityUpdate'
+    description: 'Admin-visible opportunity fields.'
 } as const;
 
 export const AdminUserReadSchema = {
@@ -1173,6 +1046,16 @@ export const AdminUserReadSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Updated At'
+        },
+        conversation_count: {
+            type: 'integer',
+            title: 'Conversation Count',
+            default: 0
+        },
+        total_cost: {
+            type: 'number',
+            title: 'Total Cost',
+            default: 0
         }
     },
     type: 'object',
@@ -1226,6 +1109,25 @@ export const AdminUserUpdateSchema = {
     },
     type: 'object',
     title: 'AdminUserUpdate'
+} as const;
+
+export const AuthTokensResponseSchema = {
+    properties: {
+        access_token: {
+            type: 'string',
+            title: 'Access Token'
+        },
+        refresh_token: {
+            type: 'string',
+            title: 'Refresh Token'
+        }
+    },
+    type: 'object',
+    required: [
+        'access_token',
+        'refresh_token'
+    ],
+    title: 'AuthTokensResponse'
 } as const;
 
 export const CostByDaySchema = {
@@ -1520,6 +1422,27 @@ export const HTTPValidationErrorSchema = {
     title: 'HTTPValidationError'
 } as const;
 
+export const LoginRequestSchema = {
+    properties: {
+        username: {
+            type: 'string',
+            title: 'Username'
+        },
+        password: {
+            type: 'string',
+            maxLength: 100,
+            minLength: 6,
+            title: 'Password'
+        }
+    },
+    type: 'object',
+    required: [
+        'username',
+        'password'
+    ],
+    title: 'LoginRequest'
+} as const;
+
 export const MessageReadSchema = {
     properties: {
         id: {
@@ -1575,152 +1498,6 @@ export const MessageRoleSchema = {
         'assistant'
     ],
     title: 'MessageRole'
-} as const;
-
-export const OpportunityCreateSchema = {
-    properties: {
-        source_id: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Source Id'
-        },
-        name: {
-            type: 'string',
-            title: 'Name'
-        },
-        description: {
-            type: 'string',
-            title: 'Description'
-        },
-        stage: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Stage'
-        },
-        client_name: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Client Name'
-        },
-        close_date: {
-            anyOf: [
-                {
-                    type: 'string',
-                    format: 'date-time'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Close Date'
-        },
-        link: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Link'
-        },
-        amount: {
-            anyOf: [
-                {
-                    type: 'number'
-                },
-                {
-                    type: 'string',
-                    pattern: '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Amount'
-        },
-        type: {
-            anyOf: [
-                {
-                    $ref: '#/components/schemas/SalesForceOpportunityType'
-                },
-                {
-                    type: 'null'
-                }
-            ]
-        },
-        probability: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Probability'
-        },
-        lead_source: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Lead Source'
-        },
-        creation_date: {
-            anyOf: [
-                {
-                    type: 'string',
-                    format: 'date-time'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Creation Date'
-        },
-        raw_data: {
-            anyOf: [
-                {
-                    additionalProperties: true,
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Raw Data'
-        }
-    },
-    type: 'object',
-    required: [
-        'name',
-        'description'
-    ],
-    title: 'OpportunityCreate'
 } as const;
 
 export const SalesForceOpportunityTypeSchema = {
@@ -2000,6 +1777,66 @@ export const UserReadSchema = {
         'updated_at'
     ],
     title: 'UserRead'
+} as const;
+
+export const UserStatsResponseSchema = {
+    properties: {
+        summary: {
+            $ref: '#/components/schemas/UserStatsSummary'
+        },
+        by_day: {
+            items: {
+                $ref: '#/components/schemas/CostByDay'
+            },
+            type: 'array',
+            title: 'By Day'
+        }
+    },
+    type: 'object',
+    required: [
+        'summary',
+        'by_day'
+    ],
+    title: 'UserStatsResponse'
+} as const;
+
+export const UserStatsSummarySchema = {
+    properties: {
+        conversation_count: {
+            type: 'integer',
+            title: 'Conversation Count'
+        },
+        message_count: {
+            type: 'integer',
+            title: 'Message Count'
+        },
+        total_cost: {
+            type: 'number',
+            title: 'Total Cost'
+        },
+        total_tokens: {
+            type: 'integer',
+            title: 'Total Tokens'
+        },
+        total_agent_runs: {
+            type: 'integer',
+            title: 'Total Agent Runs'
+        },
+        avg_cost_per_conversation: {
+            type: 'number',
+            title: 'Avg Cost Per Conversation'
+        }
+    },
+    type: 'object',
+    required: [
+        'conversation_count',
+        'message_count',
+        'total_cost',
+        'total_tokens',
+        'total_agent_runs',
+        'avg_cost_per_conversation'
+    ],
+    title: 'UserStatsSummary'
 } as const;
 
 export const ValidationErrorSchema = {

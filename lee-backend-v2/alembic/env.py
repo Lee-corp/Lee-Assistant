@@ -4,8 +4,8 @@ from sqlalchemy import create_engine, pool
 
 from alembic import context
 
-from app.models import Base
-from app.core.config import load_settings
+from lee_shared.models import Base
+from lee_shared.core.config import load_settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

@@ -1,7 +1,7 @@
 import logging
 import time
 
-from fastapi import Depends, HTTPException, Query, Request, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
@@ -9,38 +9,27 @@ from lee_shared.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-
-def parse_expire(expr: str) -> int:
-    """Convert '1d' / '60d' / '2h' style expiry to seconds."""
-    num = int(expr[:-1])
-    unit = expr[-1]
-    if unit == "d":
-        return num * 86400
-    if unit == "h":
-        return num * 3600
-    return num
+ACCESS_TOKEN_EXPIRE_SECONDS = 86400  # 1 day
+REFRESH_TOKEN_EXPIRE_SECONDS = 60 * 86400  # 60 days
 
 
-def sign_tokens(
-    username: str,
-    user_id: str,
-    access_expire: str = "1d",
-    refresh_expire: str = "60d",
-) -> tuple[str, str]:
-    """Create an access + refresh JWT pair with configurable expiry."""
+def sign_tokens(username: str, user_id: str) -> tuple[str, str]:
+    """Issue an (access, refresh) JWT pair with the standard expiries."""
     settings = get_settings()
     payload = {"username": username, "sub": user_id}
+    now = time.time()
     access_token = jwt.encode(
-        {**payload, "exp": time.time() + parse_expire(access_expire)},
+        {**payload, "exp": now + ACCESS_TOKEN_EXPIRE_SECONDS},
         settings.session.secret,
         algorithm="HS256",
     )
     refresh_token = jwt.encode(
-        {**payload, "exp": time.time() + parse_expire(refresh_expire)},
+        {**payload, "exp": now + REFRESH_TOKEN_EXPIRE_SECONDS},
         settings.session.secret,
         algorithm="HS256",
     )
     return access_token, refresh_token
+
 
 security = HTTPBearer(auto_error=False)
 

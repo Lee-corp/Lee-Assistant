@@ -249,7 +249,7 @@ export default function ConversationDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['listConversationsConversationsGet'] });
       navigate('/ai/conversations');
     },
-    onError: (err: Error) => {
+    onError: (err) => {
       toast.error(`Failed to delete: ${err.message}`);
     },
   });

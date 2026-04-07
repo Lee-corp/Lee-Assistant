@@ -471,7 +471,7 @@ export const Opportunities = () => {
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-800">
-                          {opportunity.stage}
+                          {opportunity.stage || 'No stage'}
                         </span>
                         {opportunity.type && (
                           <span className="inline-flex items-center rounded-full bg-purple-100 px-2 py-1 text-xs font-medium text-purple-800">

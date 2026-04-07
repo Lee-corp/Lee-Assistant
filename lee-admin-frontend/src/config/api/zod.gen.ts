@@ -145,7 +145,9 @@ export const zAdminUserRead = z.object({
     organization_website: z.string().nullable(),
     sf_instance_url: z.string().nullable(),
     created_at: z.iso.datetime({ local: true }),
-    updated_at: z.iso.datetime({ local: true })
+    updated_at: z.iso.datetime({ local: true }),
+    conversation_count: z.int().optional().default(0),
+    total_cost: z.number().optional().default(0)
 });
 
 /**
@@ -187,6 +189,14 @@ export const zAdminUserUpdate = z.object({
     first_name: z.string().nullish(),
     last_name: z.string().nullish(),
     organization_website: z.string().nullish()
+});
+
+/**
+ * AuthTokensResponse
+ */
+export const zAuthTokensResponse = z.object({
+    access_token: z.string(),
+    refresh_token: z.string()
 });
 
 /**
@@ -280,6 +290,14 @@ export const zAdminListResponseDocumentRead = z.object({
 });
 
 /**
+ * LoginRequest
+ */
+export const zLoginRequest = z.object({
+    username: z.string(),
+    password: z.string().min(6).max(100)
+});
+
+/**
  * MessageRole
  */
 export const zMessageRole = z.enum(['user', 'assistant']);
@@ -316,7 +334,7 @@ export const zSalesForceOpportunityType = z.enum([
 /**
  * AdminOpportunityRead
  *
- * Extends the shared read schema with admin-visible fields.
+ * Admin-visible opportunity fields.
  */
 export const zAdminOpportunityRead = z.object({
     source_id: z.string().nullish(),
@@ -333,7 +351,8 @@ export const zAdminOpportunityRead = z.object({
     creation_date: z.iso.datetime({ local: true }).nullish(),
     id: z.string(),
     created_at: z.iso.datetime({ local: true }),
-    updated_at: z.iso.datetime({ local: true })
+    updated_at: z.iso.datetime({ local: true }),
+    message_count: z.int().optional().default(0)
 });
 
 /**
@@ -344,48 +363,6 @@ export const zAdminListResponseAdminOpportunityRead = z.object({
     total: z.int(),
     limit: z.int(),
     offset: z.int()
-});
-
-/**
- * AdminOpportunityUpdate
- */
-export const zAdminOpportunityUpdate = z.object({
-    name: z.string().nullish(),
-    description: z.string().nullish(),
-    stage: z.string().nullish(),
-    client_name: z.string().nullish(),
-    close_date: z.iso.datetime({ local: true }).nullish(),
-    link: z.string().nullish(),
-    amount: z.union([
-        z.number(),
-        z.string().regex(/^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$/)
-    ]).nullish(),
-    type: zSalesForceOpportunityType.nullish(),
-    probability: z.int().nullish(),
-    lead_source: z.string().nullish(),
-    source_id: z.string().nullish()
-});
-
-/**
- * OpportunityCreate
- */
-export const zOpportunityCreate = z.object({
-    source_id: z.string().nullish(),
-    name: z.string(),
-    description: z.string(),
-    stage: z.string().nullish(),
-    client_name: z.string().nullish(),
-    close_date: z.iso.datetime({ local: true }).nullish(),
-    link: z.string().nullish(),
-    amount: z.union([
-        z.number(),
-        z.string().regex(/^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$/)
-    ]).nullish(),
-    type: zSalesForceOpportunityType.nullish(),
-    probability: z.int().nullish(),
-    lead_source: z.string().nullish(),
-    creation_date: z.iso.datetime({ local: true }).nullish(),
-    raw_data: z.record(z.string(), z.unknown()).nullish()
 });
 
 /**
@@ -472,6 +449,26 @@ export const zAdminListResponseSystemPromptRead = z.object({
 });
 
 /**
+ * UserStatsSummary
+ */
+export const zUserStatsSummary = z.object({
+    conversation_count: z.int(),
+    message_count: z.int(),
+    total_cost: z.number(),
+    total_tokens: z.int(),
+    total_agent_runs: z.int(),
+    avg_cost_per_conversation: z.number()
+});
+
+/**
+ * UserStatsResponse
+ */
+export const zUserStatsResponse = z.object({
+    summary: zUserStatsSummary,
+    by_day: z.array(zCostByDay)
+});
+
+/**
  * ValidationError
  */
 export const zValidationError = z.object({
@@ -489,9 +486,17 @@ export const zHttpValidationError = z.object({
     detail: z.array(zValidationError).optional()
 });
 
+export const zLoginAuthLoginPostBody = zLoginRequest;
+
+/**
+ * Successful Response
+ */
+export const zLoginAuthLoginPostResponse = zAuthTokensResponse;
+
 export const zGetCostDashboardDashboardCostsGetQuery = z.object({
     date_from: z.iso.date().nullish(),
-    date_to: z.iso.date().nullish()
+    date_to: z.iso.date().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -502,7 +507,8 @@ export const zGetCostDashboardDashboardCostsGetResponse = zCostDashboardResponse
 export const zListUsersUsersGetQuery = z.object({
     limit: z.int().gte(1).lte(100).optional().default(20),
     offset: z.int().gte(0).optional().default(0),
-    search: z.string().nullish()
+    search: z.string().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -514,6 +520,10 @@ export const zDeleteUserUsersUserIdDeletePath = z.object({
     user_id: z.string()
 });
 
+export const zDeleteUserUsersUserIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -521,6 +531,10 @@ export const zDeleteUserUsersUserIdDeleteResponse = z.void();
 
 export const zGetUserUsersUserIdGetPath = z.object({
     user_id: z.string()
+});
+
+export const zGetUserUsersUserIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -534,15 +548,35 @@ export const zUpdateUserUsersUserIdPutPath = z.object({
     user_id: z.string()
 });
 
+export const zUpdateUserUsersUserIdPutQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
 export const zUpdateUserUsersUserIdPutResponse = zAdminUserRead;
 
+export const zGetUserStatsUsersUserIdStatsGetPath = z.object({
+    user_id: z.string()
+});
+
+export const zGetUserStatsUsersUserIdStatsGetQuery = z.object({
+    date_from: z.iso.date().nullish(),
+    date_to: z.iso.date().nullish(),
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetUserStatsUsersUserIdStatsGetResponse = zUserStatsResponse;
+
 export const zListAccountsAccountsGetQuery = z.object({
     limit: z.int().gte(1).lte(100).optional().default(20),
     offset: z.int().gte(0).optional().default(0),
-    search: z.string().nullish()
+    search: z.string().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -551,6 +585,10 @@ export const zListAccountsAccountsGetQuery = z.object({
 export const zListAccountsAccountsGetResponse = zAdminListResponseAdminAccountRead;
 
 export const zCreateAccountAccountsPostBody = zAdminAccountCreate;
+
+export const zCreateAccountAccountsPostQuery = z.object({
+    auth_token: z.string().nullish()
+});
 
 /**
  * Successful Response
@@ -561,6 +599,10 @@ export const zDeleteAccountAccountsAccountIdDeletePath = z.object({
     account_id: z.string()
 });
 
+export const zDeleteAccountAccountsAccountIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -568,6 +610,10 @@ export const zDeleteAccountAccountsAccountIdDeleteResponse = z.void();
 
 export const zGetAccountAccountsAccountIdGetPath = z.object({
     account_id: z.string()
+});
+
+export const zGetAccountAccountsAccountIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -581,6 +627,10 @@ export const zUpdateAccountAccountsAccountIdPutPath = z.object({
     account_id: z.string()
 });
 
+export const zUpdateAccountAccountsAccountIdPutQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -591,7 +641,8 @@ export const zListOpportunitiesOpportunitiesGetQuery = z.object({
     offset: z.int().gte(0).optional().default(0),
     search: z.string().nullish(),
     stage: z.string().nullish(),
-    source: z.string().nullish()
+    source: z.enum(['salesforce', 'standalone']).nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -599,15 +650,12 @@ export const zListOpportunitiesOpportunitiesGetQuery = z.object({
  */
 export const zListOpportunitiesOpportunitiesGetResponse = zAdminListResponseAdminOpportunityRead;
 
-export const zCreateOpportunityOpportunitiesPostBody = zOpportunityCreate;
-
-/**
- * Successful Response
- */
-export const zCreateOpportunityOpportunitiesPostResponse = zAdminOpportunityRead;
-
 export const zDeleteOpportunityOpportunitiesOpportunityIdDeletePath = z.object({
     opportunity_id: z.string()
+});
+
+export const zDeleteOpportunityOpportunitiesOpportunityIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -619,26 +667,20 @@ export const zGetOpportunityOpportunitiesOpportunityIdGetPath = z.object({
     opportunity_id: z.string()
 });
 
-/**
- * Successful Response
- */
-export const zGetOpportunityOpportunitiesOpportunityIdGetResponse = zAdminOpportunityRead;
-
-export const zUpdateOpportunityOpportunitiesOpportunityIdPutBody = zAdminOpportunityUpdate;
-
-export const zUpdateOpportunityOpportunitiesOpportunityIdPutPath = z.object({
-    opportunity_id: z.string()
+export const zGetOpportunityOpportunitiesOpportunityIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
  * Successful Response
  */
-export const zUpdateOpportunityOpportunitiesOpportunityIdPutResponse = zAdminOpportunityRead;
+export const zGetOpportunityOpportunitiesOpportunityIdGetResponse = zAdminOpportunityRead;
 
 export const zListConversationsConversationsGetQuery = z.object({
     limit: z.int().gte(1).lte(100).optional().default(20),
     offset: z.int().gte(0).optional().default(0),
-    model: z.string().nullish()
+    model: z.string().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -650,6 +692,10 @@ export const zDeleteConversationConversationsConversationIdDeletePath = z.object
     conversation_id: z.string()
 });
 
+export const zDeleteConversationConversationsConversationIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -657,6 +703,10 @@ export const zDeleteConversationConversationsConversationIdDeleteResponse = z.vo
 
 export const zGetConversationConversationsConversationIdGetPath = z.object({
     conversation_id: z.string()
+});
+
+export const zGetConversationConversationsConversationIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -669,6 +719,10 @@ export const zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessag
     run_id: z.string()
 });
 
+export const zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Response Get Agent Run Messages Conversations  Conversation Id  Agent Runs  Run Id  Messages Get
  *
@@ -678,6 +732,10 @@ export const zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessag
 
 export const zListConversationMessagesConversationsConversationIdMessagesGetPath = z.object({
     conversation_id: z.string()
+});
+
+export const zListConversationMessagesConversationsConversationIdMessagesGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -692,7 +750,8 @@ export const zListDocumentsDocumentsGetQuery = z.object({
     offset: z.int().gte(0).optional().default(0),
     opportunity_id: z.string().nullish(),
     user_id: z.string().nullish(),
-    document_type: z.string().nullish()
+    document_type: z.string().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -701,6 +760,10 @@ export const zListDocumentsDocumentsGetQuery = z.object({
 export const zListDocumentsDocumentsGetResponse = zAdminListResponseDocumentRead;
 
 export const zCreateDocumentDocumentsPostBody = zDocumentCreate;
+
+export const zCreateDocumentDocumentsPostQuery = z.object({
+    auth_token: z.string().nullish()
+});
 
 /**
  * Successful Response
@@ -711,6 +774,10 @@ export const zDeleteDocumentDocumentsDocumentIdDeletePath = z.object({
     document_id: z.int()
 });
 
+export const zDeleteDocumentDocumentsDocumentIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -718,6 +785,10 @@ export const zDeleteDocumentDocumentsDocumentIdDeleteResponse = z.void();
 
 export const zGetDocumentDocumentsDocumentIdGetPath = z.object({
     document_id: z.int()
+});
+
+export const zGetDocumentDocumentsDocumentIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -731,10 +802,18 @@ export const zUpdateDocumentDocumentsDocumentIdPutPath = z.object({
     document_id: z.int()
 });
 
+export const zUpdateDocumentDocumentsDocumentIdPutQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
 export const zUpdateDocumentDocumentsDocumentIdPutResponse = zDocumentRead;
+
+export const zListPromptNamesPromptsNamesGetQuery = z.object({
+    auth_token: z.string().nullish()
+});
 
 /**
  * Response List Prompt Names Prompts Names Get
@@ -747,7 +826,8 @@ export const zListPromptsPromptsGetQuery = z.object({
     limit: z.int().gte(1).lte(100).optional().default(20),
     offset: z.int().gte(0).optional().default(0),
     name: z.string().nullish(),
-    is_active: z.boolean().nullish()
+    is_active: z.boolean().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -756,6 +836,10 @@ export const zListPromptsPromptsGetQuery = z.object({
 export const zListPromptsPromptsGetResponse = zAdminListResponseSystemPromptRead;
 
 export const zCreatePromptPromptsPostBody = zSystemPromptCreate;
+
+export const zCreatePromptPromptsPostQuery = z.object({
+    auth_token: z.string().nullish()
+});
 
 /**
  * Successful Response
@@ -766,6 +850,10 @@ export const zDeletePromptPromptsPromptIdDeletePath = z.object({
     prompt_id: z.string()
 });
 
+export const zDeletePromptPromptsPromptIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -773,6 +861,10 @@ export const zDeletePromptPromptsPromptIdDeleteResponse = z.void();
 
 export const zGetPromptPromptsPromptIdGetPath = z.object({
     prompt_id: z.string()
+});
+
+export const zGetPromptPromptsPromptIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -785,7 +877,8 @@ export const zSetPromptActivePromptsNameActivePutPath = z.object({
 });
 
 export const zSetPromptActivePromptsNameActivePutQuery = z.object({
-    version: z.string()
+    version: z.string(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -797,7 +890,8 @@ export const zListSyncStatusesSyncStatusGetQuery = z.object({
     limit: z.int().gte(1).lte(100).optional().default(20),
     offset: z.int().gte(0).optional().default(0),
     user_id: z.string().nullish(),
-    status: z.string().nullish()
+    status: z.string().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -809,6 +903,10 @@ export const zDeleteSyncStatusSyncStatusSyncStatusIdDeletePath = z.object({
     sync_status_id: z.string()
 });
 
+export const zDeleteSyncStatusSyncStatusSyncStatusIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
 /**
  * Successful Response
  */
@@ -816,6 +914,10 @@ export const zDeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse = z.void();
 
 export const zGetSyncStatusSyncStatusSyncStatusIdGetPath = z.object({
     sync_status_id: z.string()
+});
+
+export const zGetSyncStatusSyncStatusSyncStatusIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -827,7 +929,8 @@ export const zListAgentRunsAgentRunsGetQuery = z.object({
     limit: z.int().gte(1).lte(100).optional().default(20),
     offset: z.int().gte(0).optional().default(0),
     agent_name: z.string().nullish(),
-    model_name: z.string().nullish()
+    model_name: z.string().nullish(),
+    auth_token: z.string().nullish()
 });
 
 /**
@@ -837,6 +940,10 @@ export const zListAgentRunsAgentRunsGetResponse = zAdminListResponseAdminAgentRu
 
 export const zGetAgentRunAgentRunsAgentRunIdGetPath = z.object({
     agent_run_id: z.string()
+});
+
+export const zGetAgentRunAgentRunsAgentRunIdGetQuery = z.object({
+    auth_token: z.string().nullish()
 });
 
 /**

@@ -4,8 +4,25 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { createAccountAccountsPost, createDocumentDocumentsPost, createOpportunityOpportunitiesPost, createPromptPromptsPost, deleteAccountAccountsAccountIdDelete, deleteConversationConversationsConversationIdDelete, deleteDocumentDocumentsDocumentIdDelete, deleteOpportunityOpportunitiesOpportunityIdDelete, deletePromptPromptsPromptIdDelete, deleteSyncStatusSyncStatusSyncStatusIdDelete, deleteUserUsersUserIdDelete, getAccountAccountsAccountIdGet, getAgentRunAgentRunsAgentRunIdGet, getAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGet, getConversationConversationsConversationIdGet, getCostDashboardDashboardCostsGet, getDocumentDocumentsDocumentIdGet, getOpportunityOpportunitiesOpportunityIdGet, getPromptPromptsPromptIdGet, getSyncStatusSyncStatusSyncStatusIdGet, getUserUsersUserIdGet, healthHealthGet, listAccountsAccountsGet, listAgentRunsAgentRunsGet, listConversationMessagesConversationsConversationIdMessagesGet, listConversationsConversationsGet, listDocumentsDocumentsGet, listOpportunitiesOpportunitiesGet, listPromptNamesPromptsNamesGet, listPromptsPromptsGet, listSyncStatusesSyncStatusGet, listUsersUsersGet, type Options, setPromptActivePromptsNameActivePut, updateAccountAccountsAccountIdPut, updateDocumentDocumentsDocumentIdPut, updateOpportunityOpportunitiesOpportunityIdPut, updateUserUsersUserIdPut } from '../sdk.gen';
-import type { CreateAccountAccountsPostData, CreateAccountAccountsPostError, CreateAccountAccountsPostResponse, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostError, CreateDocumentDocumentsPostResponse, CreateOpportunityOpportunitiesPostData, CreateOpportunityOpportunitiesPostError, CreateOpportunityOpportunitiesPostResponse, CreatePromptPromptsPostData, CreatePromptPromptsPostError, CreatePromptPromptsPostResponse, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteError, DeleteAccountAccountsAccountIdDeleteResponse, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteError, DeleteConversationConversationsConversationIdDeleteResponse, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteError, DeleteDocumentDocumentsDocumentIdDeleteResponse, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteError, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteError, DeletePromptPromptsPromptIdDeleteResponse, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteError, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteError, DeleteUserUsersUserIdDeleteResponse, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetError, GetAccountAccountsAccountIdGetResponse, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetError, GetAgentRunAgentRunsAgentRunIdGetResponse, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetError, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetError, GetConversationConversationsConversationIdGetResponse, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetError, GetCostDashboardDashboardCostsGetResponse, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetError, GetDocumentDocumentsDocumentIdGetResponse, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetError, GetOpportunityOpportunitiesOpportunityIdGetResponse, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetError, GetPromptPromptsPromptIdGetResponse, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetError, GetSyncStatusSyncStatusSyncStatusIdGetResponse, GetUserUsersUserIdGetData, GetUserUsersUserIdGetError, GetUserUsersUserIdGetResponse, HealthHealthGetData, HealthHealthGetResponse, ListAccountsAccountsGetData, ListAccountsAccountsGetError, ListAccountsAccountsGetResponse, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetError, ListAgentRunsAgentRunsGetResponse, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetError, ListConversationMessagesConversationsConversationIdMessagesGetResponse, ListConversationsConversationsGetData, ListConversationsConversationsGetError, ListConversationsConversationsGetResponse, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetError, ListDocumentsDocumentsGetResponse, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetError, ListOpportunitiesOpportunitiesGetResponse, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetResponse, ListPromptsPromptsGetData, ListPromptsPromptsGetError, ListPromptsPromptsGetResponse, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetError, ListSyncStatusesSyncStatusGetResponse, ListUsersUsersGetData, ListUsersUsersGetError, ListUsersUsersGetResponse, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutError, SetPromptActivePromptsNameActivePutResponse, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutError, UpdateAccountAccountsAccountIdPutResponse, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutError, UpdateDocumentDocumentsDocumentIdPutResponse, UpdateOpportunityOpportunitiesOpportunityIdPutData, UpdateOpportunityOpportunitiesOpportunityIdPutError, UpdateOpportunityOpportunitiesOpportunityIdPutResponse, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutError, UpdateUserUsersUserIdPutResponse } from '../types.gen';
+import { createAccountAccountsPost, createDocumentDocumentsPost, createPromptPromptsPost, deleteAccountAccountsAccountIdDelete, deleteConversationConversationsConversationIdDelete, deleteDocumentDocumentsDocumentIdDelete, deleteOpportunityOpportunitiesOpportunityIdDelete, deletePromptPromptsPromptIdDelete, deleteSyncStatusSyncStatusSyncStatusIdDelete, deleteUserUsersUserIdDelete, getAccountAccountsAccountIdGet, getAgentRunAgentRunsAgentRunIdGet, getAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGet, getConversationConversationsConversationIdGet, getCostDashboardDashboardCostsGet, getDocumentDocumentsDocumentIdGet, getOpportunityOpportunitiesOpportunityIdGet, getPromptPromptsPromptIdGet, getSyncStatusSyncStatusSyncStatusIdGet, getUserStatsUsersUserIdStatsGet, getUserUsersUserIdGet, healthHealthGet, listAccountsAccountsGet, listAgentRunsAgentRunsGet, listConversationMessagesConversationsConversationIdMessagesGet, listConversationsConversationsGet, listDocumentsDocumentsGet, listOpportunitiesOpportunitiesGet, listPromptNamesPromptsNamesGet, listPromptsPromptsGet, listSyncStatusesSyncStatusGet, listUsersUsersGet, loginAuthLoginPost, type Options, setPromptActivePromptsNameActivePut, updateAccountAccountsAccountIdPut, updateDocumentDocumentsDocumentIdPut, updateUserUsersUserIdPut } from '../sdk.gen';
+import type { CreateAccountAccountsPostData, CreateAccountAccountsPostError, CreateAccountAccountsPostResponse, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostError, CreateDocumentDocumentsPostResponse, CreatePromptPromptsPostData, CreatePromptPromptsPostError, CreatePromptPromptsPostResponse, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteError, DeleteAccountAccountsAccountIdDeleteResponse, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteError, DeleteConversationConversationsConversationIdDeleteResponse, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteError, DeleteDocumentDocumentsDocumentIdDeleteResponse, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteError, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteError, DeletePromptPromptsPromptIdDeleteResponse, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteError, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteError, DeleteUserUsersUserIdDeleteResponse, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetError, GetAccountAccountsAccountIdGetResponse, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetError, GetAgentRunAgentRunsAgentRunIdGetResponse, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetError, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetError, GetConversationConversationsConversationIdGetResponse, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetError, GetCostDashboardDashboardCostsGetResponse, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetError, GetDocumentDocumentsDocumentIdGetResponse, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetError, GetOpportunityOpportunitiesOpportunityIdGetResponse, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetError, GetPromptPromptsPromptIdGetResponse, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetError, GetSyncStatusSyncStatusSyncStatusIdGetResponse, GetUserStatsUsersUserIdStatsGetData, GetUserStatsUsersUserIdStatsGetError, GetUserStatsUsersUserIdStatsGetResponse, GetUserUsersUserIdGetData, GetUserUsersUserIdGetError, GetUserUsersUserIdGetResponse, HealthHealthGetData, HealthHealthGetResponse, ListAccountsAccountsGetData, ListAccountsAccountsGetError, ListAccountsAccountsGetResponse, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetError, ListAgentRunsAgentRunsGetResponse, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetError, ListConversationMessagesConversationsConversationIdMessagesGetResponse, ListConversationsConversationsGetData, ListConversationsConversationsGetError, ListConversationsConversationsGetResponse, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetError, ListDocumentsDocumentsGetResponse, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetError, ListOpportunitiesOpportunitiesGetResponse, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetError, ListPromptNamesPromptsNamesGetResponse, ListPromptsPromptsGetData, ListPromptsPromptsGetError, ListPromptsPromptsGetResponse, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetError, ListSyncStatusesSyncStatusGetResponse, ListUsersUsersGetData, ListUsersUsersGetError, ListUsersUsersGetResponse, LoginAuthLoginPostData, LoginAuthLoginPostError, LoginAuthLoginPostResponse, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutError, SetPromptActivePromptsNameActivePutResponse, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutError, UpdateAccountAccountsAccountIdPutResponse, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutError, UpdateDocumentDocumentsDocumentIdPutResponse, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutError, UpdateUserUsersUserIdPutResponse } from '../types.gen';
+
+/**
+ * Login
+ */
+export const loginAuthLoginPostMutation = (options?: Partial<Options<LoginAuthLoginPostData>>): UseMutationOptions<LoginAuthLoginPostResponse, AxiosError<LoginAuthLoginPostError>, Options<LoginAuthLoginPostData>> => {
+    const mutationOptions: UseMutationOptions<LoginAuthLoginPostResponse, AxiosError<LoginAuthLoginPostError>, Options<LoginAuthLoginPostData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await loginAuthLoginPost({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -184,6 +201,24 @@ export const updateUserUsersUserIdPutMutation = (options?: Partial<Options<Updat
     return mutationOptions;
 };
 
+export const getUserStatsUsersUserIdStatsGetQueryKey = (options: Options<GetUserStatsUsersUserIdStatsGetData>) => createQueryKey('getUserStatsUsersUserIdStatsGet', options);
+
+/**
+ * Get User Stats
+ */
+export const getUserStatsUsersUserIdStatsGetOptions = (options: Options<GetUserStatsUsersUserIdStatsGetData>) => queryOptions<GetUserStatsUsersUserIdStatsGetResponse, AxiosError<GetUserStatsUsersUserIdStatsGetError>, GetUserStatsUsersUserIdStatsGetResponse, ReturnType<typeof getUserStatsUsersUserIdStatsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getUserStatsUsersUserIdStatsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getUserStatsUsersUserIdStatsGetQueryKey(options)
+});
+
 export const listAccountsAccountsGetQueryKey = (options?: Options<ListAccountsAccountsGetData>) => createQueryKey('listAccountsAccountsGet', options);
 
 /**
@@ -344,23 +379,6 @@ export const listOpportunitiesOpportunitiesGetInfiniteOptions = (options?: Optio
 });
 
 /**
- * Create Opportunity
- */
-export const createOpportunityOpportunitiesPostMutation = (options?: Partial<Options<CreateOpportunityOpportunitiesPostData>>): UseMutationOptions<CreateOpportunityOpportunitiesPostResponse, AxiosError<CreateOpportunityOpportunitiesPostError>, Options<CreateOpportunityOpportunitiesPostData>> => {
-    const mutationOptions: UseMutationOptions<CreateOpportunityOpportunitiesPostResponse, AxiosError<CreateOpportunityOpportunitiesPostError>, Options<CreateOpportunityOpportunitiesPostData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await createOpportunityOpportunitiesPost({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
  * Delete Opportunity
  */
 export const deleteOpportunityOpportunitiesOpportunityIdDeleteMutation = (options?: Partial<Options<DeleteOpportunityOpportunitiesOpportunityIdDeleteData>>): UseMutationOptions<DeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, AxiosError<DeleteOpportunityOpportunitiesOpportunityIdDeleteError>, Options<DeleteOpportunityOpportunitiesOpportunityIdDeleteData>> => {
@@ -394,23 +412,6 @@ export const getOpportunityOpportunitiesOpportunityIdGetOptions = (options: Opti
     },
     queryKey: getOpportunityOpportunitiesOpportunityIdGetQueryKey(options)
 });
-
-/**
- * Update Opportunity
- */
-export const updateOpportunityOpportunitiesOpportunityIdPutMutation = (options?: Partial<Options<UpdateOpportunityOpportunitiesOpportunityIdPutData>>): UseMutationOptions<UpdateOpportunityOpportunitiesOpportunityIdPutResponse, AxiosError<UpdateOpportunityOpportunitiesOpportunityIdPutError>, Options<UpdateOpportunityOpportunitiesOpportunityIdPutData>> => {
-    const mutationOptions: UseMutationOptions<UpdateOpportunityOpportunitiesOpportunityIdPutResponse, AxiosError<UpdateOpportunityOpportunitiesOpportunityIdPutError>, Options<UpdateOpportunityOpportunitiesOpportunityIdPutData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await updateOpportunityOpportunitiesOpportunityIdPut({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
 
 export const listConversationsConversationsGetQueryKey = (options?: Options<ListConversationsConversationsGetData>) => createQueryKey('listConversationsConversationsGet', options);
 
@@ -647,7 +648,7 @@ export const listPromptNamesPromptsNamesGetQueryKey = (options?: Options<ListPro
 /**
  * List Prompt Names
  */
-export const listPromptNamesPromptsNamesGetOptions = (options?: Options<ListPromptNamesPromptsNamesGetData>) => queryOptions<ListPromptNamesPromptsNamesGetResponse, AxiosError<DefaultError>, ListPromptNamesPromptsNamesGetResponse, ReturnType<typeof listPromptNamesPromptsNamesGetQueryKey>>({
+export const listPromptNamesPromptsNamesGetOptions = (options?: Options<ListPromptNamesPromptsNamesGetData>) => queryOptions<ListPromptNamesPromptsNamesGetResponse, AxiosError<ListPromptNamesPromptsNamesGetError>, ListPromptNamesPromptsNamesGetResponse, ReturnType<typeof listPromptNamesPromptsNamesGetQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await listPromptNamesPromptsNamesGet({
             ...options,

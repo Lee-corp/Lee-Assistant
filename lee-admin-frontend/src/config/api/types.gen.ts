@@ -500,7 +500,7 @@ export type AdminMessageWithRuns = {
 /**
  * AdminOpportunityRead
  *
- * Extends the shared read schema with admin-visible fields.
+ * Admin-visible opportunity fields.
  */
 export type AdminOpportunityRead = {
     /**
@@ -560,53 +560,10 @@ export type AdminOpportunityRead = {
      * Updated At
      */
     updated_at: Date;
-};
-
-/**
- * AdminOpportunityUpdate
- */
-export type AdminOpportunityUpdate = {
     /**
-     * Name
+     * Message Count
      */
-    name?: string | null;
-    /**
-     * Description
-     */
-    description?: string | null;
-    /**
-     * Stage
-     */
-    stage?: string | null;
-    /**
-     * Client Name
-     */
-    client_name?: string | null;
-    /**
-     * Close Date
-     */
-    close_date?: Date | null;
-    /**
-     * Link
-     */
-    link?: string | null;
-    /**
-     * Amount
-     */
-    amount?: number | string | null;
-    type?: SalesForceOpportunityType | null;
-    /**
-     * Probability
-     */
-    probability?: number | null;
-    /**
-     * Lead Source
-     */
-    lead_source?: string | null;
-    /**
-     * Source Id
-     */
-    source_id?: string | null;
+    message_count?: number;
 };
 
 /**
@@ -641,6 +598,14 @@ export type AdminUserRead = {
      * Updated At
      */
     updated_at: Date;
+    /**
+     * Conversation Count
+     */
+    conversation_count?: number;
+    /**
+     * Total Cost
+     */
+    total_cost?: number;
 };
 
 /**
@@ -659,6 +624,20 @@ export type AdminUserUpdate = {
      * Organization Website
      */
     organization_website?: string | null;
+};
+
+/**
+ * AuthTokensResponse
+ */
+export type AuthTokensResponse = {
+    /**
+     * Access Token
+     */
+    access_token: string;
+    /**
+     * Refresh Token
+     */
+    refresh_token: string;
 };
 
 /**
@@ -863,6 +842,20 @@ export type HttpValidationError = {
 };
 
 /**
+ * LoginRequest
+ */
+export type LoginRequest = {
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Password
+     */
+    password: string;
+};
+
+/**
  * MessageRead
  */
 export type MessageRead = {
@@ -894,63 +887,6 @@ export const MessageRole = { USER: 'user', ASSISTANT: 'assistant' } as const;
  * MessageRole
  */
 export type MessageRole = typeof MessageRole[keyof typeof MessageRole];
-
-/**
- * OpportunityCreate
- */
-export type OpportunityCreate = {
-    /**
-     * Source Id
-     */
-    source_id?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Description
-     */
-    description: string;
-    /**
-     * Stage
-     */
-    stage?: string | null;
-    /**
-     * Client Name
-     */
-    client_name?: string | null;
-    /**
-     * Close Date
-     */
-    close_date?: Date | null;
-    /**
-     * Link
-     */
-    link?: string | null;
-    /**
-     * Amount
-     */
-    amount?: number | string | null;
-    type?: SalesForceOpportunityType | null;
-    /**
-     * Probability
-     */
-    probability?: number | null;
-    /**
-     * Lead Source
-     */
-    lead_source?: string | null;
-    /**
-     * Creation Date
-     */
-    creation_date?: Date | null;
-    /**
-     * Raw Data
-     */
-    raw_data?: {
-        [key: string]: unknown;
-    } | null;
-};
 
 /**
  * SalesForceOpportunityType
@@ -1121,6 +1057,47 @@ export type UserRead = {
 };
 
 /**
+ * UserStatsResponse
+ */
+export type UserStatsResponse = {
+    summary: UserStatsSummary;
+    /**
+     * By Day
+     */
+    by_day: Array<CostByDay>;
+};
+
+/**
+ * UserStatsSummary
+ */
+export type UserStatsSummary = {
+    /**
+     * Conversation Count
+     */
+    conversation_count: number;
+    /**
+     * Message Count
+     */
+    message_count: number;
+    /**
+     * Total Cost
+     */
+    total_cost: number;
+    /**
+     * Total Tokens
+     */
+    total_tokens: number;
+    /**
+     * Total Agent Runs
+     */
+    total_agent_runs: number;
+    /**
+     * Avg Cost Per Conversation
+     */
+    avg_cost_per_conversation: number;
+};
+
+/**
  * ValidationError
  */
 export type ValidationError = {
@@ -1148,6 +1125,31 @@ export type ValidationError = {
     };
 };
 
+export type LoginAuthLoginPostData = {
+    body: LoginRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/login';
+};
+
+export type LoginAuthLoginPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LoginAuthLoginPostError = LoginAuthLoginPostErrors[keyof LoginAuthLoginPostErrors];
+
+export type LoginAuthLoginPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuthTokensResponse;
+};
+
+export type LoginAuthLoginPostResponse = LoginAuthLoginPostResponses[keyof LoginAuthLoginPostResponses];
+
 export type GetCostDashboardDashboardCostsGetData = {
     body?: never;
     path?: never;
@@ -1160,6 +1162,10 @@ export type GetCostDashboardDashboardCostsGetData = {
          * Date To
          */
         date_to?: Date | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/dashboard/costs';
 };
@@ -1198,6 +1204,10 @@ export type ListUsersUsersGetData = {
          * Search
          */
         search?: string | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/users';
 };
@@ -1228,7 +1238,12 @@ export type DeleteUserUsersUserIdDeleteData = {
          */
         user_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/users/{user_id}';
 };
 
@@ -1258,7 +1273,12 @@ export type GetUserUsersUserIdGetData = {
          */
         user_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/users/{user_id}';
 };
 
@@ -1288,7 +1308,12 @@ export type UpdateUserUsersUserIdPutData = {
          */
         user_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/users/{user_id}';
 };
 
@@ -1310,6 +1335,49 @@ export type UpdateUserUsersUserIdPutResponses = {
 
 export type UpdateUserUsersUserIdPutResponse = UpdateUserUsersUserIdPutResponses[keyof UpdateUserUsersUserIdPutResponses];
 
+export type GetUserStatsUsersUserIdStatsGetData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: {
+        /**
+         * Date From
+         */
+        date_from?: Date | null;
+        /**
+         * Date To
+         */
+        date_to?: Date | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
+    url: '/users/{user_id}/stats';
+};
+
+export type GetUserStatsUsersUserIdStatsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetUserStatsUsersUserIdStatsGetError = GetUserStatsUsersUserIdStatsGetErrors[keyof GetUserStatsUsersUserIdStatsGetErrors];
+
+export type GetUserStatsUsersUserIdStatsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserStatsResponse;
+};
+
+export type GetUserStatsUsersUserIdStatsGetResponse = GetUserStatsUsersUserIdStatsGetResponses[keyof GetUserStatsUsersUserIdStatsGetResponses];
+
 export type ListAccountsAccountsGetData = {
     body?: never;
     path?: never;
@@ -1326,6 +1394,10 @@ export type ListAccountsAccountsGetData = {
          * Search
          */
         search?: string | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/accounts';
 };
@@ -1351,7 +1423,12 @@ export type ListAccountsAccountsGetResponse = ListAccountsAccountsGetResponses[k
 export type CreateAccountAccountsPostData = {
     body: AdminAccountCreate;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/accounts';
 };
 
@@ -1381,7 +1458,12 @@ export type DeleteAccountAccountsAccountIdDeleteData = {
          */
         account_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/accounts/{account_id}';
 };
 
@@ -1411,7 +1493,12 @@ export type GetAccountAccountsAccountIdGetData = {
          */
         account_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/accounts/{account_id}';
 };
 
@@ -1441,7 +1528,12 @@ export type UpdateAccountAccountsAccountIdPutData = {
          */
         account_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/accounts/{account_id}';
 };
 
@@ -1488,7 +1580,11 @@ export type ListOpportunitiesOpportunitiesGetData = {
          *
          * Filter: 'salesforce' or 'standalone'
          */
-        source?: string | null;
+        source?: 'salesforce' | 'standalone' | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/opportunities';
 };
@@ -1511,31 +1607,6 @@ export type ListOpportunitiesOpportunitiesGetResponses = {
 
 export type ListOpportunitiesOpportunitiesGetResponse = ListOpportunitiesOpportunitiesGetResponses[keyof ListOpportunitiesOpportunitiesGetResponses];
 
-export type CreateOpportunityOpportunitiesPostData = {
-    body: OpportunityCreate;
-    path?: never;
-    query?: never;
-    url: '/opportunities';
-};
-
-export type CreateOpportunityOpportunitiesPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CreateOpportunityOpportunitiesPostError = CreateOpportunityOpportunitiesPostErrors[keyof CreateOpportunityOpportunitiesPostErrors];
-
-export type CreateOpportunityOpportunitiesPostResponses = {
-    /**
-     * Successful Response
-     */
-    201: AdminOpportunityRead;
-};
-
-export type CreateOpportunityOpportunitiesPostResponse = CreateOpportunityOpportunitiesPostResponses[keyof CreateOpportunityOpportunitiesPostResponses];
-
 export type DeleteOpportunityOpportunitiesOpportunityIdDeleteData = {
     body?: never;
     path: {
@@ -1544,7 +1615,12 @@ export type DeleteOpportunityOpportunitiesOpportunityIdDeleteData = {
          */
         opportunity_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/opportunities/{opportunity_id}';
 };
 
@@ -1574,7 +1650,12 @@ export type GetOpportunityOpportunitiesOpportunityIdGetData = {
          */
         opportunity_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/opportunities/{opportunity_id}';
 };
 
@@ -1596,36 +1677,6 @@ export type GetOpportunityOpportunitiesOpportunityIdGetResponses = {
 
 export type GetOpportunityOpportunitiesOpportunityIdGetResponse = GetOpportunityOpportunitiesOpportunityIdGetResponses[keyof GetOpportunityOpportunitiesOpportunityIdGetResponses];
 
-export type UpdateOpportunityOpportunitiesOpportunityIdPutData = {
-    body: AdminOpportunityUpdate;
-    path: {
-        /**
-         * Opportunity Id
-         */
-        opportunity_id: string;
-    };
-    query?: never;
-    url: '/opportunities/{opportunity_id}';
-};
-
-export type UpdateOpportunityOpportunitiesOpportunityIdPutErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type UpdateOpportunityOpportunitiesOpportunityIdPutError = UpdateOpportunityOpportunitiesOpportunityIdPutErrors[keyof UpdateOpportunityOpportunitiesOpportunityIdPutErrors];
-
-export type UpdateOpportunityOpportunitiesOpportunityIdPutResponses = {
-    /**
-     * Successful Response
-     */
-    200: AdminOpportunityRead;
-};
-
-export type UpdateOpportunityOpportunitiesOpportunityIdPutResponse = UpdateOpportunityOpportunitiesOpportunityIdPutResponses[keyof UpdateOpportunityOpportunitiesOpportunityIdPutResponses];
-
 export type ListConversationsConversationsGetData = {
     body?: never;
     path?: never;
@@ -1642,6 +1693,10 @@ export type ListConversationsConversationsGetData = {
          * Model
          */
         model?: string | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/conversations';
 };
@@ -1672,7 +1727,12 @@ export type DeleteConversationConversationsConversationIdDeleteData = {
          */
         conversation_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/conversations/{conversation_id}';
 };
 
@@ -1702,7 +1762,12 @@ export type GetConversationConversationsConversationIdGetData = {
          */
         conversation_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/conversations/{conversation_id}';
 };
 
@@ -1736,7 +1801,12 @@ export type GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessages
          */
         run_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/conversations/{conversation_id}/agent-runs/{run_id}/messages';
 };
 
@@ -1768,7 +1838,12 @@ export type ListConversationMessagesConversationsConversationIdMessagesGetData =
          */
         conversation_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/conversations/{conversation_id}/messages';
 };
 
@@ -1816,6 +1891,10 @@ export type ListDocumentsDocumentsGetData = {
          * Document Type
          */
         document_type?: string | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/documents';
 };
@@ -1841,7 +1920,12 @@ export type ListDocumentsDocumentsGetResponse = ListDocumentsDocumentsGetRespons
 export type CreateDocumentDocumentsPostData = {
     body: DocumentCreate;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/documents';
 };
 
@@ -1871,7 +1955,12 @@ export type DeleteDocumentDocumentsDocumentIdDeleteData = {
          */
         document_id: number;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/documents/{document_id}';
 };
 
@@ -1901,7 +1990,12 @@ export type GetDocumentDocumentsDocumentIdGetData = {
          */
         document_id: number;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/documents/{document_id}';
 };
 
@@ -1931,7 +2025,12 @@ export type UpdateDocumentDocumentsDocumentIdPutData = {
          */
         document_id: number;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/documents/{document_id}';
 };
 
@@ -1956,9 +2055,23 @@ export type UpdateDocumentDocumentsDocumentIdPutResponse = UpdateDocumentDocumen
 export type ListPromptNamesPromptsNamesGetData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/prompts/names';
 };
+
+export type ListPromptNamesPromptsNamesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListPromptNamesPromptsNamesGetError = ListPromptNamesPromptsNamesGetErrors[keyof ListPromptNamesPromptsNamesGetErrors];
 
 export type ListPromptNamesPromptsNamesGetResponses = {
     /**
@@ -1993,6 +2106,10 @@ export type ListPromptsPromptsGetData = {
          * Is Active
          */
         is_active?: boolean | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/prompts';
 };
@@ -2018,7 +2135,12 @@ export type ListPromptsPromptsGetResponse = ListPromptsPromptsGetResponses[keyof
 export type CreatePromptPromptsPostData = {
     body: SystemPromptCreate;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/prompts';
 };
 
@@ -2048,7 +2170,12 @@ export type DeletePromptPromptsPromptIdDeleteData = {
          */
         prompt_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/prompts/{prompt_id}';
 };
 
@@ -2078,7 +2205,12 @@ export type GetPromptPromptsPromptIdGetData = {
          */
         prompt_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/prompts/{prompt_id}';
 };
 
@@ -2113,6 +2245,10 @@ export type SetPromptActivePromptsNameActivePutData = {
          * Version
          */
         version: string;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/prompts/{name}/active';
 };
@@ -2155,6 +2291,10 @@ export type ListSyncStatusesSyncStatusGetData = {
          * Status
          */
         status?: string | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/sync-status';
 };
@@ -2185,7 +2325,12 @@ export type DeleteSyncStatusSyncStatusSyncStatusIdDeleteData = {
          */
         sync_status_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/sync-status/{sync_status_id}';
 };
 
@@ -2215,7 +2360,12 @@ export type GetSyncStatusSyncStatusSyncStatusIdGetData = {
          */
         sync_status_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/sync-status/{sync_status_id}';
 };
 
@@ -2257,6 +2407,10 @@ export type ListAgentRunsAgentRunsGetData = {
          * Model Name
          */
         model_name?: string | null;
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
     };
     url: '/agent-runs';
 };
@@ -2287,7 +2441,12 @@ export type GetAgentRunAgentRunsAgentRunIdGetData = {
          */
         agent_run_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Auth Token
+         */
+        auth_token?: string | null;
+    };
     url: '/agent-runs/{agent_run_id}';
 };
 

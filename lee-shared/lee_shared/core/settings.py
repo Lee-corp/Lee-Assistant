@@ -24,6 +24,7 @@ class LLMSettings(BaseModel):
 
 class PromptSettings(BaseModel):
     single_opp: str
+    create_opp: str
 
 
 class SessionSettings(BaseModel):
@@ -58,4 +59,9 @@ class Settings(BaseSettings):
     logfire_token: Optional[str] = None
 
 
-default_settings = {}
+default_settings = {
+    "prompt": {
+        "single_opp": "",
+        "create_opp": "",
+    }
+}

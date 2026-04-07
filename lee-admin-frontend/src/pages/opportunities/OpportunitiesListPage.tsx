@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { listOpportunitiesOpportunitiesGetOptions } from '@/config/api/@tanstack/react-query.gen';
 import { usePagination } from '@/hooks/use-pagination';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -13,7 +12,6 @@ import { ErrorState } from '@/components/shared/error-state';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -49,7 +47,7 @@ export default function OpportunitiesListPage() {
 
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('');
-  const [source, setSource] = useState('all');
+  const [source, setSource] = useState<'all' | 'salesforce' | 'standalone'>('all');
 
   const debouncedSearch = useDebouncedValue(search);
   const debouncedStage = useDebouncedValue(stage);
@@ -77,18 +75,13 @@ export default function OpportunitiesListPage() {
   };
 
   const handleSourceChange = (value: string) => {
-    setSource(value);
+    setSource(value as 'all' | 'salesforce' | 'standalone');
     reset();
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Opportunities">
-        <Button onClick={() => navigate('/data/opportunities/new')}>
-          <Plus className="h-4 w-4 mr-1" />
-          New Opportunity
-        </Button>
-      </PageHeader>
+      <PageHeader title="Opportunities" />
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput

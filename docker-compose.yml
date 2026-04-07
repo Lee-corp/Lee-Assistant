@@ -39,6 +39,7 @@ services:
         PORT: ${PORT}
     image: lee_backend_image
     container_name: lee_backend_container
+    restart: unless-stopped
     ports:
       - ${PORT}:${PORT}
     depends_on:
@@ -50,10 +51,34 @@ services:
       interval: 120s
       timeout: 5s
       retries: 3
-  
+
+  lee_backend_v2:
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=postgres17
+    build:
+      dockerfile: Dockerfile
+      target: backend-v2
+    image: lee_backend_v2_image
+    container_name: lee_backend_v2_container
+    restart: unless-stopped
+    ports:
+      - 8001:8000
+    depends_on:
+      - lee_db
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+
   lee_extension:
     image: node:22.18-alpine3.21
     container_name: lee_extension_container
+    restart: unless-stopped
     working_dir: /public
     command: ["npx", "http-server", "--cors", "-p", "8000", "."]
     volumes:
@@ -62,6 +87,44 @@ services:
       - 8080:8000
     depends_on:
       - lee_backend
+    networks:
+      - app_network
+
+  lee_admin_backend:
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=postgres17
+    build:
+      dockerfile: Dockerfile
+      target: admin-backend
+    hostname: admin_backend
+    image: lee_admin_backend_image
+    container_name: lee_admin_backend_container
+    restart: unless-stopped
+    ports:
+      - 8002:8000
+    depends_on:
+      - lee_db
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+
+  lee_admin_frontend:
+    build:
+      dockerfile: Dockerfile
+      target: admin-frontend
+    image: lee_admin_frontend_image
+    container_name: lee_admin_frontend_container
+    restart: unless-stopped
+    ports:
+      - 3003:3003
+    depends_on:
+      - lee_admin_backend
     networks:
       - app_network
 

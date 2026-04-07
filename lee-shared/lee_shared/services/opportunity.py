@@ -5,19 +5,18 @@ Service layer for Opportunity CRUD operations.
 import base64
 import json
 import logging
-from datetime import datetime
+from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lee_shared.models import Conversation, Message, Opportunity, OpportunityRawData, User, UserOpportunity
+from lee_shared.models import Conversation, Message, Opportunity, OpportunityRawData, UserOpportunity
 from lee_shared.schemas.opportunity import (
-    GetOpportunitiesQuery,
-    OpportunityCreate,
     OpportunitySortField,
     SortOrder,
-    UpdateOpportunityDto,
 )
+
+SourceMode = Literal["salesforce", "standalone"]
 
 logger = logging.getLogger(__name__)
 
@@ -40,21 +39,23 @@ SORT_FIELD_ATTR_MAP = {
 }
 
 
-def _message_count_subquery(user_id: str):
-    """Correlated subquery: count messages for the user's conversation on an opportunity."""
-    return (
+def _message_count_subquery(user_id: str | None):
+    """Correlated subquery: count messages on conversations for an opportunity.
+
+    When ``user_id`` is provided, only that user's conversation is counted
+    (the normal per-user view). When ``user_id`` is ``None`` (admin view), all
+    conversations attached to the opportunity are counted.
+    """
+    stmt = (
         select(func.count(Message.id))
         .select_from(UserOpportunity)
         .join(Conversation, UserOpportunity.conversation_id == Conversation.id, isouter=True)
         .join(Message, Message.conversation_id == Conversation.id, isouter=True)
-        .where(
-            UserOpportunity.opportunity_id == Opportunity.id,
-            UserOpportunity.user_id == user_id,
-        )
-        .correlate(Opportunity)
-        .scalar_subquery()
-        .label("message_count")
+        .where(UserOpportunity.opportunity_id == Opportunity.id)
     )
+    if user_id is not None:
+        stmt = stmt.where(UserOpportunity.user_id == user_id)
+    return stmt.correlate(Opportunity).scalar_subquery().label("message_count")
 
 
 def _opp_row_to_dict(opp: Opportunity, msg_ct: int) -> dict:
@@ -80,10 +81,13 @@ def _opp_row_to_dict(opp: Opportunity, msg_ct: int) -> dict:
 
 async def list_opportunities(
     session: AsyncSession,
-    user_id: str,
+    user_id: str | None = None,
     cursor: str | None = None,
+    offset: int | None = None,
     limit: int | None = None,
     search: str | None = None,
+    stage: str | None = None,
+    source_mode: SourceMode | None = None,
     only_mine: bool | None = None,
     only_closed: bool | None = None,
     only_open: bool | None = None,
@@ -92,6 +96,16 @@ async def list_opportunities(
     sort_by: OpportunitySortField | None = None,
     sort_order: SortOrder | None = None,
 ) -> dict:
+    """List opportunities.
+
+    When ``user_id`` is provided the result is scoped to opportunities linked
+    to that user via ``UserOpportunity``. When ``user_id`` is ``None`` (admin
+    view) all opportunities are returned and user-scoped filters
+    (``only_mine``, ``only_discussed``) are ignored.
+
+    Pagination: pass ``cursor`` for keyset pagination (returns ``next_cursor``),
+    or pass ``offset`` for offset pagination (returns ``offset`` echoed back).
+    """
     effective_limit = limit or 20
     effective_sort_by = sort_by or OpportunitySortField.close_date
     effective_sort_order = sort_order or SortOrder.desc
@@ -99,21 +113,26 @@ async def list_opportunities(
     sort_col = SORT_FIELD_MAP[effective_sort_by]
     msg_count = _message_count_subquery(user_id)
 
-    stmt = (
-        select(Opportunity, msg_count)
-        .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
-        .where(UserOpportunity.user_id == user_id)
-    )
+    stmt = select(Opportunity, msg_count)
+    count_stmt = select(func.count(Opportunity.id))
 
-    count_stmt = (
-        select(func.count(Opportunity.id))
-        .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
-        .where(UserOpportunity.user_id == user_id)
-    )
+    if user_id is not None:
+        stmt = (
+            stmt.join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
+            .where(UserOpportunity.user_id == user_id)
+        )
+        count_stmt = (
+            count_stmt.join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
+            .where(UserOpportunity.user_id == user_id)
+        )
 
-    if only_mine:
-        stmt = stmt.where(UserOpportunity.is_owner.is_(True))
-        count_stmt = count_stmt.where(UserOpportunity.is_owner.is_(True))
+        if only_mine:
+            stmt = stmt.where(UserOpportunity.is_owner.is_(True))
+            count_stmt = count_stmt.where(UserOpportunity.is_owner.is_(True))
+
+        if only_discussed:
+            stmt = stmt.where(UserOpportunity.conversation_id.isnot(None))
+            count_stmt = count_stmt.where(UserOpportunity.conversation_id.isnot(None))
 
     if only_closed:
         stmt = stmt.where(func.lower(Opportunity.stage).like("%closed%"))
@@ -127,9 +146,17 @@ async def list_opportunities(
         stmt = stmt.where(func.lower(Opportunity.stage).like("%won%"))
         count_stmt = count_stmt.where(func.lower(Opportunity.stage).like("%won%"))
 
-    if only_discussed:
-        stmt = stmt.where(UserOpportunity.conversation_id.isnot(None))
-        count_stmt = count_stmt.where(UserOpportunity.conversation_id.isnot(None))
+    if stage:
+        stage_pattern = f"%{stage.lower()}%"
+        stmt = stmt.where(func.lower(Opportunity.stage).like(stage_pattern))
+        count_stmt = count_stmt.where(func.lower(Opportunity.stage).like(stage_pattern))
+
+    if source_mode == "salesforce":
+        stmt = stmt.where(Opportunity.source_id.isnot(None))
+        count_stmt = count_stmt.where(Opportunity.source_id.isnot(None))
+    elif source_mode == "standalone":
+        stmt = stmt.where(Opportunity.source_id.is_(None))
+        count_stmt = count_stmt.where(Opportunity.source_id.is_(None))
 
     if search and search.strip():
         keywords = search.lower().strip().split()
@@ -147,6 +174,25 @@ async def list_opportunities(
         stmt = stmt.order_by(sort_col.desc(), Opportunity.id.asc())
     else:
         stmt = stmt.order_by(sort_col.asc(), Opportunity.id.asc())
+
+    if offset is not None:
+        stmt = stmt.offset(offset).limit(effective_limit)
+
+        results = await session.execute(stmt)
+        total_result = await session.execute(count_stmt)
+        rows = results.all()
+        total = total_result.scalar_one()
+
+        data = [_opp_row_to_dict(row[0], row[1] or 0) for row in rows]
+        has_more = offset + len(data) < total
+
+        return {
+            "data": data,
+            "offset": offset,
+            "limit": effective_limit,
+            "has_more": has_more,
+            "total": total,
+        }
 
     if cursor:
         decoded = json.loads(base64.b64decode(cursor).decode("utf-8"))
@@ -199,19 +245,27 @@ async def list_opportunities(
 async def get_opportunity(
     session: AsyncSession,
     opportunity_id: str,
-    user_id: str,
+    user_id: str | None = None,
 ) -> dict | None:
+    """Fetch a single opportunity.
+
+    When ``user_id`` is provided, only opportunities the user is linked to are
+    visible. When ``user_id`` is ``None`` (admin view) any opportunity is
+    returned.
+    """
     msg_count = _message_count_subquery(user_id)
 
     stmt = (
         select(Opportunity, OpportunityRawData, msg_count)
         .outerjoin(OpportunityRawData, OpportunityRawData.opportunity_id == Opportunity.id)
-        .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
-        .where(
-            UserOpportunity.user_id == user_id,
-            Opportunity.id == opportunity_id,
-        )
+        .where(Opportunity.id == opportunity_id)
     )
+
+    if user_id is not None:
+        stmt = (
+            stmt.join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
+            .where(UserOpportunity.user_id == user_id)
+        )
 
     result = await session.execute(stmt)
     row = result.first()
@@ -254,114 +308,11 @@ async def get_opportunity_by_salesforce_id(
     return d
 
 
-async def create_opportunity(
-    session: AsyncSession,
-    data: OpportunityCreate,
-    user_id: str | None = None,
-) -> Opportunity:
-    """Create an opportunity with optional raw data and user link."""
-    opportunity = Opportunity(
-        name=data.name,
-        description=data.description or "",
-        stage=data.stage,
-        client_name=data.client_name,
-        close_date=data.close_date,
-        link=data.link,
-        amount=data.amount,
-        type=data.type,
-        probability=data.probability,
-        lead_source=data.lead_source,
-        creation_date=data.creation_date or datetime.now(),
-        raw_data=OpportunityRawData(
-            synced_at=datetime.now(),
-            raw_data=data.raw_data,
-        ) if data.raw_data else None,
-        users=[
-            UserOpportunity(
-                user_id=user_id,
-                is_owner=True,
-                is_deleted_from_source=False,
-            )
-        ] if user_id else [],
-    )
-    session.add(opportunity)
-
-    logger.info("Created opportunity.")
-    return opportunity
-
-
-async def update_opportunity(
-    session: AsyncSession,
-    opportunity_id: str,
-    dto: UpdateOpportunityDto,
-    user_id: str,
-) -> tuple[Opportunity | None, str | None]:
-    """
-    Update a standalone opportunity.
-    Returns (opportunity, error_message). error_message is None on success.
-    """
-    stmt = (
-        select(Opportunity, UserOpportunity)
-        .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
-        .where(
-            UserOpportunity.user_id == user_id,
-            Opportunity.id == opportunity_id,
-        )
-    )
-    result = await session.execute(stmt)
-    row = result.first()
-
-    if not row:
-        return None, "not_found"
-
-    opp, user_opp = row
-
-    if not user_opp.is_owner:
-        return None, "not_owner"
-
-    if opp.source_id is not None:
-        return None, "is_salesforce"
-
-    update_data = dto.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(opp, field, value)
-
-    session.add(opp)
-    logger.info("Updated standalone opportunity '%s' by user '%s'.", opportunity_id, user_id)
-    return opp, None
-
-
 async def delete_opportunity(
     session: AsyncSession,
-    opportunity_id: str,
-    user_id: str,
-) -> str | None:
-    """
-    Delete a standalone opportunity.
-    Returns None on success, or an error string.
-    """
-    stmt = (
-        select(Opportunity, UserOpportunity)
-        .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
-        .where(
-            UserOpportunity.user_id == user_id,
-            Opportunity.id == opportunity_id,
-        )
-    )
-    result = await session.execute(stmt)
-    row = result.first()
-
-    if not row:
-        return "not_found"
-
-    opp, user_opp = row
-
-    if not user_opp.is_owner:
-        return "not_owner"
-
-    if opp.source_id is not None:
-        return "is_salesforce"
-
-    await session.delete(opp)
-    logger.info("Deleted standalone opportunity '%s' by user '%s'.", opportunity_id, user_id)
-    return None
+    opportunity: Opportunity,
+) -> None:
+    """Delete an opportunity. Callers are responsible for any authorization
+    or business-rule checks (e.g. ownership, salesforce-source)."""
+    await session.delete(opportunity)
+    logger.info("Deleted opportunity '%s'.", opportunity.id)

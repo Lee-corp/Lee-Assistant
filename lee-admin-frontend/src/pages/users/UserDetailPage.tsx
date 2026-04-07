@@ -3,14 +3,24 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { Trash2 } from 'lucide-react';
+import { Coins, DollarSign, MessageSquare, Trash2, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/page-header';
 import { LoadingState } from '@/components/shared/loading-state';
 import { ErrorState } from '@/components/shared/error-state';
+import { EmptyState } from '@/components/shared/empty-state';
+import { StatCard } from '@/components/shared/stat-card';
 import { DeleteDialog } from '@/components/shared/delete-dialog';
 import {
   getAccountAccountsAccountIdGetOptions,
@@ -18,7 +28,17 @@ import {
   updateAccountAccountsAccountIdPutMutation,
   updateUserUsersUserIdPutMutation,
   deleteAccountAccountsAccountIdDeleteMutation,
+  getUserStatsUsersUserIdStatsGetOptions,
 } from '@/config/api/@tanstack/react-query.gen';
+
+const formatCost = (cost: number) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 4,
+  }).format(cost);
+
+const formatTokens = (tokens: number) => tokens.toLocaleString();
 
 interface CreateFormValues {
   username: string;
@@ -46,6 +66,13 @@ export default function UserDetailPage() {
   const accountQuery = useQuery({
     ...getAccountAccountsAccountIdGetOptions({ path: { account_id: id! } }),
     enabled: !isCreateMode && !!id,
+  });
+
+  const userId = accountQuery.data?.user_id ?? undefined;
+
+  const statsQuery = useQuery({
+    ...getUserStatsUsersUserIdStatsGetOptions({ path: { user_id: userId! } }),
+    enabled: !!userId,
   });
 
   const createForm = useForm<CreateFormValues>({
@@ -332,6 +359,69 @@ export default function UserDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {!isCreateMode && statsQuery.data && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              title="Total Cost"
+              value={formatCost(statsQuery.data.summary.total_cost)}
+              icon={<DollarSign className="h-4 w-4" />}
+            />
+            <StatCard
+              title="Conversations"
+              value={statsQuery.data.summary.conversation_count}
+              subtitle={`${statsQuery.data.summary.message_count} messages`}
+              icon={<MessageSquare className="h-4 w-4" />}
+            />
+            <StatCard
+              title="Total Tokens"
+              value={formatTokens(statsQuery.data.summary.total_tokens)}
+              subtitle={`${statsQuery.data.summary.total_agent_runs} agent runs`}
+              icon={<Coins className="h-4 w-4" />}
+            />
+            <StatCard
+              title="Avg Cost / Conversation"
+              value={formatCost(statsQuery.data.summary.avg_cost_per_conversation)}
+              icon={<TrendingUp className="h-4 w-4" />}
+            />
+          </div>
+
+          <Card className="rounded-3xl">
+            <CardHeader>
+              <CardTitle>Daily Usage</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {statsQuery.data.by_day.length === 0 ? (
+                <EmptyState message="No usage yet" />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Cost</TableHead>
+                      <TableHead className="text-right">Tokens</TableHead>
+                      <TableHead className="text-right">Conversations</TableHead>
+                      <TableHead className="text-right">Agent Runs</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {statsQuery.data.by_day.map((row) => (
+                      <TableRow key={row.date.toString()}>
+                        <TableCell>{new Date(row.date).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-right tabular-nums">{formatCost(row.total_cost)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{formatTokens(row.total_tokens)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{row.conversation_count}</TableCell>
+                        <TableCell className="text-right tabular-nums">{row.agent_run_count}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       {!isCreateMode && (
         <DeleteDialog

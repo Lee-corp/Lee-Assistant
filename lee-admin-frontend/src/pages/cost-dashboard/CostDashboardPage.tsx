@@ -28,8 +28,8 @@ export default function CostDashboardPage() {
   const { data, isLoading, error, refetch } = useQuery({
     ...getCostDashboardDashboardCostsGetOptions({
       query: {
-        ...(dateFrom ? { date_from: dateFrom } : {}),
-        ...(dateTo ? { date_to: dateTo } : {}),
+        ...(dateFrom ? { date_from: new Date(dateFrom) } : {}),
+        ...(dateTo ? { date_to: new Date(dateTo) } : {}),
       },
     }),
   });

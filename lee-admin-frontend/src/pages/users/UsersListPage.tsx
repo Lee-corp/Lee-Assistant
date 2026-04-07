@@ -57,6 +57,13 @@ export default function UsersListPage() {
     });
   };
 
+  const formatCost = (cost: number) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 4,
+    }).format(cost);
+
   return (
     <div className="space-y-6">
       <PageHeader title="Users">
@@ -91,6 +98,8 @@ export default function UsersListPage() {
                   <TableHead>Username</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Organization Website</TableHead>
+                  <TableHead className="text-right">Conversations</TableHead>
+                  <TableHead className="text-right">Total Cost</TableHead>
                   <TableHead>Created At</TableHead>
                 </TableRow>
               </TableHeader>
@@ -109,6 +118,12 @@ export default function UsersListPage() {
                     </TableCell>
                     <TableCell>
                       {account.user?.organization_website ?? '-'}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {account.user?.conversation_count ?? 0}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCost(account.user?.total_cost ?? 0)}
                     </TableCell>
                     <TableCell>{formatDate(account.created_at)}</TableCell>
                   </TableRow>

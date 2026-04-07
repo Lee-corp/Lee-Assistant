@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import AuthGuard from '@/components/auth/AuthGuard';
+import LoginPage from '@/pages/login/LoginPage';
 import AdminLayout from '@/components/layout/AdminLayout';
 import DataSection from '@/components/layout/DataSection';
 import AiSection from '@/components/layout/AiSection';
@@ -17,7 +19,11 @@ import SyncStatusListPage from '@/pages/sync-status/SyncStatusListPage';
 import SyncStatusDetailPage from '@/pages/sync-status/SyncStatusDetailPage';
 
 const router = createBrowserRouter([
+  { path: '/login', Component: LoginPage },
   {
+    path: '/',
+    Component: AuthGuard,
+    children: [{
     path: '/',
     Component: AdminLayout,
     children: [
@@ -39,7 +45,6 @@ const router = createBrowserRouter([
           { path: 'users/new', Component: UserDetailPage },
           { path: 'users/:id', Component: UserDetailPage },
           { path: 'opportunities', Component: OpportunitiesListPage },
-          { path: 'opportunities/new', Component: OpportunityDetailPage },
           { path: 'opportunities/:id', Component: OpportunityDetailPage },
         ],
       },
@@ -66,6 +71,7 @@ const router = createBrowserRouter([
         ],
       },
     ],
+    }],
   },
 ]);
 

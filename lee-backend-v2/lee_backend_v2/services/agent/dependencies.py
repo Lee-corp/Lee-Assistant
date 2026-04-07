@@ -1,0 +1,41 @@
+from pydantic_ai import RunContext
+from dataclasses import dataclass
+
+import httpx
+from openai import AsyncOpenAI
+from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+
+from lee_shared.core.settings import Settings
+from lee_shared.core.config import get_settings
+
+
+@dataclass
+class AgentDeps:
+    session: AsyncSession
+    settings: Settings
+    user_id: str
+
+    can_create: bool = False
+    opportunity_id: str | None = None
+
+
+AgentContext = RunContext[AgentDeps]
+
+
+model_name = "o4-mini"
+def get_model():
+    settings = get_settings()
+
+    # TODO: when we want to change the model and provider, add the option in the settings and conditions to switch
+    client = AsyncOpenAI(
+        api_key=settings.llm.api_key,
+        timeout=httpx.Timeout(60.0, connect=10.0),
+    )
+    model = OpenAIChatModel(
+        model_name,
+        provider=OpenAIProvider(openai_client=client),
+    )
+
+    return model
