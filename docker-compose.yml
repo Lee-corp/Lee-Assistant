@@ -32,6 +32,7 @@ services:
     environment:
       - DB_HOST=postgres17
       - NODE_ENV=production
+      - BACKEND_V2_URL=http://lee_backend_v2:8000
     build:
       dockerfile: Dockerfile
       target: backend
@@ -63,8 +64,6 @@ services:
     image: lee_backend_v2_image
     container_name: lee_backend_v2_container
     restart: unless-stopped
-    ports:
-      - 8001:8000
     depends_on:
       - lee_db
     networks:

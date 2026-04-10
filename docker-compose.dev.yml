@@ -60,6 +60,7 @@ services:
       - .env
     environment:
       - DB_HOST=postgres17
+      - BACKEND_V2_URL=http://lee_backend_v2:8000
     build:
       dockerfile: dev.Dockerfile
       target: backend
