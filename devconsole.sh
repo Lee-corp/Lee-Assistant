@@ -216,7 +216,7 @@ while true; do
   echo "  ║       ⚡  Service Switcher  ⚡             ║"
   echo "  ╚═══════════════════════════════════════════╝"
   echo -e "${RESET}"
-  echo -e "  ${DIM}  ↑↓ navigate  ${BOLD}Enter${DIM} switch  ${BOLD}k${DIM} kill  ${BOLD}r${DIM} restart${RESET}"
+  echo -e "  ${DIM}  ↑↓ navigate  ${BOLD}Enter${DIM} switch  ${BOLD}k${DIM} kill  ${BOLD}K${DIM} kill all  ${BOLD}E${DIM} exit all  ${BOLD}r${DIM} restart${RESET}"
   echo -e "  ${DIM}  ${BOLD}m${DIM} monitor all    ${BOLD}q${DIM} stay    ${BOLD}Esc${DIM} (from any window) return${RESET}"
   echo
 
@@ -294,8 +294,9 @@ while true; do
       ;;
     ENTER)
       tmux select-window -t "${SESSION}:${win_tmux_idxs[$cursor]}"
+      exit 0
       ;;
-    k|K)
+    k)
       target_name="${win_names[$cursor]}"
       target_tidx="${win_tmux_idxs[$cursor]}"
       tmux send-keys -t "${SESSION}:${target_tidx}" C-c 2>/dev/null
@@ -303,6 +304,23 @@ while true; do
       tmux send-keys -t "${SESSION}:${target_tidx}" C-c 2>/dev/null
       sleep 0.5
       status_msg="${GREEN}✔ Killed ${target_name}${RESET}"
+      ;;
+    K)
+      for tidx in "${win_tmux_idxs[@]}"; do
+        tmux send-keys -t "${SESSION}:${tidx}" C-c 2>/dev/null
+        sleep 0.1
+        tmux send-keys -t "${SESSION}:${tidx}" C-c 2>/dev/null
+      done
+      status_msg="${GREEN}✔ Killed all services${RESET}"
+      ;;
+    e|E)
+      for tidx in "${win_tmux_idxs[@]}"; do
+        tmux send-keys -t "${SESSION}:${tidx}" C-c 2>/dev/null
+        sleep 0.1
+        tmux send-keys -t "${SESSION}:${tidx}" C-c 2>/dev/null
+      done
+      tmux kill-session -t "$SESSION" 2>/dev/null
+      exit 0
       ;;
     r|R)
       target_name="${win_names[$cursor]}"
@@ -317,7 +335,7 @@ while true; do
     m|M)
       bash /tmp/lee-dev-monitor.sh 2>/dev/null
       ;;
-    q|Q|ESC) continue ;;
+    q|Q|ESC) exit 0 ;;
   esac
 done
 SWITCHER_EOF
@@ -413,8 +431,12 @@ setup_keybindings() {
   local monitor_script
   monitor_script=$(create_monitor_script)
 
-  # ESC → switch to console window
-  tmux bind-key -n Escape select-window -t "${SESSION_NAME}:0"
+  # ESC → switch to popup menu at the bottom
+  tmux bind-key -n Escape display-popup -y 100% -h 15 -w 100% -E "bash '${monitor_script%monitor.sh}switcher.sh'"
+
+  # C-Left / C-Right -> Instant Window Navigation
+  tmux bind-key -n C-Left previous-window
+  tmux bind-key -n C-Right next-window
 
   # Shift+M → launch or switch to monitor view
   tmux bind-key -n M-m run-shell "bash '${monitor_script}'"
@@ -437,25 +459,33 @@ setup_keybindings() {
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 main() {
-  # If session already exists, just attach
+  # If session already exists, manage attachment
   if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
-    echo -e "${YELLOW}Session '${SESSION_NAME}' already exists. Attaching...${RESET}"
-    tmux attach-session -t "$SESSION_NAME"
+    if [[ -n "${TMUX:-}" ]]; then
+      local current_session
+      current_session=$(tmux display-message -p '#S' 2>/dev/null || echo "")
+      if [[ "$current_session" == "$SESSION_NAME" ]]; then
+        echo -e "${RED}Error: You are already inside the running devconsole session.${RESET}"
+        echo -e "${YELLOW}Press 'ESC' in any pane to open the switcher, or switch windows manually.${RESET}"
+        return 1
+      fi
+      echo -e "${YELLOW}Session '${SESSION_NAME}' already exists. Switching client...${RESET}"
+      tmux switch-client -t "$SESSION_NAME"
+    else
+      echo -e "${YELLOW}Session '${SESSION_NAME}' already exists. Attaching...${RESET}"
+      tmux attach-session -t "$SESSION_NAME"
+    fi
     return 0
   fi
 
   # Show selection menu
   select_services
 
-  # Create the switcher script
-  local switcher_script
-  switcher_script=$(create_switcher_script)
+  # Build the switcher script for the popup
+  create_switcher_script > /dev/null
 
-  # Create tmux session with console window first (window 0)
-  tmux new-session -d -s "$SESSION_NAME" -n "console" -c "$ROOT_DIR"
-  tmux send-keys -t "${SESSION_NAME}:0" "bash '$switcher_script'" Enter
-
-  # Launch selected services
+  # Launch selected services directly
+  local first=true
   for si in "${SELECTED_INDICES[@]}"; do
     local entry="${SERVICES[$si]}"
     local name=$(_field "$entry" 1)
@@ -463,15 +493,20 @@ main() {
     local cmd=$(_field "$entry" 3)
     local full_dir="${ROOT_DIR}/${dir}"
 
-    tmux new-window -t "$SESSION_NAME" -n "$name" -c "$full_dir"
-    tmux send-keys -t "${SESSION_NAME}:${name}" "$cmd" Enter
+    if $first; then
+      tmux new-session -d -s "$SESSION_NAME" -n "$name" -c "$full_dir"
+      tmux send-keys -t "${SESSION_NAME}:${name}" "$cmd" Enter
+      first=false
+    else
+      tmux new-window -t "$SESSION_NAME" -n "$name" -c "$full_dir"
+      tmux send-keys -t "${SESSION_NAME}:${name}" "$cmd" Enter
+    fi
   done
 
   # Set up keybindings
   setup_keybindings
 
-  # Select the console window
-  tmux select-window -t "${SESSION_NAME}:0"
+  # (Removed console window auto-select since popup is used instead)
 
   # Set tmux status bar style
   tmux set-option -t "$SESSION_NAME" status-style "bg=#1a1a2e,fg=#e0e0e0"
@@ -480,7 +515,7 @@ main() {
   tmux set-option -t "$SESSION_NAME" status-right "#[fg=#4ecdc4] %H:%M #[default]"
   tmux set-option -t "$SESSION_NAME" window-status-format " #[fg=#888]#I:#W "
   tmux set-option -t "$SESSION_NAME" window-status-current-format " #[fg=#ff6b6b,bold]#I:#W "
-  tmux set-option -t "$SESSION_NAME" status-position top
+  tmux set-option -t "$SESSION_NAME" status-position bottom
 
   # Attach to session
   tmux attach-session -t "$SESSION_NAME"

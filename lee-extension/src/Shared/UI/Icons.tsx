@@ -121,6 +121,22 @@ export const Icons = {
     </svg>
   ),
 
+  ChevronLeft: ({ className = "w-3.5 h-3.5", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2.5}
+        d="M15 19l-7-7 7-7"
+      />
+    </svg>
+  ),
+
   ChevronRight: ({ className = "w-3.5 h-3.5", ...props }: IconProps) => (
     <svg
       className={className}
@@ -154,7 +170,7 @@ export const Icons = {
   ),
 
   Salesforce: ({ className = "w-4 h-4" }) => (
-    <div className={`bg-white p-0.5 rounded-full shadow-sm flex items-center justify-center ${className}`}>
+    <div className={`flex items-center justify-center ${className}`}>
       <img
         src={require("/assets/salesforce.svg")}
         alt="Salesforce"
@@ -306,6 +322,78 @@ export const Icons = {
         strokeLinejoin="round"
         strokeWidth={2}
         d="M4 6h16M4 12h16m-7 6h7"
+      />
+    </svg>
+  ),
+  Send: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"
+      />
+    </svg>
+  ),
+  Company: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+      />
+    </svg>
+  ),
+  AlertCircle: ({ className = "w-5 h-5", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <circle cx="12" cy="12" r="10" strokeWidth={2} />
+      <line x1="12" y1="8" x2="12" y2="12" strokeWidth={2} strokeLinecap="round" />
+      <line x1="12" y1="16" x2="12.01" y2="16" strokeWidth={2} strokeLinecap="round" />
+    </svg>
+  ),
+  Check: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={3}
+        d="M5 13l4 4L19 7"
+      />
+    </svg>
+  ),
+  Close: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2.5}
+        d="M6 18L18 6M6 6l12 12"
       />
     </svg>
   )

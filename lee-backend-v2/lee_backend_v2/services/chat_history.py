@@ -110,7 +110,7 @@ async def get_response_agent_messages(
         .join(Message, AgentRun.message_id == Message.id)
         .where(
             Message.conversation_id == conversation_id,
-            AgentRun.agent_name == "response_agent",
+            AgentRun.agent_name == "default_agent",
         )
         .order_by(Message.created_at.asc(), AgentRunMessage.seq.asc())
     )

@@ -1,12 +1,13 @@
 import { Outlet } from "react-router-dom"
 import { useState, useEffect } from "react"
-import { useDashboardContext } from "~Shared/Context"
+import { useRouting } from "~Shared/Context"
 import { SideBar } from "./SideBar"
 import { ChatWidget } from "../ChatWidget"
 import { Resizer } from "~Shared/UI"
 
 const DashboardContent = () => {
-  const { activeWidget, setActiveWidget } = useDashboardContext()
+  const { dashboardNav } = useRouting()
+  const { activeWidget, setActiveWidget } = dashboardNav
   const [delayedWidget, setDelayedWidget] = useState(activeWidget)
   const [listWidth, setListWidth] = useState(500)
   const [isResizingList, setIsResizingList] = useState(false)

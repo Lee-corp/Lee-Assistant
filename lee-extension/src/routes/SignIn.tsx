@@ -76,6 +76,7 @@ export const SignIn = () => {
 
             <WideButton
               type="submit"
+              size="lg"
               variant="primary"
               loading={isLoading}
               className="mt-2"
@@ -91,6 +92,7 @@ export const SignIn = () => {
 
           <WideButton
             onClick={handleRegistration}
+            size="lg"
             variant="secondary"
             label="Create New Account"
           />

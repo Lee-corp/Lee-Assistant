@@ -49,6 +49,26 @@ Used for menus, sub-sections, and floating toolbars.
 - **Shadow**: `shadow-sm`
 - **Animation**: Use subtle entry animations (e.g., Lucide's `animate-in fade-in slide-in-from-top-1`).
 
+
+## Backgrounds & Surfaces
+
+- **Main Dashboard / Chat Background**: Use a subtle gradient to provide depth.
+  - **Class**: `bg-gradient-to-br from-gray-50 to-gray-100`
+- **Surface Layer**: Use white with partial opacity and blur for headers and cards.
+  - **Class**: `bg-white/80 backdrop-blur-sm`
+
+## Markdown & Content Readability
+
+- **Typography Color**: Default markdown text should use a high-contrast color for readability.
+  - **Base Text**: `gray-800` or `gray-700`
+  - **Headings**: `gray-900`
+  - **Links**: `brand-indigo` (or `indigo-600`)
+- **Containers**: Use standard Tailwind `prose` classes with the following modifiers:
+  - `prose-sm` for compact chat-like displays.
+  - `max-w-none` to allow full-width responsiveness.
+  - `break-words` to handle long URLs or identifiers gracefully.
+
+
 ## Color Palettes
 
 - **Brand Indigo**: `bg-brand-indigo` / `text-brand-indigo` (Main Actions / Status)

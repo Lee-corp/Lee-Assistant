@@ -255,15 +255,16 @@ async def create_opp_message(
 @router.get("/messages/{opportunity_id}", response_model=list[MessageRead])
 async def get_messages(
     opportunity_id: str,
+    skip: int = 0,
+    limit: int = 20,
     current_user: dict = Depends(get_current_user),
 ):
     user_id = current_user["user_id"]
 
     async with get_db_read_session() as session:
-        # Find the user-opportunity link with conversation
+        # Find the user-opportunity link to get conversation_id
         stmt = (
             select(UserOpportunity)
-            .options(selectinload(UserOpportunity.conversation).selectinload(Conversation.messages))
             .where(
                 UserOpportunity.opportunity_id == opportunity_id,
                 UserOpportunity.user_id == user_id,
@@ -272,17 +273,27 @@ async def get_messages(
         result = await session.execute(stmt)
         user_opp = result.scalar_one_or_none()
 
-    if not user_opp:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="The current opportunity is not assigned to the current user.",
+        if not user_opp:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="The current opportunity is not assigned to the current user.",
+            )
+
+        if not user_opp.conversation_id:
+            return []
+
+        msg_stmt = (
+            select(Message)
+            .where(Message.conversation_id == user_opp.conversation_id)
+            .order_by(Message.created_at.desc())
+            .offset(skip)
+            .limit(limit)
         )
+        msg_result = await session.execute(msg_stmt)
+        messages = msg_result.scalars().all()
 
-    if not user_opp.conversation:
-        return []
-
-    messages = sorted(user_opp.conversation.messages, key=lambda m: m.created_at)
-    return messages
+    role_priority = {"system": 0, "user": 1, "assistant": 2, "error": 3}
+    return sorted(messages, key=lambda m: (m.created_at, role_priority.get(m.role, 4)))
 
 
 @router.post("/messages/{opportunity_id}", response_model=ChatResponse)
@@ -345,7 +356,7 @@ async def send_message(
         if raw_agent_msgs:
             message_history = deserialize_message_history(raw_agent_msgs)
             logger.info(
-                "Loaded %d message(s) for response_agent history (conv %s)",
+                "Loaded %d message(s) for default_agent history (conv %s)",
                 len(message_history), conversation_id,
             )
 

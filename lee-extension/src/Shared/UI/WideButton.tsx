@@ -6,11 +6,16 @@ export type WideButtonVariant =
   | "outlined-secondary"
   | "salesforce"
   | "danger"
+  | "danger-outline"
   | "success"
+  | "success-outline"
   | "transparent"
+
+type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl"
 
 interface WideButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: WideButtonVariant
+  size?: ButtonSize
   icon?: ReactNode
   iconRight?: boolean
   label?: string
@@ -19,6 +24,7 @@ interface WideButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
 
 export const WideButton: React.FC<WideButtonProps> = ({
   variant = "primary",
+  size = "md",
   icon,
   iconRight = false,
   label,
@@ -35,11 +41,22 @@ export const WideButton: React.FC<WideButtonProps> = ({
     "outlined-secondary": "bg-white border border-gray-200 text-brand-gray hover:bg-brand-gray-light hover:text-gray-600 focus:ring-gray-100",
     salesforce: "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-100",
     danger: "bg-brand-rose text-white hover:bg-rose-600 focus:ring-rose-200",
+    "danger-outline": "bg-transparent border border-brand-rose text-brand-rose hover:bg-brand-rose hover:text-white focus:ring-rose-200",
     success: "bg-brand-emerald text-white hover:bg-emerald-600 focus:ring-emerald-200",
+    "success-outline": "bg-transparent border border-brand-emerald text-brand-emerald hover:bg-brand-emerald hover:text-white focus:ring-emerald-200",
     transparent: "bg-transparent text-brand-gray hover:bg-brand-gray-light hover:text-gray-600 focus:ring-gray-100"
   }
 
-  const baseClasses = "group flex items-center justify-center w-full h-9 rounded-full text-xs font-bold transition-all duration-200 ease-in-out shadow-sm outline-none focus:ring-2 disabled:opacity-70 disabled:cursor-not-allowed"
+  const sizeClasses: Record<ButtonSize, { base: string; text: string; icon: string }> = {
+    xs: { base: "h-7", text: "text-[10px]", icon: "w-4 h-4" },
+    sm: { base: "h-8", text: "text-[11px]", icon: "w-4 h-4" },
+    md: { base: "h-9", text: "text-xs", icon: "w-5 h-5" },
+    lg: { base: "h-11", text: "text-xs", icon: "w-6 h-6" },
+    xl: { base: "h-14", text: "text-xs", icon: "w-7 h-7" }
+  }
+
+  const currentSize = sizeClasses[size]
+  const baseClasses = `group flex items-center justify-center w-full ${currentSize.base} ${currentSize.text} rounded-full font-semibold transition-all duration-200 ease-in-out shadow-sm outline-none focus:ring-2 disabled:opacity-70 disabled:cursor-not-allowed`
 
   return (
     <button
@@ -49,7 +66,7 @@ export const WideButton: React.FC<WideButtonProps> = ({
     >
       {loading ? (
         <div className="flex items-center justify-center space-x-2">
-          <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+          <div className={`${size === "xs" || size === "sm" ? "w-4 h-4" : "w-5 h-5"} border-2 border-current border-t-transparent rounded-full animate-spin`}></div>
           {label && <span className="opacity-80">Please wait...</span>}
         </div>
       ) : (

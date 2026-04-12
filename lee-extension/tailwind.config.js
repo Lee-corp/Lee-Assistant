@@ -47,6 +47,11 @@ module.exports = {
         "brand-rose": "#F43F5E",
         "brand-gray": "#9CA3AF",
         "brand-gray-light": "#F9FAFB",
+        
+        // Semantic Aliases
+        "danger": "#F43F5E", // brand-rose
+        "success": "#059669", // brand-emerald
+        "info": "#4F46E5", // brand-indigo
       },
       fontFamily: {
         sans: ['Outfit', 'Inter', 'sans-serif'],
@@ -62,11 +67,16 @@ module.exports = {
         'float': 'float 6s ease-in-out infinite',
         'bounce': 'bounce 1s infinite',
         'spin-slow': 'spin 3s linear infinite',
+        'vocal-wave': 'vocal-wave 1s ease-in-out infinite',
       },
       keyframes: {
         'pulse-purple': {
           '0%, 100%': { backgroundColor: 'rgba(168, 85, 246, 0.1)' },
           '50%': { backgroundColor: 'rgba(168, 85, 246, 0.3)' },
+        },
+        'vocal-wave': {
+          '0%, 100%': { transform: 'scaleY(0.4)', opacity: '0.5' },
+          '50%': { transform: 'scaleY(1)', opacity: '1' },
         },
         'fade-in': {
           '0%': { opacity: '0' },
@@ -132,43 +142,43 @@ module.exports = {
       typography: (theme) => ({
         DEFAULT: {
           css: {
-            color: theme('colors.gray.300'),
+            color: theme('colors.gray.800'),
             a: {
-              color: theme('colors.purple.400'),
+              color: theme('colors.indigo.600'),
               '&:hover': {
-                color: theme('colors.purple.300'),
+                color: theme('colors.indigo.500'),
               },
             },
             h1: {
-              color: theme('colors.white'),
+              color: theme('colors.gray.900'),
               marginTop: '1.5em',
               marginBottom: '0.5em',
             },
             h2: {
-              color: theme('colors.white'),
+              color: theme('colors.gray.900'),
               marginTop: '1.5em',
               marginBottom: '0.5em',
             },
             h3: {
-              color: theme('colors.white'),
+              color: theme('colors.gray.900'),
               marginTop: '1.5em',
               marginBottom: '0.5em',
             },
             h4: {
-              color: theme('colors.white'),
+              color: theme('colors.gray.900'),
               marginTop: '1.5em',
               marginBottom: '0.5em',
             },
             p: {
-              color: theme('colors.gray.300'),
+              color: theme('colors.gray.700'),
               marginTop: '1em',
               marginBottom: '1em',
             },
             li: {
-              color: theme('colors.gray.300'),
+              color: theme('colors.gray.700'),
             },
             strong: {
-              color: theme('colors.white'),
+              color: theme('colors.gray.900'),
             },
             blockquote: {
               color: theme('colors.gray.400'),
@@ -183,6 +193,9 @@ module.exports = {
             pre: {
               backgroundColor: theme('colors.indigo.950'),
               color: theme('colors.gray.300'),
+              overflowX: 'auto',
+              maxWidth: '100%',
+              borderRadius: '0.75rem',
             },
             hr: {
               borderColor: theme('colors.indigo.700'),
@@ -204,5 +217,5 @@ module.exports = {
       }),
     },
   },
-  plugins: [],
+  plugins: [require("@tailwindcss/typography")],
 };
