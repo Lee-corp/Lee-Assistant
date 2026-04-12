@@ -14,6 +14,7 @@ from app.routers.auth import router as auth_router
 from app.routers.users import router as users_router
 from app.routers.opportunities import router as opportunities_router
 from app.routers.chat import router as chat_router
+from app.routers.reminders import router as reminders_router
 
 logger = logging.getLogger(__name__)
 limiter = Limiter(key_func=get_remote_address)
@@ -69,6 +70,7 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(opportunities_router)
 app.include_router(chat_router)
+app.include_router(reminders_router)
 
 
 @limiter.limit("10/minute")

@@ -10,11 +10,11 @@ interface OpportunityEditProps {
   onSuccess?: (updatedOpp: Opportunity) => void;
 }
 
-export const OpportunityEdit: React.FC<OpportunityEditProps> = ({ 
-  opportunity, 
-  isOpen, 
+export const OpportunityEdit: React.FC<OpportunityEditProps> = ({
+  opportunity,
+  isOpen,
   onClose,
-  onSuccess 
+  onSuccess
 }) => {
   const formRef = useRef<{ submit: () => void }>(null);
   const { update, isUpdating } = useOpportunityUpdate(opportunity.id, {

@@ -12,7 +12,7 @@ export interface ActiveWidget {
   opportunity?: Opportunity
 }
 
-export interface DashboardNav {
+export interface WidgetManagerNav {
   isDrawerOpen: boolean
   setIsDrawerOpen: (open: boolean) => void
   toggleDrawer: () => void
@@ -49,7 +49,6 @@ export const useRoutingState = <State = unknown>(
     ) => {
       if (areaName !== 'sync') return
 
-      // Reset dashboard on logout (token removal)
       if (changes[TOKEN_KEY] && !changes[TOKEN_KEY].newValue) {
         setActiveWidget(null);
         setIsDrawerOpen(false);
@@ -134,7 +133,7 @@ interface RoutingContextProps<State = unknown> {
   navigate: (to: To, options?: { state: State | undefined }) => void,
   goBack: () => void,
   state: State | undefined,
-  dashboardNav: DashboardNav
+  dashboardNav: WidgetManagerNav
 }
 
 const RoutingContext = createContext<RoutingContextProps | undefined>(undefined)
@@ -152,7 +151,7 @@ export const RoutingProvider = ({ children }: { children: ReactNode }) => {
   const [activeWidget, setActiveWidget] = useState<ActiveWidget | null>(null)
   const [isSidebarHovered, setIsSidebarHovered] = useState(false)
 
-  const dashboardNav: DashboardNav = {
+  const dashboardNav: WidgetManagerNav = {
     isDrawerOpen,
     setIsDrawerOpen,
     toggleDrawer: () => setIsDrawerOpen(prev => !prev),

@@ -25,4 +25,5 @@ class UserRead(UserBase):
 class UserInfoResponse(BaseModel):
     id: str
     is_connected_to_sf: bool
+    sf_instance_url: str | None = None
     created_at: datetime

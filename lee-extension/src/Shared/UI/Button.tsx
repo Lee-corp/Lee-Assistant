@@ -10,6 +10,9 @@ export type ButtonVariant =
   | "success"
   | "success-outline"
   | "transparent"
+  | "salesforce-outlined"
+  | "ai-assistant"
+  | "outlined"
 
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl"
 
@@ -51,7 +54,10 @@ export const Button: React.FC<ButtonProps> = ({
     "danger-outline": "bg-transparent border border-brand-rose text-brand-rose hover:bg-brand-rose hover:text-white focus:ring-rose-200",
     success: "bg-brand-emerald text-white hover:bg-emerald-600 focus:ring-emerald-200",
     "success-outline": "bg-transparent border border-brand-emerald text-brand-emerald hover:bg-brand-emerald hover:text-white focus:ring-emerald-200",
-    transparent: "bg-transparent text-brand-gray hover:bg-brand-gray-light hover:text-gray-600 focus:ring-gray-100"
+    transparent: "bg-transparent text-brand-gray hover:bg-brand-gray-light hover:text-gray-600 focus:ring-gray-100",
+    "salesforce-outlined": "bg-transparent border border-brand-gray-light text-brand-gray hover:bg-brand-gray-light hover:text-gray-600 focus:ring-gray-100",
+    "ai-assistant": "bg-brand-indigo text-white hover:bg-indigo-700 focus:ring-brand-indigo/20",
+    "outlined": "bg-transparent border border-brand-gray-light text-brand-gray hover:bg-brand-gray-light hover:text-gray-600 focus:ring-gray-100"
   }
 
   const sizeClasses: Record<ButtonSize, { base: string; icon: string; text: string; padding: string; width: string }> = {
