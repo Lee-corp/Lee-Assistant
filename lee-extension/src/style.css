@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 body {
-  @apply text-black;
+  @apply text-black font-sans;
 }
 
 @keyframes pulseZoom {

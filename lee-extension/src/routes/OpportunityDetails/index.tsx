@@ -20,7 +20,6 @@ const OpportunityDetails = ({
   onCloseWidget?: () => void
 }) => {
   const { state, goBack, navigate } = useRouting<{ opportunity: Opportunity }>();
-
   const opportunity = isWidget ? widgetOpportunity : state?.opportunity;
 
   const [showEditModal, setShowEditModal] = useState(false);
@@ -72,8 +71,8 @@ const OpportunityDetails = ({
           <OpportunityDetailCard
             opportunity={opportunity}
           />
-          
-          <MeddicSection 
+
+          <MeddicSection
             opportunity={opportunity}
           />
 

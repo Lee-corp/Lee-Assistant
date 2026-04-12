@@ -77,8 +77,8 @@ export const DropDown: React.FC<DropDownProps> = ({
                   setIsOpen(false)
                 }}
                 className={`w-full text-left px-3 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 ${option.value === value
-                    ? "text-brand-indigo bg-brand-indigo/5"
-                    : "text-slate-600 hover:bg-gray-50 hover:text-slate-900"
+                  ? "text-brand-indigo bg-brand-indigo/5"
+                  : "text-slate-600 hover:bg-gray-50 hover:text-slate-900"
                   }`}
               >
                 {option.label}

@@ -1,6 +1,5 @@
 import React from "react"
 import {
-  useDashboardContext,
   useOpportunitiesContext,
   useRouting,
   useSync
@@ -11,8 +10,8 @@ import {
 } from "~Shared/UI"
 
 export const OpportunitiesHeader: React.FC = () => {
-  const { navigate } = useRouting()
-  const { toggleDrawer } = useDashboardContext()
+  const { navigate, dashboardNav } = useRouting()
+  const { toggleDrawer } = dashboardNav
   const { isInitialLoading, total, isConnectedToSF } = useOpportunitiesContext()
 
   const {

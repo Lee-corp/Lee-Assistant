@@ -16,6 +16,8 @@ export type ButtonVariant =
 
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl"
 
+export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl"
+
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
