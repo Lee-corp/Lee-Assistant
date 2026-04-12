@@ -56,8 +56,8 @@ export const DropDown: React.FC<DropDownProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-4 py-2 bg-gray-50/80 border border-transparent rounded-xl text-xs font-bold text-slate-800 transition-all duration-200 hover:bg-gray-100/80 focus:bg-white focus:ring-4 focus:ring-brand-indigo/10 focus:border-brand-indigo/20 outline-none ${
-          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer active:scale-[0.98]"
+        className={`w-full flex items-center justify-between px-6 py-3 bg-brand-gray-light border border-gray-100 rounded-full text-xs font-medium text-slate-900 transition-all duration-300 hover:bg-white focus:bg-white focus:ring-4 focus:ring-brand-indigo/10 focus:border-brand-indigo/20 outline-none ${
+          disabled ? "opacity-70 cursor-not-allowed" : "cursor-pointer active:scale-[0.98]"
         } ${isOpen ? "bg-white ring-4 ring-brand-indigo/10 border-brand-indigo/20" : ""}`}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>

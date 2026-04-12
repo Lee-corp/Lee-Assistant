@@ -9,8 +9,10 @@ export const createConversation = async (opportunityId: string, threadId?: strin
   return response.data
 }
 
-export const getMessages = async (opportunityId: string) => {
-  const response = await clientV2.get(`/v2/chat/messages/${opportunityId}`)
+export const getMessages = async (opportunityId: string, skip: number = 0, limit: number = 20) => {
+  const response = await clientV2.get(`/v2/chat/messages/${opportunityId}`, {
+    params: { skip, limit }
+  })
 
   return response.data as ChatMessage[]
 }

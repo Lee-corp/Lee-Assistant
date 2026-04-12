@@ -3,7 +3,7 @@ import { useAuthContext } from "~Shared/Context";
 import { useEffect, useState } from "react";
 import { useRouting } from "~Shared/Context/RoutingContext";
 import { STATIC_BASE_URL } from "~Shared/Api";
-import { Button, Icons, WideButton, Input } from "~Shared/UI"
+import { Button, Icons, WideButton, Input, Checkbox } from "~Shared/UI"
 
 export const SignUp = () => {
   const { navigate, goBack } = useRouting()
@@ -198,6 +198,7 @@ export const SignUp = () => {
 
                 <WideButton
                   type="button"
+                  size="lg"
                   onClick={handleNextStep}
                   variant="primary"
                   label="Next Step"
@@ -218,12 +219,12 @@ export const SignUp = () => {
                   onBlur={() => setPasswordFocus(false)}
                   error={errors.password?.message}
                 />
-                
+
                 {password && (
                   <div className="mt-2 ml-4 flex items-center space-x-2">
-                      <div className="h-1 flex-1 bg-gray-100 rounded-full overflow-hidden">
-                        <div className={`h-full transition-all duration-500 ${getPasswordStrength().text === 'Strong' ? 'w-full bg-brand-emerald' : getPasswordStrength().text === 'Good' ? 'w-2/3 bg-amber-500' : getPasswordStrength().text === 'Fair' ? 'w-1/3 bg-orange-500' : 'w-1/4 bg-brand-rose'}`} />
-                      </div>
+                    <div className="h-1 flex-1 bg-gray-100 rounded-full overflow-hidden">
+                      <div className={`h-full transition-all duration-500 ${getPasswordStrength().text === 'Strong' ? 'w-full bg-brand-emerald' : getPasswordStrength().text === 'Good' ? 'w-2/3 bg-amber-500' : getPasswordStrength().text === 'Fair' ? 'w-1/3 bg-orange-500' : 'w-1/4 bg-brand-rose'}`} />
+                    </div>
                     <span className={`text-[10px] font-bold uppercase tracking-wider ${getPasswordStrength().color}`}>
                       {getPasswordStrength().text}
                     </span>
@@ -258,33 +259,29 @@ export const SignUp = () => {
                   error={errors.confirmPassword?.message}
                 />
 
-                <div className="flex items-start space-x-3 px-3 py-2">
-                  <div className="relative flex items-center">
-                    <input
-                      type="checkbox"
-                      id="acceptPrivacy"
-                      {...register("acceptPrivacy", {
-                        required: "Required"
-                      })}
-                      disabled={isLoading}
-                      className="w-4 h-4 text-brand-indigo border-gray-300 rounded-md focus:ring-brand-indigo/20 transition-all duration-200"
-                    />
-                  </div>
-                  <label htmlFor="acceptPrivacy" className="text-xs text-brand-gray font-medium leading-tight">
-                    By creating an account, you accept our{" "}
-                    <a
-                      href={`${STATIC_BASE_URL}/privacy-policy/privacy-policy.pdf`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-brand-indigo hover:underline font-bold"
-                    >
-                      Privacy Policy
-                    </a>
-                  </label>
-                </div>
-                {errors.acceptPrivacy && (
-                  <p className="text-xs text-brand-rose font-bold uppercase tracking-wide ml-4">Please accept the Privacy Policy</p>
-                )}
+                <Checkbox
+                  id="acceptPrivacy"
+                  {...register("acceptPrivacy", {
+                    required: "Please accept the Privacy Policy"
+                  })}
+                  disabled={isLoading}
+                  error={errors.acceptPrivacy?.message}
+                  className="px-3"
+                  size="sm"
+                  label={
+                    <>
+                      By creating an account, you accept our{" "}
+                      <a
+                        href={`${STATIC_BASE_URL}/privacy-policy/privacy-policy.pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand-indigo hover:underline font-bold"
+                      >
+                        Privacy Policy
+                      </a>
+                    </>
+                  }
+                />
 
                 <WideButton
                   type="submit"

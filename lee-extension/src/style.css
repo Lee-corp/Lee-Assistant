@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 body {
-  @apply text-black;
+  @apply text-black font-sans;
 }
 
 @keyframes pulseZoom {
@@ -73,4 +73,60 @@ body {
   background: linear-gradient(to right, #f6f7f8 8%, #edeef1 18%, #f6f7f8 33%);
   background-size: 800px 104px;
   animation: shimmer 2s linear infinite;
+}
+
+@keyframes capeReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+    -webkit-mask-size: 100% 200%;
+    mask-size: 100% 200%;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    -webkit-mask-image: linear-gradient(to bottom, black 100%, black 100%);
+    mask-image: linear-gradient(to bottom, black 100%, black 100%);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-position: 0 0%;
+    mask-position: 0 0%;
+  }
+}
+
+@keyframes capeRevealUser {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 50%, black 50%);
+    mask-image: linear-gradient(to bottom, transparent 50%, black 50%);
+    -webkit-mask-size: 100% 200%;
+    mask-size: 100% 200%;
+    -webkit-mask-position: 0 0%;
+    mask-position: 0 0%;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    -webkit-mask-image: linear-gradient(to bottom, black 100%, black 100%);
+    mask-image: linear-gradient(to bottom, black 100%, black 100%);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+  }
+}
+
+.animate-reveal-top {
+  position: relative;
+  animation: capeReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-reveal-user {
+  position: relative;
+  animation: capeRevealUser 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

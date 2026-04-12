@@ -11,9 +11,9 @@ export class OpportunityRawData {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Salesforce Opportunity ID - unique to avoid duplicates
-  @Column({ name: 'source_id', unique: true })
-  sourceId: string;
+  // Foreign key to Opportunity - unique to avoid duplicates
+  @Column({ name: 'opportunity_id', unique: true })
+  opportunityId: string;
 
   // Timestamp of when this data was synced from Salesforce
   @Column({ type: 'timestamp', name: 'synced_at' })

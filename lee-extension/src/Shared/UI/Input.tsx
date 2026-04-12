@@ -1,15 +1,19 @@
 import React, { forwardRef, type InputHTMLAttributes, type ReactNode } from "react"
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+interface InputProps extends React.InputHTMLAttributes<HTMLInputElement | HTMLTextAreaElement> {
   label?: string
   error?: string
   leftIcon?: ReactNode
   rightElement?: ReactNode
   containerClassName?: string
+  long?: boolean
+  rows?: number
 }
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, leftIcon, rightElement, className = "", containerClassName = "", ...props }, ref) => {
+export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputProps>(
+  ({ label, error, leftIcon, rightElement, className = "", containerClassName = "", long = false, ...props }, ref) => {
+    const Component = long ? "textarea" : "input"
+    
     return (
       <div className={`w-full flex flex-col space-y-1.5 ${containerClassName}`}>
         {label && (
@@ -20,20 +24,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         <div className="relative flex items-center group">
           {leftIcon && (
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-brand-gray group-focus-within:text-brand-indigo transition-colors duration-300">
+            <div className={`absolute left-0 pl-4 flex items-center pointer-events-none text-brand-gray group-focus-within:text-brand-indigo transition-colors duration-300 ${long ? "top-4" : "inset-y-0"}`}>
               {leftIcon}
             </div>
           )}
 
-          <input
-            ref={ref}
+          <Component
+            ref={ref as any}
             className={`
               w-full 
               ${leftIcon ? "pl-11" : "px-6"} 
               ${rightElement ? "pr-11" : "pr-6"} 
-              py-3 
+              ${long ? "py-4 rounded-3xl min-h-[100px] resize-none" : "py-3 rounded-full"} 
               bg-brand-gray-light 
-              rounded-full 
               border border-gray-100 
               focus:bg-white 
               focus:ring-4 focus:ring-brand-indigo/10 
@@ -46,11 +49,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               ${error ? "border-brand-rose/50 bg-brand-rose/5" : ""}
               ${className}
             `}
-            {...props}
+            {...(props as any)}
           />
 
           {rightElement && (
-            <div className="absolute inset-y-0 right-0 pr-4 flex items-center">
+            <div className={`absolute right-0 pr-4 flex items-center ${long ? "top-4" : "inset-y-0"}`}>
               {rightElement}
             </div>
           )}

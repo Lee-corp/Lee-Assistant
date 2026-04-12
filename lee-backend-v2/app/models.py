@@ -192,7 +192,7 @@ class OpportunityRawData(Base):
     __tablename__ = "opportunity_raw_data"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
-    opportunity_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"))
+    opportunity_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"), unique=True)
     synced_at: Mapped[datetime] = mapped_column(DateTime)
     raw_data: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

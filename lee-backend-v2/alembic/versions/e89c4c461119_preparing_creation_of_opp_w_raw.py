@@ -45,8 +45,25 @@ def upgrade() -> None:
                nullable=False)
 
     # Clean up old source_id column
-    op.drop_index(op.f('IDX_opportunity_raw_data_source_id'), table_name='opportunity_raw_data')
-    op.drop_constraint(op.f('UQ_opportunity_raw_data_source_id'), 'opportunity_raw_data', type_='unique')
+    # Defensive drop: check for existing indices/constraints on source_id
+    conn = op.get_bind()
+    inspector = sa.inspect(conn)
+    
+    # Drop any unique constraint that includes 'source_id'
+    unique_constraints = inspector.get_unique_constraints('opportunity_raw_data')
+    for constraint in unique_constraints:
+        if 'source_id' in constraint['column_names']:
+            op.drop_constraint(constraint['name'], 'opportunity_raw_data', type_='unique')
+    
+    # Re-inspect as dropping constraints often automatically drops associated indices
+    inspector = sa.inspect(conn)
+    
+    # Drop any remaining index that includes 'source_id'
+    indexes = inspector.get_indexes('opportunity_raw_data')
+    for idx in indexes:
+        if 'source_id' in idx['column_names']:
+            op.drop_index(idx['name'], table_name='opportunity_raw_data')
+
     op.create_foreign_key(None, 'opportunity_raw_data', 'opportunities', ['opportunity_id'], ['id'], ondelete='CASCADE')
     op.drop_column('opportunity_raw_data', 'source_id')
 
@@ -69,7 +86,14 @@ def downgrade() -> None:
     op.alter_column('opportunity_raw_data', 'source_id', nullable=False)
 
     # Restore old constraints and drop opportunity_id
-    op.drop_constraint(None, 'opportunity_raw_data', type_='foreignkey')  # type: ignore[arg-type]
+    # Defensive drop of foreign key
+    conn = op.get_bind()
+    inspector = sa.inspect(conn)
+    fks = inspector.get_foreign_keys('opportunity_raw_data')
+    for fk in fks:
+        if 'opportunity_id' in fk['referred_columns'] or 'opportunity_id' in fk['constrained_columns']:
+             op.drop_constraint(fk['name'], 'opportunity_raw_data', type_='foreignkey')
+    
     op.create_unique_constraint(op.f('UQ_opportunity_raw_data_source_id'), 'opportunity_raw_data', ['source_id'], postgresql_nulls_not_distinct=False)
     op.create_index(op.f('IDX_opportunity_raw_data_source_id'), 'opportunity_raw_data', ['source_id'], unique=False)
     op.drop_column('opportunity_raw_data', 'opportunity_id')

@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { useAuthContext, useDashboardContext, useRouting } from "~Shared/Context"
+import { useAuthContext, useRouting } from "~Shared/Context"
 import { Icons, Button } from "~Shared/UI"
 
 interface MenuItem {
@@ -13,10 +13,10 @@ interface MenuItem {
 }
 
 export const SideBar: React.FC = () => {
-  const { navigate } = useRouting()
+  const { navigate, dashboardNav } = useRouting()
+  const { isDrawerOpen, setIsDrawerOpen, setIsSidebarHovered } = dashboardNav
   const location = useLocation()
   const { logout } = useAuthContext()
-  const { isDrawerOpen, setIsDrawerOpen, setIsSidebarHovered } = useDashboardContext()
   const [isHovered, setIsHovered] = useState(false)
 
   const handleHover = (hovered: boolean) => {

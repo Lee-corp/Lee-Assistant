@@ -260,21 +260,10 @@ export class OpportunityService {
     };
   }
 
-  async getRawDataBySourceId(sourceId?: string): Promise<OpportunityRawData | null> {
-    if (!sourceId) return null;
-
-    const rawData = await this.opportunityRawDataRepository.findOne({ where: { sourceId } });
-    this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`);
-    return rawData;
-  }
-
   async getRawDataByOpportunityId(opportunityId: string): Promise<OpportunityRawData | null> {
-    const opportunity = await this.opportunityRepository.findOne({ where: { id: opportunityId } });
-    if (!opportunity) {
-      this.logger.warn(`Opportunity '${opportunityId}' not found`);
-      return null;
-    }
-    return this.getRawDataBySourceId(opportunity.salesforceOpportunityId);
+    const rawData = await this.opportunityRawDataRepository.findOne({ where: { opportunityId } });
+    this.logger.log(`Returning raw data for opportunity '${opportunityId}': ${rawData ? 'found' : 'not found'}`);
+    return rawData;
   }
 
   async getOpportunityByIdForUser(userId: string, opportunityId: string): Promise<Opportunity | undefined> {
@@ -514,9 +503,11 @@ export class OpportunityService {
         const rawDataJsons = batch.map((r) => JSON.stringify(r));
         await manager.query(
           `
-          INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
-          SELECT * FROM unnest($1::text[], $2::timestamp[], $3::jsonb[])
-          ON CONFLICT (source_id) DO UPDATE
+          INSERT INTO opportunity_raw_data (opportunity_id, synced_at, raw_data)
+          SELECT o.id, t.synced_at, t.raw_data
+          FROM unnest($1::text[], $2::timestamp[], $3::jsonb[]) AS t(source_id, synced_at, raw_data)
+          JOIN opportunities o ON o.source_id = t.source_id
+          ON CONFLICT (opportunity_id) DO UPDATE
           SET
             synced_at = EXCLUDED.synced_at,
             raw_data = EXCLUDED.raw_data,
@@ -1165,9 +1156,10 @@ ${rawDataSection}
       for (const raw of rawRecords) {
         await queryRunner.query(
           `
-          INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
-          VALUES ($1, $2, $3)
-          ON CONFLICT (source_id) DO UPDATE SET
+          INSERT INTO opportunity_raw_data (opportunity_id, synced_at, raw_data)
+          SELECT o.id, $2, $3
+          FROM opportunities o WHERE o.source_id = $1
+          ON CONFLICT (opportunity_id) DO UPDATE SET
             synced_at = EXCLUDED.synced_at,
             raw_data = EXCLUDED.raw_data,
             updated_at = now()
