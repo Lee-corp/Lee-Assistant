@@ -85,7 +85,7 @@ export const ChatScreen = ({
             <p className="text-brand-indigo font-bold uppercase tracking-wider text-xs">Loading conversation...</p>
           </div>
         </div>
-      </div>
+      </div >
     );
   }
 
@@ -110,13 +110,15 @@ export const ChatScreen = ({
         resolveConfirmationError={resolveConfirmationError}
       />
 
-      {(hasMessages || newMessage.isLoading) && (
-        <ChatInput
-          onSendMessage={handleSendMessage}
-          disabled={isInputDisabled}
-        />
-      )}
-    </div>
+      {
+        (hasMessages || newMessage.isLoading) && (
+          <ChatInput
+            onSendMessage={handleSendMessage}
+            disabled={isInputDisabled}
+          />
+        )
+      }
+    </div >
   );
 };
 

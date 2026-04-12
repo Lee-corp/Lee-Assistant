@@ -221,7 +221,7 @@ export const ConnectingSF = () => {
               onClick={handleFinished}
               variant="primary"
               size="lg"
-              label="Enter Widget Manager"
+              label="Enter Dashboard"
             />
           )}
 
@@ -259,21 +259,23 @@ export const ConnectingSF = () => {
         )}
       </div>
 
-      <div className="px-8 pb-10 flex flex-col space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-500">
+      {/* Footer Controls */}
+      <div className="absolute bottom-10 left-0 right-0 px-8 flex flex-col items-center">
         {syncStep === "syncing" && (
-          <WideButton
+          <button
             onClick={handleSkipImport}
-            variant="transparent"
-            label="Skip and Finish Later"
-            className="text-[10px] uppercase tracking-widest text-brand-gray/60 hover:text-brand-gray"
-          />
+            className="text-[10px] uppercase font-semibold tracking-widest text-brand-gray/60 hover:text-slate-900 transition-colors"
+          >
+            Skip and Finish Later
+          </button>
         )}
         {(syncStep === "authorizing" || syncStep === "error") && (
-          <WideButton
+          <button
             onClick={goBack}
-            variant="secondary"
-            label="Cancel and Return"
-          />
+            className="text-[10px] uppercase font-semibold tracking-widest text-brand-gray/60 hover:text-slate-900 transition-colors"
+          >
+            Cancel and Return
+          </button>
         )}
       </div>
     </div>

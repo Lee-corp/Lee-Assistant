@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 
 import { sourceLabels, type OpportunitySource } from "~Shared/Api"
 import { useOpportunitiesContext } from "~Shared/Context"
@@ -38,6 +38,24 @@ export const FilterBar = () => {
   const { filters, setFilters, isInitialLoading, resetFilters } = useOpportunitiesContext()
   const { isFiltersDisplayed, hideFilters, showFilters } = useUserPreferences()
   const [isSortVisible, setIsSortVisible] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isFiltersDisplayed &&
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        hideFilters()
+      }
+    }
+    
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+    }
+  }, [isFiltersDisplayed, hideFilters])
 
   const handleToggleFilters = () =>
     isFiltersDisplayed ? hideFilters() : showFilters()
@@ -45,7 +63,7 @@ export const FilterBar = () => {
   const hasActiveFilters = filters.status !== "all" || filters.source !== "all"
 
   return (
-    <div className="relative">
+    <div className="relative" ref={containerRef}>
       <Button
         variant={isFiltersDisplayed ? "primary" : "secondary"}
         onClick={handleToggleFilters}

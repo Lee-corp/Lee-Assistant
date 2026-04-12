@@ -133,105 +133,107 @@ export const MessagesList = ({
           </div>
         )}
 
-        {(() => {
-          const allMessages: any[] = [...(messages || [])];
+        {
+          (() => {
+            const allMessages: any[] = [...(messages || [])];
 
-          // Pre-scan chronologically: find which [confirmation_requested] messages
-          // were actually resolved (followed by [confirmation_resolved]).
-          const resolvedConfirmationIds = new Set<string>();
-          for (let i = 0; i < allMessages.length - 1; i++) {
-            const curr = allMessages[i];
-            const next = allMessages[i + 1];
-            if (
-              curr.role === 'assistant' &&
-              curr.content?.startsWith('[confirmation_requested:') &&
-              next.role === 'user' &&
-              next.content === '[confirmation_resolved]'
-            ) {
-              resolvedConfirmationIds.add(curr.id);
+            // Pre-scan chronologically: find which [confirmation_requested] messages
+            // were actually resolved (followed by [confirmation_resolved]).
+            const resolvedConfirmationIds = new Set<string>();
+            for (let i = 0; i < allMessages.length - 1; i++) {
+              const curr = allMessages[i];
+              const next = allMessages[i + 1];
+              if (
+                curr.role === 'assistant' &&
+                curr.content?.startsWith('[confirmation_requested:') &&
+                next.role === 'user' &&
+                next.content === '[confirmation_resolved]'
+              ) {
+                resolvedConfirmationIds.add(curr.id);
+              }
             }
-          }
 
-          // Helper: parse confirmation payload from DB message content
-          const parseConfirmationContent = (content: string) => {
-            try {
-              const json = content.slice('[confirmation_requested:'.length, -1);
-              return JSON.parse(json) as { options: any[] };
-            } catch {
-              return null;
-            }
-          };
+            // Helper: parse confirmation payload from DB message content
+            const parseConfirmationContent = (content: string) => {
+              try {
+                const json = content.slice('[confirmation_requested:'.length, -1);
+                return JSON.parse(json) as { options: any[] };
+              } catch {
+                return null;
+              }
+            };
 
-          return allMessages.reverse().map((message: any) => {
-            const messageKey = message.id;
+            return allMessages.reverse().map((message: any) => {
+              const messageKey = message.id;
 
-            if (message.role === 'user') {
-              if (message.content === '[confirmation_resolved]') return null;
-              return <UserMessage key={messageKey} content={message.content} isVocal={message.isVocal} attachments={message.attachments} />;
-            } else if (message.role === 'error') {
-              return <ErrorMessage key={messageKey} message={message.content} retryAction={() => { }} />;
-            } else if (message.role === 'system') {
-              return <SystemMessage key={messageKey} message={message.content} type={message.type} />;
-            } else {
-              // DB-persisted confirmation message
-              const isDbConfirmation = message.content?.startsWith('[confirmation_requested:');
-              const isLegacyConfirmation = message.content === '[confirmation_requested]';
+              if (message.role === 'user') {
+                if (message.content === '[confirmation_resolved]') return null;
+                return <UserMessage key={messageKey} content={message.content} isVocal={message.isVocal} attachments={message.attachments} />;
+              } else if (message.role === 'error') {
+                return <ErrorMessage key={messageKey} message={message.content} retryAction={() => { }} />;
+              } else if (message.role === 'system') {
+                return <SystemMessage key={messageKey} message={message.content} type={message.type} />;
+              } else {
+                // DB-persisted confirmation message
+                const isDbConfirmation = message.content?.startsWith('[confirmation_requested:');
+                const isLegacyConfirmation = message.content === '[confirmation_requested]';
 
-              if (isDbConfirmation || isLegacyConfirmation) {
-                const isResolved = resolvedConfirmationIds.has(message.id);
+                if (isDbConfirmation || isLegacyConfirmation) {
+                  const isResolved = resolvedConfirmationIds.has(message.id);
 
-                if (isResolved) {
-                  return (
-                    <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
-                      Action confirmed.
-                    </p>
-                  );
+                  if (isResolved) {
+                    return (
+                      <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
+                        Action confirmed.
+                      </p>
+                    );
+                  }
+
+                  // Unresolved — reconstruct the ConfirmationMessage from stored JSON
+                  const parsed = isDbConfirmation ? parseConfirmationContent(message.content) : null;
+                  if (parsed?.options) {
+                    return (
+                      <ConfirmationMessage
+                        key={messageKey}
+                        options={parsed.options}
+                        onResolve={(decisions) => handleResolve(message.id, decisions)}
+                        isLoading={isResolvingConfirmation && currentResolvingMessageId === message.id}
+                        error={currentResolvingMessageId === message.id ? resolveConfirmationError : null}
+                        resolved={undefined}
+                      />
+                    );
+                  }
+                  // Legacy format without JSON — hide it
+                  return null;
                 }
 
-                // Unresolved — reconstruct the ConfirmationMessage from stored JSON
-                const parsed = isDbConfirmation ? parseConfirmationContent(message.content) : null;
-                if (parsed?.options) {
+                // In-session confirmation (in cache, not yet persisted to DB)
+                if (message.type === 'confirmation' && message.confirmation) {
+                  if (message.resolved) {
+                    return (
+                      <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
+                        Action confirmed.
+                      </p>
+                    );
+                  }
+
                   return (
                     <ConfirmationMessage
                       key={messageKey}
-                      options={parsed.options}
+                      options={message.confirmation.options}
                       onResolve={(decisions) => handleResolve(message.id, decisions)}
                       isLoading={isResolvingConfirmation && currentResolvingMessageId === message.id}
                       error={currentResolvingMessageId === message.id ? resolveConfirmationError : null}
-                      resolved={undefined}
+                      resolved={message.resolved}
                     />
                   );
                 }
-                // Legacy format without JSON — hide it
-                return null;
+
+                return <AssistantMessage key={messageKey} content={message.content} buttons={message.buttons} onButtonClick={() => { }} />;
               }
-
-              // In-session confirmation (in cache, not yet persisted to DB)
-              if (message.type === 'confirmation' && message.confirmation) {
-                if (message.resolved) {
-                  return (
-                    <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
-                      Action confirmed.
-                    </p>
-                  );
-                }
-
-                return (
-                  <ConfirmationMessage
-                    key={messageKey}
-                    options={message.confirmation.options}
-                    onResolve={(decisions) => handleResolve(message.id, decisions)}
-                    isLoading={isResolvingConfirmation && currentResolvingMessageId === message.id}
-                    error={currentResolvingMessageId === message.id ? resolveConfirmationError : null}
-                    resolved={message.resolved}
-                  />
-                );
-              }
-
-              return <AssistantMessage key={messageKey} content={message.content} buttons={message.buttons} onButtonClick={() => { }} />;
-            }
-          });
-        })()}
+            });
+          })()
+        }
 
 
         {/* Target for intersection to load older messages */}
@@ -245,7 +247,7 @@ export const MessagesList = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </div >
+    </div >
   );
 };
