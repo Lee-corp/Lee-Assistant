@@ -7,6 +7,7 @@ from lee_shared.core.database import get_db_read_session, get_db_transaction_ses
 from lee_backend_v2.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Opportunity, UserOpportunity
+from lee_shared.config import get_settings
 from lee_shared.schemas.opportunity import (
     OpportunityCreate,
     OpportunityRead,
@@ -236,4 +237,3 @@ async def generate_meddic_analysis(
         db_opp.meddic_analysis = result.output
         
     return MeddicResponse(meddic_analysis=result.output)
-

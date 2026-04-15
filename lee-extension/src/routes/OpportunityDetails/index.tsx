@@ -81,8 +81,8 @@ const OpportunityDetails = ({
             onDismiss={dismiss}
             dismissingIds={dismissingIds}
           />
-        </div>
-      </div>
+        </div >
+      </div >
 
       <OpportunityEdit
         opportunity={opportunity}
@@ -104,7 +104,7 @@ const OpportunityDetails = ({
         onConfirm={() => deleteOpp()}
         isLoading={isDeleting}
       />
-    </div>
+    </div >
   );
 };
 
