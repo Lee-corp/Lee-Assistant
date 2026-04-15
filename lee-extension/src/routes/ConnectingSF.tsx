@@ -221,7 +221,7 @@ export const ConnectingSF = () => {
               onClick={handleFinished}
               variant="primary"
               size="lg"
-              label="Enter Dashboard"
+              label="Enter Widget Manager"
             />
           )}
 

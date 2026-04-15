@@ -90,6 +90,19 @@ export const resolveConfirmation = async (
   return response.data as CreateOppResponse
 }
 
+export const resolveConfirmation = async (
+  opportunityId: string,
+  decisions: Record<string, boolean>
+): Promise<CreateOppResponse> => {
+  const response = await clientV2.post(
+    `/v2/chat/messages/${opportunityId}/resolve`,
+    {
+      decisions
+    }
+  )
+  return response.data as CreateOppResponse
+}
+
 export const transcribeAudio = async (audioBlob: Blob) => {
   const formData = new FormData()
   formData.append("audio", audioBlob, "recording.webm")

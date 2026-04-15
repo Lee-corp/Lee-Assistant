@@ -7,6 +7,7 @@ from lee_shared.core.database import get_db_read_session, get_db_transaction_ses
 from lee_shared.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Opportunity, UserOpportunity
+from lee_shared.config import get_settings
 from lee_shared.schemas.opportunity import (
     OpportunityCreate,
     OpportunityRead,
@@ -165,7 +166,6 @@ async def delete_opportunity(
             raise HTTPException(status_code=sc, detail=detail)
 
         await delete_opportunity_service(session, opp)
-
     if error:
         sc, detail = ERROR_MAP[error]
         raise HTTPException(status_code=sc, detail=detail)
@@ -233,4 +233,3 @@ async def generate_meddic_analysis(
         db_opp.meddic_analysis = result.output
         
     return MeddicResponse(meddic_analysis=result.output)
-
