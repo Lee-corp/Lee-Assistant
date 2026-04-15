@@ -26,10 +26,13 @@ from lee_backend_v2.services.opportunity import (
     create_opportunity as create_opportunity_service,
     update_opportunity as update_opportunity_service,
 )
-from app.services.prompting import get_active_prompt
+from lee_backend_v2.services.opportunity import (
+    create_opportunity as create_opportunity_service,
+    update_opportunity as update_opportunity_service,
+)
+from lee_shared.services.prompting import get_active_prompt
 from pydantic_ai import Agent
-from app.services.agent.dependencies import get_model, AgentDeps
-from app.models import Opportunity
+from lee_shared.services.agent.dependencies import get_model, AgentDeps
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -151,7 +154,6 @@ async def delete_opportunity(
             )
         )
         row = (await session.execute(stmt)).first()
-
         if not row:
             sc, detail = ERROR_MAP["not_found"]
             raise HTTPException(status_code=sc, detail=detail)
@@ -234,3 +236,4 @@ async def generate_meddic_analysis(
         db_opp.meddic_analysis = result.output
         
     return MeddicResponse(meddic_analysis=result.output)
+
