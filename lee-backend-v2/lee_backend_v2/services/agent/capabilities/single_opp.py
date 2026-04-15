@@ -1,3 +1,4 @@
+from datetime import timezone
 import re
 from datetime import datetime
 
@@ -5,8 +6,6 @@ from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from lee_shared.core.config import get_settings
 from lee_shared.services.opportunity import get_opportunity
-from sqlalchemy import select
-from lee_shared.models import Opportunity
 
 class SingleOppCapability(BaseCapability):
     @staticmethod
@@ -58,6 +57,9 @@ class SingleOppCapability(BaseCapability):
     - Creation date = {opp['creation_date']}
     - Close date = {opp['close_date']}
     Additional Salesforce data (custom fields and extended information):
-    The user's current local date and time is: {datetime.now().utc().isoformat()}.
+    The user's current local date and time is: {datetime.now(timezone.utc).isoformat()}.
     {raw_data_str}
     """
+
+# TODO: its not the user timezone that is used, it is the server timezone we have to fix it later
+

@@ -51,7 +51,7 @@ class ReminderCapability(BaseCapability):
                 reminder_lines.append(
                     f"  - ID: {r.id}, Title: \"{r.title}\", "
                     f"Description: \"{r.description}\", "
-                    f"Date: {r.reminder_date.utc().isoformat()}"
+                    f"Date: {r.reminder_date.isoformat()}"
                 )
             active_context = "\n".join(reminder_lines)
             return f"""
@@ -93,7 +93,7 @@ The user will always be asked to approve before the reminder is created.
                 description=reminder.description,
                 reminder_date=reminder.reminder_date,
             )
-            return f"Reminder '{result.title}' created successfully for {result.reminder_date.utc().isoformat()}."
+            return f"Reminder '{result.title}' created successfully for {result.reminder_date.isoformat()}."
         except Exception:
             return "Failed to create reminder"
 
@@ -129,7 +129,7 @@ The user will always be asked to approve before the reminder is created.
                 description=reminder.description,
                 reminder_date=reminder.reminder_date,
             )
-            return f"Reminder '{result.title}' updated successfully for {result.reminder_date.utc().isoformat()}."
+            return f"Reminder '{result.title}' updated successfully for {result.reminder_date.isoformat()}."
         except ValueError:
             return "Reminder not found or invalid"
         except PermissionError:

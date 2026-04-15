@@ -1,4 +1,3 @@
-import React from 'react';
 import { useRouting } from '~Shared/Context/RoutingContext';
 import { useConversationV2 } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';

@@ -4,10 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 
 from lee_shared.core.database import get_db_read_session, get_db_transaction_session
-from lee_backend_v2.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Opportunity, UserOpportunity
-from lee_shared.config import get_settings
+from lee_shared.core.config import get_settings
 from lee_shared.schemas.opportunity import (
     OpportunityCreate,
     OpportunityRead,
@@ -27,15 +26,10 @@ from lee_backend_v2.services.opportunity import (
     create_opportunity as create_opportunity_service,
     update_opportunity as update_opportunity_service,
 )
-from lee_backend_v2.services.opportunity import (
-    create_opportunity as create_opportunity_service,
-    update_opportunity as update_opportunity_service,
-)
-from lee_shared.services.prompting import get_active_prompt
-from pydantic_ai import Agent
-from lee_shared.services.agent.dependencies import get_model, AgentDeps
+from lee_backend_v2.services.agent import handle_user_query
+from lee_backend_v2.services.agent.dependencies import AgentDeps
 from pydantic import BaseModel
-
+        
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/opportunities", tags=["opportunities"])
@@ -170,9 +164,6 @@ async def delete_opportunity(
             raise HTTPException(status_code=sc, detail=detail)
 
         await delete_opportunity_service(session, opp)
-    if error:
-        sc, detail = ERROR_MAP[error]
-        raise HTTPException(status_code=sc, detail=detail)
 
 class MeddicResponse(BaseModel):
     meddic_analysis: str
@@ -185,7 +176,6 @@ async def generate_meddic_analysis(
     user_id = current_user["user_id"]
     settings = get_settings()
 
-    # Step 1: Initialize standardized AgentDeps
     async with get_db_transaction_session() as session:
         deps = AgentDeps(
             session=session,
@@ -193,37 +183,11 @@ async def generate_meddic_analysis(
             user_id=user_id,
             opportunity_id=opportunity_id
         )
-        
-        # Step 2: Use the standard agent pipeline/architecture
-        # We trigger the MEDDIC expert capability by asking for it explicitly.
-        # Since MeddicCapability ('meddic_analyst') is registered, the agent has the expert instructions.
-        from app.services.agent import Agent
-        from app.services.agent.dependencies import get_model
-        from app.services.agent.capabilities import get_capabilities
-        from app.services.prompting import get_active_prompt
-        
-        # Fetch the expert prompt from the DB
-        prompt_obj = await get_active_prompt(session, "meddic_analyst")
-        system_prompt = prompt_obj.content
-        
-        # Create a specialized agent for this one-off report
-        # We MUST pass capabilities so the agent can see the opportunity details (via SingleOppCapability).
-        analysis_agent = Agent(
-            get_model(), 
-            system_prompt=system_prompt, 
-            deps_type=AgentDeps,
-            capabilities=get_capabilities()
-        )
-        
+
         user_prompt = "Perform the MEDDIC analysis for this opportunity now. Respond ONLY with the Markdown content."
-        
-        result = await analysis_agent.run(user_prompt, deps=deps)
-        
-        # Step 3: Persistence is handled by the capability's tool if called, 
-        # but here we also save the direct output to be sure.
-        from sqlalchemy import select
-        from app.models import UserOpportunity, Opportunity
-        
+
+        result = await handle_user_query(user_prompt, deps)
+ 
         stmt = (
             select(Opportunity)
             .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
@@ -235,5 +199,7 @@ async def generate_meddic_analysis(
         db_result = await session.execute(stmt)
         db_opp = db_result.scalar_one()
         db_opp.meddic_analysis = result.output
+
+        session.add(db_opp)
         
     return MeddicResponse(meddic_analysis=result.output)

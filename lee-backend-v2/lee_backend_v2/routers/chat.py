@@ -154,6 +154,175 @@ def _sanitize_history(history: list[Any], keep_last_unresolved: bool = False) ->
 
     return clean
 
+
+# TODO: Refactor to use the same function as for Create Opportunity
+@router.post("/messages/{opportunity_id}/resolve", response_model=ChatResponse)
+async def resolve_confirmation(
+    opportunity_id: str,
+    body: ChatResolutionRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Resolve a pending deferred tool confirmation for an opportunity chat."""
+    user_id = current_user["user_id"]
+    settings = get_settings()
+
+    deferred_key = (user_id, opportunity_id)
+    deferred = _chat_deferred.get(deferred_key)
+
+    # ── Find the conversation ──────────────────────────────────────────────
+    async with get_db_read_session() as session:
+        stmt = (
+            select(UserOpportunity)
+            .where(
+                UserOpportunity.opportunity_id == opportunity_id,
+                UserOpportunity.user_id == user_id,
+            )
+        )
+        result = await session.execute(stmt)
+        user_opp = result.scalar_one_or_none()
+
+    if not user_opp or not user_opp.conversation_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No active conversation found.",
+        )
+
+    conversation_id = user_opp.conversation_id
+
+    # ── Reconstruct tool_call_ids from DB if in-memory state was lost ──────
+    # The DB message stores [confirmation_requested:{...json}].
+    if deferred is None:
+        db_tool_call_ids: list[str] = []
+        async with get_db_read_session() as session:
+            stmt2 = (
+                select(Message.content)
+                .where(
+                    Message.conversation_id == conversation_id,
+                    Message.role == "assistant",
+                )
+                .order_by(Message.created_at.desc())
+                .limit(10)
+            )
+            rows = (await session.execute(stmt2)).scalars().all()
+            for content in rows:
+                if content and content.startswith("[confirmation_requested:{"):
+                    try:
+                        import json as _json
+                        payload = _json.loads(content[len("[confirmation_requested:"):].rstrip("]"))
+                        db_tool_call_ids = [opt["tool_call_id"] for opt in payload.get("options", [])]
+                    except Exception:
+                        pass
+                    if db_tool_call_ids:
+                        break
+
+        # Fall back to the keys in the decisions payload
+        if not db_tool_call_ids:
+            db_tool_call_ids = list(body.decisions.keys())
+
+        if not db_tool_call_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No pending confirmation found. Please restart the conversation.",
+            )
+
+        provided_ids = set(body.decisions.keys())
+        if provided_ids != set(db_tool_call_ids):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Decision keys don't match pending tool calls. Expected: {sorted(db_tool_call_ids)}",
+            )
+    else:
+        pending_ids = {call.tool_call_id for call in deferred.approvals}
+        provided_ids = set(body.decisions.keys())
+        if pending_ids != provided_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Decisions must cover all pending tool calls. Expected: {sorted(pending_ids)}, got: {sorted(provided_ids)}",
+            )
+
+    deferred_results = DeferredToolResults(approvals=body.decisions)
+
+    # ── Load message history ───────────────────────────────────────────────
+    message_history: list | None = None
+    async with get_db_read_session() as session:
+        raw_agent_msgs = await get_response_agent_messages(session, conversation_id)
+        if raw_agent_msgs:
+            message_history = list(deserialize_message_history(raw_agent_msgs))
+
+    if message_history:
+        message_history = _sanitize_history(message_history, keep_last_unresolved=True)
+
+    # ── Cap history to avoid TPM limits ───────────────────────────────────
+    # IMPORTANT: Do NOT remove the trailing ToolCallPart here.
+    # pydantic-ai requires it in history when calling with deferred_tool_results.
+    MAX_HISTORY_MESSAGES = 40
+    if message_history and len(message_history) > MAX_HISTORY_MESSAGES:
+        # Always keep the last message (the ToolCallPart) then take the window before it
+        last_msg = message_history[-1]
+        window = message_history[-(MAX_HISTORY_MESSAGES):-1]
+        # Trim to a ModelRequest boundary
+        while window and type(window[0]).__name__ != "ModelRequest":
+            window = window[1:]
+        message_history = window + [last_msg]
+        logger.info("Capped resolve history to %d messages for conv %s", len(message_history), conversation_id)
+
+
+    # ── Run the agent pipeline with deferred results ───────────────────────
+    async with get_db_transaction_session() as session:
+        deps = AgentDeps(
+            session=session,
+            settings=settings,
+            user_id=user_id,
+            opportunity_id=opportunity_id,
+            can_create=False,
+        )
+        pipeline_result: PipelineResult = await handle_user_query(
+            user_text="",
+            message_history=message_history,
+            deps=deps,
+            deferred_tool_results=deferred_results,
+        )
+
+    # ── Persist the result ─────────────────────────────────────────────────
+    output = pipeline_result.output
+    if isinstance(output, DeferredToolRequests):
+        next_confirmation = build_confirmation(output)
+        import json as _json2
+        assistant_text = f"[confirmation_requested:{_json2.dumps(next_confirmation.model_dump())}]"
+    else:
+        assistant_text = output
+
+    async with get_db_transaction_session() as session:
+        await persist_chat_turn(
+            session,
+            conversation_id=conversation_id,
+            user_text="[confirmation_resolved]",
+            assistant_text=assistant_text,
+            agent_results=[
+                {
+                    "name": ar.name,
+                    "result": ar.result,
+                    "model_name": ar.model_name,
+                    "duration_ms": ar.duration_ms,
+                }
+                for ar in pipeline_result.agent_runs
+            ],
+            last_response_id=pipeline_result.last_response_id,
+        )
+
+    # ── Return response ────────────────────────────────────────────────────
+    if isinstance(output, DeferredToolRequests):
+        _chat_deferred[deferred_key] = output
+        return ChatConfirmationResponse(
+            confirmation=build_confirmation(output),
+            conversation_id=conversation_id,
+        )
+
+    _chat_deferred.pop(deferred_key, None)
+    return ChatTextResponse(
+        content=output,
+        conversation_id=conversation_id,
+    )
 class TranscribeResponse(BaseModel):
     transcript: str
 

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Reminder, Opportunity
+from lee_shared.models import Reminder
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +108,7 @@ async def get_reminders_for_opportunity(
     """Return active reminders for a specific opportunity."""
     stmt = (
         select(Reminder)
+        .options(selectinload(Reminder.opportunity))
         .where(
             Reminder.user_id == user_id,
             Reminder.opportunity_id == opportunity_id,

@@ -6,10 +6,10 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.database import get_db_read_session, get_db_transaction_session
-from app.dependencies import get_current_user
-from app.schemas.reminder import ReminderCreate, ReminderWithOpportunity
-from app.services.reminder import (
+from lee_shared.core.database import get_db_read_session, get_db_transaction_session
+from lee_shared.dependencies import get_current_user
+from lee_shared.schemas.reminder import ReminderCreate, ReminderWithOpportunity
+from lee_backend_v2.services.reminder import (
     create_reminder as create_reminder_service,
     get_reminders_for_user as get_reminders_service,
     dismiss_reminder as dismiss_reminder_service,

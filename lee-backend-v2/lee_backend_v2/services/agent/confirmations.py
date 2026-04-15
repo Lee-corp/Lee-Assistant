@@ -34,7 +34,7 @@ _TOOL_CONFIGS: dict[str, tuple[str, str]] = {
 _DEFAULT_TITLE = "Action requested"
 _DEFAULT_DESCRIPTION = "The assistant wants to perform an action. Do you approve?"
 
-
+# TODO: to be refactored so to avoid dry and hard coding
 def _build_reminder_description(args: dict) -> str:
     """Build a human-readable description from create_reminder args."""
     parts = []
@@ -51,7 +51,7 @@ def _build_reminder_description(args: dict) -> str:
         try:
             from datetime import datetime
             dt = datetime.fromisoformat(reminder_date)
-            parts.append(f"📅 {dt.strftime('%A, %B %-d %Y at %-H:%M')}")
+            parts.append(f"📅 {dt.strftime(f"%A, %B {dt.day} %Y at {dt.hour}:{dt.minute:02d}")}")
         except Exception:
             parts.append(f"📅 {reminder_date}")
 

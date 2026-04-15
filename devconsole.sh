@@ -24,7 +24,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICES=(
   "backend-v1|lee-backend|pnpm start dev|NestJS Backend (v1)"
   "extension|lee-extension|pnpm dev|Chrome Extension (Plasmo)"
-  "backend-v2|lee-backend-v2|uv run uvicorn app.main:app --port 8001 --reload|Python Backend (v2)"
+  "backend-v2|lee-backend-v2|uv run uvicorn lee_backend_v2.main:app --port 8001 --reload|Python Backend (v2)"
   # ── Future services — uncomment when ready ──
   # "admin-backend|lee-admin-backend|pnpm start dev|Admin Backend"
   # "admin-front|lee-admin-front|pnpm dev|Admin Frontend"
