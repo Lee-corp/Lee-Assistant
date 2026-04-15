@@ -1,13 +1,13 @@
 import React from 'react';
 import { type Opportunity } from '~Shared/Types';
 import { BackButton, Button, Icons } from '~Shared/UI';
+import { useUserContext } from '~Shared/Context/UserContext';
+import { getSalesforceUrl } from '~Shared/utils/opportunity.utils';
 
 interface OpportunityDetailHeaderProps {
   opportunity: Opportunity;
   isWidget: boolean;
   isStandalone: boolean;
-  canAccessSalesforce: boolean;
-  salesforceUrl: string | null;
   onGoBack: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -17,12 +17,14 @@ export const OpportunityDetailHeader: React.FC<OpportunityDetailHeaderProps> = (
   opportunity,
   isWidget,
   isStandalone,
-  canAccessSalesforce,
-  salesforceUrl,
   onGoBack,
   onEdit,
   onDelete,
 }) => {
+  const { isConnectedToSF, SFInstanceUrl } = useUserContext();
+  const salesforceUrl = getSalesforceUrl(SFInstanceUrl, opportunity.salesforceOpportunityId);
+  const canAccessSalesforce = isConnectedToSF && !!opportunity.salesforceOpportunityId;
+
   return (
     <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-4 py-3 shadow-sm/5">
       <div className="flex items-center justify-between gap-4">
@@ -56,11 +58,11 @@ export const OpportunityDetailHeader: React.FC<OpportunityDetailHeaderProps> = (
             </>
           ) : (
             <Button
-              variant="salesforce"
+              variant="salesforce-outlined"
               disabled={!canAccessSalesforce}
               onClick={canAccessSalesforce ? () => window.open(salesforceUrl!, '_blank') : undefined}
               icon={<Icons.Salesforce className="w-4 h-4" />}
-              label={canAccessSalesforce ? "View in Salesforce" : "Salesforce N/A"}
+              label={canAccessSalesforce ? "View in Salesforce" : "Link not available"}
               responsiveLabel
             />
           )}

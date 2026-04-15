@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService
   ) {}
 
   // @UseGuards(JwtAuthGuard)
@@ -50,26 +50,26 @@ export class UsersController {
     return {
       id: user.id,
       isConnectedToSF: !!user.SFConnectionToken,
+      SFInstanceUrl: user.SFInstanceUrl,
       createdAt: user.createdAt,
-    }
+    };
   }
 
   @UseGuards(JwtAuthGuard)
-  @Sse("/check-sf-connection")
-  async getSfConnectionState(@Request() req: any): Promise<Observable<{type: 'success'}>> {
+  @Sse('/check-sf-connection')
+  async getSfConnectionState(@Request() req: any): Promise<Observable<{ type: 'success' }>> {
     const userId = req.user.userId;
 
-    return new Observable(subscriber => {
-
+    return new Observable((subscriber) => {
       this.configService.get<SFOAuthConfig>('SFOAuth')!.on('connected', (...args) => {
-        console.log(args)
-        const id = args.findIndex(arg => arg.userId === userId)
+        console.log(args);
+        const id = args.findIndex((arg) => arg.userId === userId);
 
         if (id !== -1) {
-          subscriber.next({type: 'success'})
-          subscriber.complete()
+          subscriber.next({ type: 'success' });
+          subscriber.complete();
         }
-      })
-    })
+      });
+    });
   }
 }

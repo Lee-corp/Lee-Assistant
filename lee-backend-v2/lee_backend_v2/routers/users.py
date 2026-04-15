@@ -32,6 +32,7 @@ async def get_user_info(current_user: dict = Depends(get_current_user)):
     return {
         "id": user.id,
         "is_connected_to_sf": bool(user.sf_connection_token),
+        "sf_instance_url": user.sf_instance_url,
         "created_at": user.created_at,
     }
 

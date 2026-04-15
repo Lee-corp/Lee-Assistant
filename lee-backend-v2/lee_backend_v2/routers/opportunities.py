@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 
 from lee_shared.core.database import get_db_read_session, get_db_transaction_session
+from lee_backend_v2.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Opportunity, UserOpportunity
 from lee_shared.schemas.opportunity import (
@@ -25,6 +26,11 @@ from lee_backend_v2.services.opportunity import (
     create_opportunity as create_opportunity_service,
     update_opportunity as update_opportunity_service,
 )
+from app.services.prompting import get_active_prompt
+from pydantic_ai import Agent
+from app.services.agent.dependencies import get_model, AgentDeps
+from app.models import Opportunity
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -161,3 +167,70 @@ async def delete_opportunity(
             raise HTTPException(status_code=sc, detail=detail)
 
         await delete_opportunity_service(session, opp)
+    if error:
+        sc, detail = ERROR_MAP[error]
+        raise HTTPException(status_code=sc, detail=detail)
+
+class MeddicResponse(BaseModel):
+    meddic_analysis: str
+
+@router.post("/{opportunity_id}/meddic", response_model=MeddicResponse)
+async def generate_meddic_analysis(
+    opportunity_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    user_id = current_user["user_id"]
+    settings = get_settings()
+
+    # Step 1: Initialize standardized AgentDeps
+    async with get_db_transaction_session() as session:
+        deps = AgentDeps(
+            session=session,
+            settings=settings,
+            user_id=user_id,
+            opportunity_id=opportunity_id
+        )
+        
+        # Step 2: Use the standard agent pipeline/architecture
+        # We trigger the MEDDIC expert capability by asking for it explicitly.
+        # Since MeddicCapability ('meddic_analyst') is registered, the agent has the expert instructions.
+        from app.services.agent import Agent
+        from app.services.agent.dependencies import get_model
+        from app.services.agent.capabilities import get_capabilities
+        from app.services.prompting import get_active_prompt
+        
+        # Fetch the expert prompt from the DB
+        prompt_obj = await get_active_prompt(session, "meddic_analyst")
+        system_prompt = prompt_obj.content
+        
+        # Create a specialized agent for this one-off report
+        # We MUST pass capabilities so the agent can see the opportunity details (via SingleOppCapability).
+        analysis_agent = Agent(
+            get_model(), 
+            system_prompt=system_prompt, 
+            deps_type=AgentDeps,
+            capabilities=get_capabilities()
+        )
+        
+        user_prompt = "Perform the MEDDIC analysis for this opportunity now. Respond ONLY with the Markdown content."
+        
+        result = await analysis_agent.run(user_prompt, deps=deps)
+        
+        # Step 3: Persistence is handled by the capability's tool if called, 
+        # but here we also save the direct output to be sure.
+        from sqlalchemy import select
+        from app.models import UserOpportunity, Opportunity
+        
+        stmt = (
+            select(Opportunity)
+            .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
+            .where(
+                UserOpportunity.user_id == user_id,
+                Opportunity.id == opportunity_id,
+            )
+        )
+        db_result = await session.execute(stmt)
+        db_opp = db_result.scalar_one()
+        db_opp.meddic_analysis = result.output
+        
+    return MeddicResponse(meddic_analysis=result.output)

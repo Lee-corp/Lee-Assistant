@@ -5,7 +5,8 @@ from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from lee_shared.core.config import get_settings
 from lee_shared.services.opportunity import get_opportunity
-
+from sqlalchemy import select
+from lee_shared.models import Opportunity
 
 class SingleOppCapability(BaseCapability):
     @staticmethod
@@ -43,6 +44,7 @@ class SingleOppCapability(BaseCapability):
             formatted_key = key.rstrip('__c').replace('_', ' ')
             formatted_raw_values.append(f'- {formatted_key} = {value}')
 
+        raw_data_str = '\n'.join(formatted_raw_values)
         return f"""
     Use these as the starting information about the opportunity:
     - Opportunity name = {opp['name']}
@@ -56,31 +58,6 @@ class SingleOppCapability(BaseCapability):
     - Creation date = {opp['creation_date']}
     - Close date = {opp['close_date']}
     Additional Salesforce data (custom fields and extended information):
-    {'\n'.join(formatted_raw_values)}
-
-    The user's current local date and time is: {datetime.now().isoformat()}.
-    When setting a reminder, ALWAYS set the date strictly in the future relative to this current time.
+    The user's current local date and time is: {datetime.now().utc().isoformat()}.
+    {raw_data_str}
     """
-
-
-# @agent.instructions
-# async def get_opportunity_reminder_prompt(ctx: AgentContext) -> str:
-#     has_reminder = False
-
-#     time_context = f"The user's current local date and time is: {datetime.now().isoformat()}. When setting/updating a reminder, ALWAYS set the date strictly in the future relative to this current time."
-
-#     if has_reminder:
-#         return f"""
-# {time_context}
-
-# There is already an active reminder set for this opportunity that has NOT yet passed its date:
-# {{activeReminderContext}}
-# Do NOT suggest a new reminder for the same upcoming follow-up action.
-# You can update the reminder's data if the user wishes for that.
-# """
-#     else:
-#         return f"""
-# {time_context}
-
-# This opportunity does not have a reminder yet. When you feel it's the right time you can attempt to create a reminder for this opportunity using the appropriate tool.
-# """

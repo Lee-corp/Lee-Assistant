@@ -83,6 +83,76 @@ class _InMemoryConversation:
 # keyed by user_id -> conversation_id -> _InMemoryConversation
 _opp_sessions: dict[str, dict[str, _InMemoryConversation]] = {}
 
+# In-memory store for deferred tool requests on opportunity chats
+# keyed by (user_id, opportunity_id) -> DeferredToolRequests
+_chat_deferred: dict[tuple[str, str], DeferredToolRequests] = {}
+
+
+
+# this ChatResolutionRequest has been done in order to resolve the pending confirmation in opportunity chat
+# it is used in the /messages/create_opp endpoint
+# TODO refactor it to be simpler with the used lib
+class ChatResolutionRequest(BaseModel):
+    """Request body for resolving a pending confirmation in opportunity chat."""
+    decisions: dict[str, bool]
+
+
+def _is_tool_call_part(part: Any) -> bool:
+    """Check if a message part is an unresolved ToolCallPart."""
+    return getattr(part, 'kind', '') == 'ToolCallPart' or type(part).__name__ == 'ToolCallPart'
+
+
+def _is_tool_return_part(part: Any) -> bool:
+    """Check if a message part is a ToolReturnPart."""
+    return getattr(part, 'kind', '') == 'ToolReturnPart' or type(part).__name__ == 'ToolReturnPart'
+
+
+def _sanitize_history(history: list[Any], keep_last_unresolved: bool = False) -> list[Any]:
+    """
+    Scan the FULL message history and remove any assistant messages whose
+    ToolCallParts were never followed by a tool-return. This handles cases
+    where a deferred confirmation was ignored across multiple subsequent turns.
+
+    For each unresolved tool call we also remove the preceding ModelRequest
+    (the user message that triggered it) to keep the history internally consistent.
+    """
+    if not history:
+        return history
+
+    clean: list[Any] = []
+    i = 0
+    while i < len(history):
+        msg = history[i]
+        parts = getattr(msg, 'parts', [])
+        has_tool_call = any(_is_tool_call_part(p) for p in parts)
+
+        if has_tool_call:
+            # Resolved = next message contains tool returns
+            if i + 1 < len(history):
+                next_parts = getattr(history[i + 1], 'parts', [])
+                has_tool_return = any(_is_tool_return_part(p) for p in next_parts)
+                if has_tool_return:
+                    clean.append(msg)  # OK — tool was responded to
+                    i += 1
+                    continue
+            
+            # If this is the very last message in the history, and we want to keep it
+            if keep_last_unresolved and i == len(history) - 1:
+                clean.append(msg)
+                i += 1
+                continue
+
+            # Unresolved — drop this message and its preceding ModelRequest
+            logger.info("Sanitizing unresolved ToolCallPart at history index %d", i)
+            if clean and type(clean[-1]).__name__ == 'ModelRequest':
+                clean.pop()
+            i += 1
+            continue
+
+        clean.append(msg)
+        i += 1
+
+    return clean
 
 class TranscribeResponse(BaseModel):
     transcript: str
@@ -354,11 +424,39 @@ async def send_message(
     async with get_db_read_session() as session:
         raw_agent_msgs = await get_response_agent_messages(session, conversation_id)
         if raw_agent_msgs:
-            message_history = deserialize_message_history(raw_agent_msgs)
+            message_history = list(deserialize_message_history(raw_agent_msgs))
             logger.info(
                 "Loaded %d message(s) for default_agent history (conv %s)",
                 len(message_history), conversation_id,
             )
+
+    # 3b. Sanitize history — remove ALL unresolved tool call sequences.
+    #     Scanning the full history (not just the tail) handles the case where
+    #     a user ignored a confirmation several turns ago.
+    deferred_key = (user_id, opportunity_id)
+    _chat_deferred.pop(deferred_key, None)
+    if message_history:
+        before = len(message_history)
+        message_history = _sanitize_history(message_history)
+        if len(message_history) < before:
+            logger.info(
+                "Sanitized %d unresolved tool-call messages from history (conv %s)",
+                before - len(message_history), conversation_id,
+            )
+
+    # 3c. Cap history to the last MAX_HISTORY_MESSAGES to avoid TPM limits.
+    #     Always trim to a ModelRequest boundary so the sequence stays valid.
+    MAX_HISTORY_MESSAGES = 40  # ~20 turns of (request + response)
+    if message_history and len(message_history) > MAX_HISTORY_MESSAGES:
+        trimmed = message_history[-MAX_HISTORY_MESSAGES:]
+        # Ensure we start on a ModelRequest (not mid-response)
+        while trimmed and type(trimmed[0]).__name__ != "ModelRequest":
+            trimmed = trimmed[1:]
+        logger.info(
+            "Trimmed history from %d to %d messages for conv %s",
+            len(message_history), len(trimmed), conversation_id,
+        )
+        message_history = trimmed
 
     # 4. Run the agent pipeline
     async with get_db_read_session() as session:
@@ -379,7 +477,11 @@ async def send_message(
     # 5. Persist the chat turn (user message + assistant response + agent runs)
     output = pipeline_result.output
     if isinstance(output, DeferredToolRequests):
-        assistant_text = "[confirmation_requested]"
+        # Store the full confirmation payload in the DB message so the
+        # frontend can reconstruct the ConfirmationMessage UI on reload.
+        confirmation = build_confirmation(output)
+        import json as _json
+        assistant_text = f"[confirmation_requested:{_json.dumps(confirmation.model_dump())}]"
     else:
         assistant_text = output
 
@@ -402,12 +504,17 @@ async def send_message(
         )
 
     if isinstance(output, DeferredToolRequests):
+        # Store deferred state for later resolution
+        _chat_deferred[(user_id, opportunity_id)] = output
         return ChatConfirmationResponse(
             confirmation=build_confirmation(output),
             conversation_id=conversation_id,
         )
 
+    # Clear any stale deferred state
+    _chat_deferred.pop((user_id, opportunity_id), None)
     return ChatTextResponse(
         content=output,
         conversation_id=conversation_id,
     )
+

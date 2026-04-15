@@ -38,6 +38,7 @@ class OpportunityBase(BaseModel):
     type: SalesForceOpportunityType | None = None
     probability: int | None = None
     lead_source: str | None = None
+    meddic_analysis: str | None = None
     creation_date: datetime | None = None
 
 
@@ -55,6 +56,7 @@ class UpdateOpportunityDto(BaseModel):
     type: SalesForceOpportunityType | None = None
     probability: int | None = None
     lead_source: str | None = None
+    meddic_analysis: str | None = None
 
 
 class OpportunityRead(OpportunityBase):

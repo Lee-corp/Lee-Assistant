@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChatScreen } from './ChatScreen';
 import OpportunityDetails from './OpportunityDetails';
 import CreateOpportunity from './CreateOpportunity';
-import type { ActiveWidget } from '~Shared/Context/DashboardContext';
+import type { ActiveWidget } from '~Shared/Context/RoutingContext';
 import { Resizer } from '~Shared/UI';
 
 interface ChatWidgetProps {

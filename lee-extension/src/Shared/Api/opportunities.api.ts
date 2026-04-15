@@ -100,7 +100,7 @@ export const getOpportunityBySalesforceId = async (
 }
 
 export const getOpportunityById = async (id: string): Promise<Opportunity> => {
-  const response = await client.get(`/opportunities/${id}`)
+  const response = await clientV2.get(`/v2/opportunities/${id}`)
   return response.data
 }
 
@@ -125,6 +125,11 @@ export const deleteOpportunity = async (id: string): Promise<void> => {
 
 export const syncWithSF = async (): Promise<Opportunity[]> => {
   const response = await client.post(`/opportunities/sync`)
+  return response.data
+}
+
+export const generateMeddicAnalysis = async (id: string): Promise<{ meddic_analysis: string }> => {
+  const response = await clientV2.post(`/v2/opportunities/${id}/meddic`)
   return response.data
 }
 

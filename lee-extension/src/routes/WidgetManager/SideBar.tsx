@@ -28,15 +28,15 @@ export const SideBar: React.FC = () => {
     {
       id: "opportunities",
       label: "Opportunities",
-      icon: <Icons.Dashboard />,
+      icon: <Icons.WidgetManager />,
       path: "/opportunities"
     },
-    // {
-    //   id: "reminders",
-    //   label: "Reminders",
-    //   icon: <Icons.Bell />,
-    //   path: "/reminders"
-    // },
+    {
+      id: "reminders",
+      label: "Reminders",
+      icon: <Icons.Bell />,
+      path: "/reminders"
+    },
     // {
     //   id: "settings",
     //   label: "Settings",

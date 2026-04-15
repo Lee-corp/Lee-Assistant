@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserMessage, AssistantMessage, ErrorMessage, ConfirmationMessage } from '~Shared/UI/ChatMessages';
 import { useCreateOpportunityByChat } from '~Shared/Hooks';
 import { CreateOpportunityHeader } from './CreateOpportunity/CreateOpportunityHeader';

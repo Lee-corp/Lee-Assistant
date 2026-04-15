@@ -2,6 +2,8 @@ import React from 'react';
 import { useRouting } from '~Shared/Context/RoutingContext';
 import { useConversationV2 } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
+import { useToast } from '~Shared/Context/ToastContext';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { OpportunityChatHeader } from './ChatScreen/OpportunityChatHeader';
 import { MessagesList } from './ChatScreen/MessagesList';
@@ -19,13 +21,32 @@ export const ChatScreen = ({
   onToggleDetails?: () => void 
 }) => {
   const { navigate, goBack, state } = useRouting<{ opportunity: Opportunity }>();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const opportunity: Opportunity | undefined = isWidget ? widgetOpportunity : state?.opportunity;
   if (!opportunity) {
     throw "Creating a conversation without having an opportunity state is not allowed."
   }
 
-  const { newMessage, currentConversation, messageHistory } = useConversationV2({ opportunity })
+  const handleConfirmationResolve = (response: any, decisions: Record<string, boolean>) => {
+    const isApproved = Object.values(decisions).some(v => v);
+    if (isApproved) {
+      toast({ message: "Action executed successfully", type: "success" });
+    } else {
+      toast({ message: "Action dismissed", type: "info" });
+    }
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
+  };
+
+  const {
+    newMessage,
+    currentConversation,
+    messageHistory,
+    resolveConfirmation,
+    isResolvingConfirmation,
+    resolveConfirmationError,
+  } = useConversationV2({ opportunity, onResolved: handleConfirmationResolve })
 
   const handleStartConversation = async () => {
     const welcomeMessage = `✋`;
@@ -84,6 +105,9 @@ export const ChatScreen = ({
         hasMessages={hasMessages}
         onStartConversation={handleStartConversation}
         opportunityName={opportunity.name}
+        onResolveConfirmation={resolveConfirmation}
+        isResolvingConfirmation={isResolvingConfirmation}
+        resolveConfirmationError={resolveConfirmationError}
       />
 
       {(hasMessages || newMessage.isLoading) && (
@@ -97,3 +121,4 @@ export const ChatScreen = ({
 };
 
 export default ChatScreen;
+

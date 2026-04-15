@@ -17,9 +17,9 @@ export const getMessages = async (opportunityId: string, skip: number = 0, limit
   return response.data as ChatMessage[]
 }
 
-export const sendMessage = async (opportunityId: string, query: string) => {
+export const sendMessage = async (opportunityId: string, query: string): Promise<CreateOppResponse> => {
   const response = await clientV2.post(`/v2/chat/messages/${opportunityId}`, { query })
-  return response.data as { content: string; conversation_id: string }
+  return response.data as CreateOppResponse
 }
 
 // --- Create Opportunity via Agent chat ---
@@ -58,6 +58,16 @@ export const sendCreateOppMessage = async (
     type,
     message: message ?? null,
     decisions: decisions ?? null,
+  });
+  return response.data as CreateOppResponse;
+};
+
+export const resolveConfirmation = async (
+  opportunityId: string,
+  decisions: Record<string, boolean>,
+): Promise<CreateOppResponse> => {
+  const response = await clientV2.post(`/v2/chat/messages/${opportunityId}/resolve`, {
+    decisions,
   });
   return response.data as CreateOppResponse;
 };

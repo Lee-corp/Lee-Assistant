@@ -16,3 +16,5 @@ export * from "./DatePicker"
 export * from "./Checkbox"
 export * from "./PopupAlert"
 export * from "./DropButton"
+export * from "./ReminderCard"
+
