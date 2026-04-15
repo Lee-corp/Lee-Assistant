@@ -71,6 +71,7 @@ def _opp_row_to_dict(opp: Opportunity, msg_ct: int) -> dict:
         "type": opp.type,
         "probability": opp.probability,
         "lead_source": opp.lead_source,
+        "meddic_analysis": opp.meddic_analysis,
         "creation_date": opp.creation_date,
         "created_at": opp.created_at,
         "updated_at": opp.updated_at,

@@ -1,4 +1,7 @@
-import { LAST_ROUTE_KEY } from "~Shared/Config/storage.config"
+import { LAST_ROUTE_KEY, storage } from "~Shared/Config/storage.config"
+import { BASE_URL } from "~Shared/Api/client.api"
+import { TOKEN_KEY } from "~Shared/Constants"
+
 
 export {}
 
@@ -7,6 +10,11 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
 const SF_OPPORTUNITY_REGEX = /\/Opportunity\/([a-zA-Z0-9]{15,18})/
 const LAST_RESOLVED_KEY = "last-resolved-sf-id"
 const panelOpenTabs = new Set<number>()
+
+// --- Reminder alarm constants ---
+const REMINDER_ALARM_PREFIX = "lee-reminder:"
+const REMINDER_SYNC_ALARM = "lee-reminder-sync"
+
 
 async function handleTabUrl(url: string, tabId: number) {
   const match = url.match(SF_OPPORTUNITY_REGEX)
@@ -161,20 +169,122 @@ const ALARM_NAME = "lee-ribbon-check"
 
 chrome.alarms.create(ALARM_NAME, { periodInMinutes: 0.5 })
 
-chrome.alarms.onAlarm.addListener(async (alarm) => {
-  if (alarm.name !== ALARM_NAME) return
+// Sync reminder alarms every 30 minutes
+chrome.alarms.create(REMINDER_SYNC_ALARM, { periodInMinutes: 30 })
 
+// --- Reminder scheduling ---
+
+async function scheduleReminderAlarms() {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (!tab?.id || !tab.url) return
-    if (!tab.url.match(SF_OPPORTUNITY_REGEX)) return
-    if (panelOpenTabs.has(tab.id)) return
+    const accessToken = await storage.get(TOKEN_KEY)
+    if (!accessToken) return
 
-    chrome.scripting
-      .executeScript({ target: { tabId: tab.id }, func: injectRibbon })
-      .catch(() => {})
+    const response = await fetch(`${BASE_URL}/reminders`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    if (!response.ok) return
+
+    const reminders: Array<{
+      id: string
+      title: string
+      description: string
+      reminderDate: string
+    }> = await response.json()
+
+    const now = new Date()
+
+    for (const reminder of reminders) {
+      const alarmName = `${REMINDER_ALARM_PREFIX}${reminder.id}`
+      const reminderDate = new Date(reminder.reminderDate)
+      
+      // If the string is just a date (like 'YYYY-MM-DD'), default to 9:00 AM local time
+      if (reminder.reminderDate.length <= 10) {
+        reminderDate.setHours(9, 0, 0, 0)
+      }
+
+      // Only schedule future alarms
+      const timeUntil = reminderDate.getTime() - now.getTime()
+      
+      if (timeUntil > 0) {
+        chrome.storage.local.remove(`reminder-shown:${reminder.id}`)
+        
+        // Use robust alarms for far future
+        chrome.alarms.create(alarmName, {
+          when: reminderDate.getTime(),
+        })
+      } else {
+        // Overdue — fire a notification immediately if not already shown
+        const shown = await chrome.storage.local.get(`reminder-shown:${reminder.id}`)
+        if (!shown[`reminder-shown:${reminder.id}`]) {
+          chrome.notifications.create(`reminder-${reminder.id}`, {
+            type: "basic",
+            iconUrl: chrome.runtime.getURL("assets/icon.png"),
+            title: `⏰ Reminder: ${reminder.title}`,
+            message: reminder.description || `Follow-up reminder is overdue.`,
+            priority: 2,
+          })
+          await chrome.storage.local.set({ [`reminder-shown:${reminder.id}`]: true })
+        }
+      }
+    }
   } catch {}
+}
+
+// Schedule alarms on service worker startup
+scheduleReminderAlarms()
+
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  // Ribbon maintenance
+  if (alarm.name === ALARM_NAME) {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!tab?.id || !tab.url) return
+      if (!tab.url.match(SF_OPPORTUNITY_REGEX)) return
+      if (panelOpenTabs.has(tab.id)) return
+
+      chrome.scripting
+        .executeScript({ target: { tabId: tab.id }, func: injectRibbon })
+        .catch(() => {})
+    } catch {}
+    return
+  }
+
+  // Re-sync reminder alarms every 30 minutes
+  if (alarm.name === REMINDER_SYNC_ALARM) {
+    scheduleReminderAlarms()
+    return
+  }
+
+  // Individual reminder alarm fires — show Chrome notification
+  if (alarm.name.startsWith(REMINDER_ALARM_PREFIX)) {
+    const reminderId = alarm.name.slice(REMINDER_ALARM_PREFIX.length)
+    // Fetch reminder details from storage cache or just use a generic message
+    chrome.notifications.create(`reminder-${reminderId}`, {
+      type: "basic",
+      iconUrl: chrome.runtime.getURL("assets/icon.png"),
+      title: "⏰ Lee Reminder",
+      message: "You have a follow-up reminder due today. Tap to view.",
+      priority: 2,
+    })
+  }
 })
+
+// Navigate to /reminders when a reminder notification is clicked
+chrome.notifications.onClicked.addListener((notificationId) => {
+  if (!notificationId.startsWith("reminder-")) return
+  chrome.storage.sync.set({
+    [LAST_ROUTE_KEY]: JSON.stringify("/reminders"),
+  })
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const tabId = tabs[0]?.id
+    if (tabId) {
+      chrome.sidePanel.open({ tabId }).catch(() => {})
+    }
+  })
+  chrome.notifications.clear(notificationId)
+})
+
 
 // --- Event listeners ---
 
@@ -204,6 +314,11 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
       handleTabUrl(url, tabId)
     }
   }
+
+  if (message.type === "SYNC_REMINDERS") {
+    scheduleReminderAlarms()
+  }
+
 
   if (message.type === "SIDEBAR_OPENED") {
     try {

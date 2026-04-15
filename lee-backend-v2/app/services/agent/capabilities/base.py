@@ -16,7 +16,7 @@ class BaseCapability(AbstractCapability):
     toolset: FunctionToolset
     instruction_fns: List[Callable] = []
 
-    def __init__(self, prompt_id: str):
+    def __init__(self, prompt_id: str | None = None):
         self.prompt_id = prompt_id
         self.toolset = FunctionToolset()
         for name in dir(self):
@@ -39,6 +39,8 @@ class BaseCapability(AbstractCapability):
         raise NotImplementedError("Implement is_used() abstract method of BaseToolset.")
 
     async def _get_instructions_by_prompt_id(self, ctx: AgentContext) -> str:
+        if not self.prompt_id:
+            return ""
         prompt = await get_active_prompt(ctx.deps.session, self.prompt_id)
         return prompt.content
 

@@ -5,7 +5,7 @@ import { SideBar } from "./SideBar"
 import { ChatWidget } from "../ChatWidget"
 import { Resizer } from "~Shared/UI"
 
-const DashboardContent = () => {
+const WidgetManagerContent = () => {
   const { dashboardNav } = useRouting()
   const { activeWidget, setActiveWidget } = dashboardNav
   const [delayedWidget, setDelayedWidget] = useState(activeWidget)
@@ -63,8 +63,8 @@ const DashboardContent = () => {
   )
 }
 
-export const Dashboard = () => {
+export const WidgetManager = () => {
   return (
-    <DashboardContent />
+    <WidgetManagerContent />
   )
 }

@@ -77,6 +77,7 @@ export interface Opportunity {
   type?: SalesForceOpportunityType;
   probability?: number;
   leadSource?: string;
+  meddic_analysis?: string;
   creationDate?: Date;
 
   user?: User;

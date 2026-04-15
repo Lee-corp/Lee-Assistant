@@ -75,7 +75,7 @@ export const Modal: React.FC<ModalProps> = ({
       />
 
       <div className={`
-        relative bg-white/80 backdrop-blur-xl rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden
+        relative bg-white backdrop-blur-xl rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden
         w-full ${maxWidthClasses[maxWidth]}
         animate-in zoom-in-95 duration-300 ease-out
         flex flex-col max-h-[90vh]
