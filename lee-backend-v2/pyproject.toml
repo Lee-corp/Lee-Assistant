@@ -5,27 +5,17 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "aiocache[redis]>=0.12.3",
-    "aioodbc>=0.5.0",
-    "alembic>=1.18.4",
-    "asyncpg>=0.31.0",
-    "bcrypt>=5.0.0",
-    "email-validator>=2.3.0",
-    "fastapi[standard]>=0.135.1",
-    "greenlet>=3.3.2",
-    "httpx>=0.28.1",
-    "jinja2>=3.1.6",
-    "logfire[fastapi]>=4.26.0",
-    "psycopg2>=2.9.11",
-    "pydantic>=2.12.5",
-    "pydantic-ai-slim[google,logfire,openai]==1.77.0",
-    "pydantic-settings>=2.13.1",
-    "python-dotenv>=1.2.2",
-    "python-jose[cryptography]>=3.5.0",
-    "python-multipart>=0.0.22",
-    "rich>=14.3.3",
-    "simple-salesforce>=1.12.9",
-    "slowapi>=0.1.9",
-    "sqlalchemy>=2.0.48",
-    "sse-starlette>=3.3.2",
+    "lee-shared",
 ]
+
+[tool.setuptools.packages.find]
+include = ["lee_backend_v2*"]
+
+[tool.setuptools.package-data]
+lee_backend_v2 = ["templates/**"]
+
+[tool.uv.sources]
+lee-shared = { workspace = true }
+
+[tool.ty.environment]
+extra-paths = ["../lee-shared"]

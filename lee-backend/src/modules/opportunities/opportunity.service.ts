@@ -6,7 +6,15 @@ import { Subject } from 'rxjs';
 import * as fs from 'fs';
 import * as path from 'path';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType, Conversation } from '../../entities';
+import {
+  User,
+  Opportunity,
+  UserOpportunity,
+  OpportunityRawData,
+  SyncStatus,
+  SyncStatusType,
+  Conversation,
+} from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
 import { CreateOpportunityDto, PaginatedOpportunitiesResponse, UpdateOpportunityDto } from '../../dto/opportunity.dto';
 import { SalesForceOpportunity } from 'src/types';
@@ -501,17 +509,28 @@ export class OpportunityService {
         const sourceIds = batch.map((r) => r.Id);
         const syncedAts = batch.map(() => syncedAt);
         const rawDataJsons = batch.map((r) => JSON.stringify(r));
+        // Manual upsert: opportunity_raw_data has no unique constraint on opportunity_id
+        // (matches lee-backend-v2 schema), so we can't use ON CONFLICT here.
         await manager.query(
           `
+          WITH input AS (
+            SELECT o.id AS opportunity_id, t.synced_at, t.raw_data
+            FROM unnest($1::text[], $2::timestamp[], $3::jsonb[]) AS t(source_id, synced_at, raw_data)
+            INNER JOIN opportunities o ON o.source_id = t.source_id
+          ),
+          updated AS (
+            UPDATE opportunity_raw_data rd
+            SET synced_at = i.synced_at,
+                raw_data = i.raw_data,
+                updated_at = now()
+            FROM input i
+            WHERE rd.opportunity_id = i.opportunity_id
+            RETURNING rd.opportunity_id
+          )
           INSERT INTO opportunity_raw_data (opportunity_id, synced_at, raw_data)
-          SELECT o.id, t.synced_at, t.raw_data
-          FROM unnest($1::text[], $2::timestamp[], $3::jsonb[]) AS t(source_id, synced_at, raw_data)
-          JOIN opportunities o ON o.source_id = t.source_id
-          ON CONFLICT (opportunity_id) DO UPDATE
-          SET
-            synced_at = EXCLUDED.synced_at,
-            raw_data = EXCLUDED.raw_data,
-            updated_at = now()
+          SELECT i.opportunity_id, i.synced_at, i.raw_data
+          FROM input i
+          WHERE i.opportunity_id NOT IN (SELECT opportunity_id FROM updated)
           ;
         `,
           [sourceIds, syncedAts, rawDataJsons]
@@ -521,7 +540,7 @@ export class OpportunityService {
       this.logger.log(`All raw data saved successfully!`);
     });
 
-    return newOpportunities
+    return newOpportunities;
   }
 
   async syncWithSF(userId: string): Promise<Opportunity[]> {
@@ -1151,18 +1170,25 @@ ${rawDataSection}
         );
       }
 
-      // Save raw data
+      // Save raw data — manual upsert (no unique constraint on opportunity_id)
       const syncedAt = new Date();
       for (const raw of rawRecords) {
         await queryRunner.query(
           `
+          WITH target AS (
+            SELECT id AS opportunity_id FROM opportunities WHERE source_id = $1
+          ),
+          updated AS (
+            UPDATE opportunity_raw_data rd
+            SET synced_at = $2, raw_data = $3, updated_at = now()
+            FROM target t
+            WHERE rd.opportunity_id = t.opportunity_id
+            RETURNING rd.opportunity_id
+          )
           INSERT INTO opportunity_raw_data (opportunity_id, synced_at, raw_data)
-          SELECT o.id, $2, $3
-          FROM opportunities o WHERE o.source_id = $1
-          ON CONFLICT (opportunity_id) DO UPDATE SET
-            synced_at = EXCLUDED.synced_at,
-            raw_data = EXCLUDED.raw_data,
-            updated_at = now()
+          SELECT t.opportunity_id, $2, $3
+          FROM target t
+          WHERE t.opportunity_id NOT IN (SELECT opportunity_id FROM updated)
           `,
           [(raw as { Id: string }).Id, syncedAt, JSON.stringify(raw)]
         );

@@ -71,3 +71,39 @@ FROM base AS extension
 COPY --from=extension-build /prod/lee-extension /prod/lee-extension
 WORKDIR /prod/lee-extension
 CMD ["pnpx", "http-server", "--cors", "-o", "."]
+
+# Python services
+FROM ghcr.io/astral-sh/uv:alpine3.23 AS python-base-prod
+
+FROM python-base-prod AS python-build-prod
+WORKDIR /usr/src/app
+COPY uv.lock pyproject.toml .
+COPY lee-shared/ lee-shared/
+COPY lee-backend-v2/ lee-backend-v2/
+COPY lee-admin-backend/ lee-admin-backend/
+RUN uv sync --locked
+RUN uv build lee-shared --wheel --out-dir /dist && \
+    uv build lee-backend-v2 --wheel --out-dir /dist && \
+    uv build lee-admin-backend --wheel --out-dir /dist
+
+FROM python-base-prod AS backend-v2
+COPY --from=python-build-prod /dist/lee_shared-*.whl /dist/lee_backend_v2-*.whl /tmp/
+RUN uv venv && uv pip install /tmp/*.whl && rm /tmp/*.whl
+CMD ["uv", "run", "uvicorn", "lee_backend_v2.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM python-base-prod AS admin-backend
+COPY --from=python-build-prod /dist/lee_shared-*.whl /dist/lee_admin_backend-*.whl /tmp/
+RUN uv venv && uv pip install /tmp/*.whl && rm /tmp/*.whl
+CMD ["uv", "run", "uvicorn", "lee_admin_backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Admin frontend
+FROM build AS admin-frontend-build
+RUN pnpm deploy --filter=lee-admin-frontend --prod /prod/lee-admin-frontend
+RUN cp -r lee-admin-frontend/dist /prod/lee-admin-frontend
+
+FROM base AS admin-frontend
+RUN pnpm add -g serve
+COPY --from=admin-frontend-build /prod/lee-admin-frontend/dist /prod/lee-admin-frontend
+WORKDIR /prod/lee-admin-frontend
+EXPOSE 3003
+CMD ["serve", "-s", ".", "-l", "3003"]
