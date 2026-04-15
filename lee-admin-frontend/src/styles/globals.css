@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap");
+}
+
+@theme inline {
+  --color-background: oklch(0.984 0.003 247.858);
+  --color-foreground: oklch(0.141 0.005 285.823);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.141 0.005 285.823);
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0.141 0.005 285.823);
+  --color-primary: oklch(0.585 0.233 277.117);
+  --color-primary-foreground: oklch(0.969 0.016 293.756);
+  --color-secondary: oklch(0.929 0.013 255.508);
+  --color-secondary-foreground: oklch(0.208 0.042 265.755);
+  --color-muted: oklch(0.929 0.013 255.508);
+  --color-muted-foreground: oklch(0.554 0.022 257.417);
+  --color-accent: oklch(0.929 0.013 255.508);
+  --color-accent-foreground: oklch(0.208 0.042 265.755);
+  --color-destructive: oklch(0.577 0.245 27.325);
+  --color-destructive-foreground: oklch(1 0 0);
+  --color-border: oklch(0.869 0.022 252.894);
+  --color-input: oklch(0.869 0.022 252.894);
+  --color-ring: oklch(0.585 0.233 277.117);
+  --color-chart-1: oklch(0.585 0.233 277.117);
+  --color-chart-2: oklch(0.6 0.24 292);
+  --color-chart-3: oklch(0.55 0.2 260);
+  --color-chart-4: oklch(0.65 0.18 230);
+  --color-chart-5: oklch(0.7 0.15 200);
+  --color-sidebar: oklch(1 0 0);
+  --color-sidebar-foreground: oklch(0.141 0.005 285.823);
+  --color-sidebar-primary: oklch(0.585 0.233 277.117);
+  --color-sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --color-sidebar-accent: oklch(0.929 0.013 255.508);
+  --color-sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --color-sidebar-border: oklch(0.869 0.022 252.894);
+  --color-sidebar-ring: oklch(0.585 0.233 277.117);
+  --radius: 0.75rem;
+  --font-sans: "Outfit", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}

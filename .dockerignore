@@ -10,3 +10,6 @@ node_modules
 **/.plasmo
 **/.github
 **/build
+
+**/.venv
+**/__pycache__
