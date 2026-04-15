@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Reminder, Opportunity
+from lee_backend_v2.models import Reminder, Opportunity
 
 logger = logging.getLogger(__name__)
 

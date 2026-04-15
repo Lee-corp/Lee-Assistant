@@ -193,10 +193,10 @@ async def generate_meddic_analysis(
         # Step 2: Use the standard agent pipeline/architecture
         # We trigger the MEDDIC expert capability by asking for it explicitly.
         # Since MeddicCapability ('meddic_analyst') is registered, the agent has the expert instructions.
-        from app.services.agent import Agent
-        from app.services.agent.dependencies import get_model
-        from app.services.agent.capabilities import get_capabilities
-        from app.services.prompting import get_active_prompt
+        from lee_backend_v2.services.agent import Agent
+        from lee_backend_v2.services.agent.dependencies import get_model
+        from lee_backend_v2.services.agent.capabilities import get_capabilities
+        from lee_backend_v2.services.prompting import get_active_prompt
         
         # Fetch the expert prompt from the DB
         prompt_obj = await get_active_prompt(session, "meddic_analyst")
@@ -218,7 +218,7 @@ async def generate_meddic_analysis(
         # Step 3: Persistence is handled by the capability's tool if called, 
         # but here we also save the direct output to be sure.
         from sqlalchemy import select
-        from app.models import UserOpportunity, Opportunity
+        from lee_backend_v2.models import UserOpportunity, Opportunity
         
         stmt = (
             select(Opportunity)

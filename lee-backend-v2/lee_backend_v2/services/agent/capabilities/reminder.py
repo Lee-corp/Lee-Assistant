@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
-from app.services.reminder import (
+from lee_backend_v2.services.reminder import (
     create_reminder,
     get_reminders_for_opportunity,
     dismiss_reminder,

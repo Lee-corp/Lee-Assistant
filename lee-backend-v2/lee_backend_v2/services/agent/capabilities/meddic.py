@@ -1,7 +1,7 @@
 from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from sqlalchemy import select
-from app.models import Opportunity
+from lee_backend_v2.models import Opportunity
 
 class MeddicCapability(BaseCapability):
     def __init__(self, prompt_id: str | None = None):
