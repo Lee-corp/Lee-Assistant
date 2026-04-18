@@ -181,13 +181,14 @@ jobs:
             pnpm install --frozen-lockfile
 
             echo "── Running migrations ──"
-            pnpm run -r migration:run
+            uv --directory lee-backend-v2 run alembic upgrade head
+            pnpm run -r migration:run --fake
 
             echo "── Cleaning docker cache ──"
             docker system prune -f
 
             echo "── Rebuilding and restarting backend ──"
-            docker-compose up -d --build --no-deps lee_backend
+            docker-compose up -d --build --no-deps lee_backend lee_backend_v2
 
       # ── Step 2: Copy extension artifacts and restart extension server ──
 
