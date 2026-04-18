@@ -45,6 +45,7 @@ export const ChatScreen = ({
     resolveConfirmation,
     isResolvingConfirmation,
     resolveConfirmationError,
+    ignoreConfirmation,
   } = useConversationV2({ opportunity, onResolved: handleConfirmationResolve })
 
   const handleStartConversation = async () => {
@@ -61,12 +62,17 @@ export const ChatScreen = ({
   };
 
   const handleSendMessage = async (messageToSend: string) => {
+    // If we're sending a new message while a confirmation is pending,
+    // we mark the pending one as ignored first.
+    if (isResolvingConfirmation) {
+      ignoreConfirmation();
+    }
     await newMessage.send(messageToSend);
   };
 
   const hasMessages = Boolean(messageHistory.data && messageHistory.data.length > 0);
   const isLoadingConfig = messageHistory.isPending || currentConversation.isPending;
-  const isInputDisabled = newMessage.isLoading || currentConversation.isPending;
+  const isInputDisabled = newMessage.isLoading || currentConversation.isPending || isResolvingConfirmation;
 
   if (isLoadingConfig) {
     return (

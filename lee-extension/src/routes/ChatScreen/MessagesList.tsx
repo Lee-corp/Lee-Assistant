@@ -138,18 +138,23 @@ export const MessagesList = ({
             const allMessages: any[] = [...(messages || [])];
 
             // Pre-scan chronologically: find which [confirmation_requested] messages
-            // were actually resolved (followed by [confirmation_resolved]).
+            // were actually resolved (followed by [confirmation_resolved]) or ignored
+            // (not resolved, but followed by ANY other message).
             const resolvedConfirmationIds = new Set<string>();
+            const ignoredConfirmationIds = new Set<string>();
             for (let i = 0; i < allMessages.length - 1; i++) {
               const curr = allMessages[i];
-              const next = allMessages[i + 1];
               if (
                 curr.role === 'assistant' &&
-                curr.content?.startsWith('[confirmation_requested:') &&
-                next.role === 'user' &&
-                next.content === '[confirmation_resolved]'
+                (curr.content?.startsWith('[confirmation_requested:') || curr.content === '[confirmation_requested]')
               ) {
-                resolvedConfirmationIds.add(curr.id);
+                const next = allMessages[i + 1];
+                if (next.role === 'user' && next.content === '[confirmation_resolved]') {
+                  resolvedConfirmationIds.add(curr.id);
+                } else {
+                  // If it's not resolved but followed by something else, it's ignored
+                  ignoredConfirmationIds.add(curr.id);
+                }
               }
             }
 
@@ -180,11 +185,12 @@ export const MessagesList = ({
 
                 if (isDbConfirmation || isLegacyConfirmation) {
                   const isResolved = resolvedConfirmationIds.has(message.id);
+                  const isIgnored = ignoredConfirmationIds.has(message.id);
 
-                  if (isResolved) {
+                  if (isResolved || isIgnored) {
                     return (
                       <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
-                        Action confirmed.
+                        {isResolved ? "Action confirmed." : "Action ignored."}
                       </p>
                     );
                   }

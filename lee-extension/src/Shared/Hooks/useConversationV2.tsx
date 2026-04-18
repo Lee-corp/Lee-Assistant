@@ -186,6 +186,9 @@ export function useConversationV2(options: ConversationV2Options = {}) {
       }
     },
     onSuccess: (response, decisions) => {
+      // Force a fresh fetch of messages to ensure the [confirmation_resolved] 
+      // marker is visible and the state is correctly derived from DB.
+      queryClient.invalidateQueries({ queryKey: ["messages", opportunity.id] });
       options.onResolved?.(response, decisions);
     },
     onError: (error: Error) => {
@@ -203,6 +206,30 @@ export function useConversationV2(options: ConversationV2Options = {}) {
     options?: MutateOptions<void, Error, { input: string }, unknown>,
   ) {
     await messageMutation.mutateAsync({ input }, options);
+  };
+
+  const ignoreConfirmation = () => {
+    if (pendingConfirmation) {
+      updateMessageInCache(pendingConfirmation.messageId, {
+        resolved: 'ignored',
+      } as any);
+      setPendingConfirmation(null);
+    } else {
+      // Look for any unresolved confirmation in the cache and mark it ignored
+      const data = queryClient.getQueryData(["messages", opportunity.id]) as any;
+      if (data?.pages) {
+        for (const page of data.pages) {
+          for (const msg of page) {
+            if ((msg.type === 'confirmation' || msg.content?.startsWith('[confirmation_requested:')) && msg.resolved === undefined) {
+              updateMessageInCache(msg.id, {
+                resolved: 'ignored',
+              } as any);
+              break;
+            }
+          }
+        }
+      }
+    }
   };
 
   return {
@@ -223,6 +250,7 @@ export function useConversationV2(options: ConversationV2Options = {}) {
     resolveConfirmation: resolveConfirmationMutation.mutate,
     isResolvingConfirmation: resolveConfirmationMutation.isPending,
     resolveConfirmationError: resolveConfirmationMutation.error?.message ?? null,
+    ignoreConfirmation,
   };
 }
 

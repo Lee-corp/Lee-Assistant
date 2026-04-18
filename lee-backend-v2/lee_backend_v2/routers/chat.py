@@ -268,6 +268,8 @@ async def resolve_confirmation(
 
 
     # ── Run the agent pipeline with deferred results ───────────────────────
+    all_rejected = all(approved is False for approved in body.decisions.values())
+
     async with get_db_transaction_session() as session:
         deps = AgentDeps(
             session=session,
@@ -285,7 +287,13 @@ async def resolve_confirmation(
 
     # ── Persist the result ─────────────────────────────────────────────────
     output = pipeline_result.output
-    if isinstance(output, DeferredToolRequests):
+    
+    # If all were rejected and the agent tries to re-propose them, we suppress it
+    if all_rejected and isinstance(output, DeferredToolRequests):
+        assistant_text = "Understood, the action has been cancelled."
+        # Update output so we return text to frontend
+        output = assistant_text
+    elif isinstance(output, DeferredToolRequests):
         next_confirmation = build_confirmation(output)
         import json as _json2
         assistant_text = f"[confirmation_requested:{_json2.dumps(next_confirmation.model_dump())}]"

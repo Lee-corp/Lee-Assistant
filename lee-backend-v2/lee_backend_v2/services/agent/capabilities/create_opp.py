@@ -20,7 +20,7 @@ class CreateOppCapability(BaseCapability):
 
         try:
             await create_opportunity(ctx.deps.session, opportunity, user_id=ctx.deps.user_id)
-            return "Opportunity created successfully"
+            return f"Opportunity '{opportunity.name}' created successfully."
         except Exception as e:
             logger.exception("Failed to create opportunity in capability tool: %s", str(e))
             return "Unable to create opportunity"
