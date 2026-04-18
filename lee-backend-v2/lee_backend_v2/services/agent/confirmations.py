@@ -51,11 +51,29 @@ def _build_reminder_description(args: dict) -> str:
         try:
             from datetime import datetime
             dt = datetime.fromisoformat(reminder_date)
-            parts.append(f"📅 {dt.strftime(f"%A, %B {dt.day} %Y at {dt.hour}:{dt.minute:02d}")}")
+            parts.append(f"📅 {dt.strftime(f'%A, %B {dt.day} %Y at {dt.hour}:{dt.minute:02d}')}")
         except Exception:
             parts.append(f"📅 {reminder_date}")
 
     return " — ".join(parts) if parts else "Lee wants to set a reminder for this opportunity."
+
+
+def _build_opportunity_description(args: dict) -> str:
+    """Build a human-readable description from create_opportunity args."""
+    opp = args.get("opportunity", args)
+    name = opp.get("name", "")
+    client = opp.get("client_name", "")
+    amount = opp.get("amount", "")
+    
+    parts = []
+    if name:
+        parts.append(f"**{name}**")
+    if client:
+        parts.append(f"for {client}")
+    if amount:
+        parts.append(f"(${amount})")
+        
+    return " ".join(parts) if parts else "Lee wants to create a new opportunity."
 
 
 def _build_description(tool_name: str, args_json: str | None) -> str:
@@ -70,6 +88,8 @@ def _build_description(tool_name: str, args_json: str | None) -> str:
 
     if tool_name in ["create_reminder", "update_reminder"]:
         return _build_reminder_description(args)
+    if tool_name == "create_opportunity":
+        return _build_opportunity_description(args)
     return default_desc
 
 
