@@ -1,34 +1,77 @@
-import { type MutateOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type MutateOptions, useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import type { ChatMessage, Opportunity } from "~Shared/Types";
 import { getMessages, sendMessage as sendMessageApi } from "~Shared/Api";
+import type { ConfirmationRequest, CreateOppResponse } from "~Shared/Api/chat.api";
 import { useRouting } from "~Shared/Context/RoutingContext";
 
 interface ConversationV2Options {
   postProcessing?: boolean;
+  opportunity?: Opportunity;
+  onResolved?: (response: any, decisions: Record<string, boolean>) => void;
 }
 
 export function useConversationV2(options: ConversationV2Options = {}) {
   const { state: routingState } = useRouting<{ opportunity: Opportunity }>();
   const queryClient = useQueryClient();
-  const opportunity: Opportunity | undefined = routingState?.opportunity;
+  const opportunity: Opportunity | undefined = options.opportunity || routingState?.opportunity;
 
   if (!opportunity) {
-    throw "Creating a conversation without having an opportunity state is not allowed.";
+    throw "Creating a conversation without having an opportunity state or opportunity in options is not allowed.";
   }
+
+  // Track a pending confirmation for deferred tool approval
+  const [pendingConfirmation, setPendingConfirmation] = useState<{
+    confirmation: ConfirmationRequest;
+    conversationId: string;
+    messageId: string;
+  } | null>(null);
 
   const currentConversationQuery = useQuery({
     queryKey: ["conversation", opportunity.id],
     queryFn: () => opportunity,
   });
 
-  const messageHistoryOptions = () => ({
+  const messageHistoryQuery = useInfiniteQuery({
     queryKey: ["messages", opportunity.id],
-    queryFn: async () => {
-      const messages = await getMessages(opportunity.id);
+    queryFn: async ({ pageParam = 0 }) => {
+      const messages = await getMessages(opportunity.id, pageParam as number, 20);
       return messages;
     },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      if (lastPage.length < 20) return undefined;
+      return allPages.length * 20;
+    },
   });
-  const messageHistoryQuery = useQuery(messageHistoryOptions());
+
+  const flatMessages = messageHistoryQuery.data?.pages?.slice().reverse().flat() || [];
+
+  const addMessageToCache = (newMessage: ChatMessage) => {
+    queryClient.setQueryData(["messages", opportunity.id], (data: any) => {
+
+      if (!data || !data.pages || data.pages.length === 0) {
+        return {
+          pages: [[newMessage]],
+          pageParams: [0]
+        };
+      }
+      const newPages = [...data.pages];
+
+      newPages[0] = [...newPages[0], newMessage];
+      return { ...data, pages: newPages };
+    });
+  };
+
+  const updateMessageInCache = (messageId: string, updates: Partial<ChatMessage>) => {
+    queryClient.setQueryData(["messages", opportunity.id], (data: any) => {
+      if (!data?.pages) return data;
+      const newPages = data.pages.map((page: ChatMessage[]) =>
+        page.map((msg) => msg.id === messageId ? { ...msg, ...updates } : msg)
+      );
+      return { ...data, pages: newPages };
+    });
+  };
 
   const messageMutation = useMutation({
     mutationFn: async (vars: { input: string }) => {
@@ -37,39 +80,121 @@ export function useConversationV2(options: ConversationV2Options = {}) {
       if (!input.trim() || !id || !currentConversationQuery.isSuccess) return;
 
       const messageText = input.trim();
-      const messages = await queryClient.ensureQueryData(messageHistoryOptions());
 
-      queryClient.setQueryData(["messages", id], [
-        ...messages,
-        { role: "user", id: "user-" + Date.now(), content: messageText },
-      ]);
+      addMessageToCache({
+        role: "user",
+        id: "user-" + Date.now(),
+        content: messageText,
+      } as ChatMessage);
 
-      const response = await sendMessageApi(id, messageText);
+      const response: CreateOppResponse = await sendMessageApi(id, messageText);
 
-      queryClient.setQueryData(["messages", id], (prev: ChatMessage[]) => [
-        ...prev,
-        {
+      if (response.type === 'confirmation') {
+        // Add a confirmation message to the chat
+        const confirmMsgId = "confirm-" + Date.now();
+        addMessageToCache({
+          role: "assistant",
+          id: confirmMsgId,
+          content: "",
+          type: "confirmation",
+          confirmation: response.confirmation,
+        } as any);
+
+        setPendingConfirmation({
+          confirmation: response.confirmation,
+          conversationId: response.conversation_id,
+          messageId: confirmMsgId,
+        });
+      } else {
+        addMessageToCache({
           role: "assistant",
           id: "assist-" + Date.now(),
           content: response.content,
-        },
-      ]);
+        } as ChatMessage);
+      }
     },
     onError: async (error: Error) => {
       const errorMessage =
         error.message ||
         "Failed to process your request. Please try a different question.";
 
-      const messages = await queryClient.ensureQueryData(messageHistoryOptions());
-      queryClient.setQueryData(["messages", opportunity.id], [
-        ...messages,
-        {
-          id: "error-" + Date.now(),
-          role: "error",
-          content: errorMessage,
-          error: true,
-        },
-      ]);
+      addMessageToCache({
+        id: "error-" + Date.now(),
+        role: "error",
+        content: errorMessage,
+        error: true,
+      } as unknown as ChatMessage);
+    },
+  });
+
+  // Resolve a pending confirmation (approve/reject deferred tool requests)
+  const resolveConfirmationMutation = useMutation({
+    mutationFn: async (decisions: Record<string, boolean>) => {
+      let targetMessageId = pendingConfirmation?.messageId;
+
+      if (!targetMessageId) {
+        const data = queryClient.getQueryData(["messages", opportunity.id]) as any;
+        if (data?.pages) {
+          for (const page of data.pages) {
+            for (const msg of page) {
+              if (msg.type === 'confirmation' || msg.content?.startsWith('[confirmation_requested:')) {
+                if (msg.resolved === undefined) {
+                  targetMessageId = msg.id;
+                  break;
+                }
+              }
+            }
+            if (targetMessageId) break;
+          }
+        }
+      }
+
+      if (targetMessageId) {
+        // Mark the confirmation message as resolved
+        updateMessageInCache(targetMessageId, {
+          resolved: decisions,
+        } as any);
+      }
+
+      // Call the dedicated resolve endpoint
+      const { resolveConfirmation: resolveApi } = await import("~Shared/Api/chat.api");
+      const response = await resolveApi(opportunity.id, decisions);
+
+      setPendingConfirmation(null);
+
+      if (response.type === 'text') {
+        addMessageToCache({
+          role: "assistant",
+          id: "assist-" + Date.now(),
+          content: response.content,
+        } as ChatMessage);
+      } else if (response.type === 'confirmation') {
+        // Another confirmation came back (rare but possible)
+        const confirmMsgId = "confirm-" + Date.now();
+        addMessageToCache({
+          role: "assistant",
+          id: confirmMsgId,
+          content: "",
+          type: "confirmation",
+          confirmation: response.confirmation,
+        } as any);
+        setPendingConfirmation({
+          confirmation: response.confirmation,
+          conversationId: response.conversation_id,
+          messageId: confirmMsgId,
+        });
+      }
+    },
+    onSuccess: (response, decisions) => {
+      options.onResolved?.(response, decisions);
+    },
+    onError: (error: Error) => {
+      // Revert the optimistic 'resolved' update so buttons re-enable
+      if (pendingConfirmation) {
+        updateMessageInCache(pendingConfirmation.messageId, {
+          resolved: undefined,
+        } as any);
+      }
     },
   });
 
@@ -81,7 +206,10 @@ export function useConversationV2(options: ConversationV2Options = {}) {
   };
 
   return {
-    messageHistory: messageHistoryQuery,
+    messageHistory: {
+      ...messageHistoryQuery,
+      data: flatMessages,
+    },
     currentConversation: currentConversationQuery,
     newMessage: {
       ...messageMutation,
@@ -91,5 +219,10 @@ export function useConversationV2(options: ConversationV2Options = {}) {
       isLoading: messageMutation.isPending,
       isError: messageMutation.isError,
     },
+    pendingConfirmation,
+    resolveConfirmation: resolveConfirmationMutation.mutate,
+    isResolvingConfirmation: resolveConfirmationMutation.isPending,
+    resolveConfirmationError: resolveConfirmationMutation.error?.message ?? null,
   };
 }
+

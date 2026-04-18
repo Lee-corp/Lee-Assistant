@@ -110,7 +110,7 @@ async def get_response_agent_messages(
         .join(Message, AgentRun.message_id == Message.id)
         .where(
             Message.conversation_id == conversation_id,
-            AgentRun.agent_name == "response_agent",
+            AgentRun.agent_name == "default_agent",
         )
         .order_by(Message.created_at.asc(), AgentRunMessage.seq.asc())
     )
@@ -159,8 +159,8 @@ async def _save_agent_run(
     session.add(run)
     await session.flush()
 
-    # Save the full message log (dataclasses -> dict -> JSON)
-    for seq, msg in enumerate(result.all_messages()):
+    # Save only the newly generated or processed messages in this turn
+    for seq, msg in enumerate(result.new_messages()):
         arm = AgentRunMessage(
             id=uuid.uuid4(),
             agent_run_id=run.id,

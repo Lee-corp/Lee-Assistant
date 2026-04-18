@@ -1,0 +1,13 @@
+import { useEffect, useState } from "react"
+
+export const BIG_SCREEN_WIDTH = 801
+
+/**
+ * Utility to check if the current screen is "Big" (>= 801px)
+ * Use as a simple function for one-off checks: isBigScreen()
+ * Or as a hook for reactive UI: useIsBigScreen()
+ */
+export const isBigScreen = () => {
+  if (typeof window === "undefined") return true
+  return window.innerWidth >= BIG_SCREEN_WIDTH
+}

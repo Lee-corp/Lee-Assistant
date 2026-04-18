@@ -57,6 +57,7 @@ class User(Base):
 
     opportunities: Mapped[list["UserOpportunity"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     account: Mapped["Account"] = relationship(back_populates="user")
+    reminders: Mapped[list["Reminder"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class Account(Base):
@@ -87,6 +88,7 @@ class Opportunity(Base):
     type: Mapped[str | None] = mapped_column(String, nullable=True)
     probability: Mapped[int | None] = mapped_column(Integer, nullable=True)
     lead_source: Mapped[str | None] = mapped_column(String, nullable=True)
+    meddic_analysis: Mapped[str | None] = mapped_column(Text, nullable=True)
     creation_date: Mapped[datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
@@ -94,6 +96,7 @@ class Opportunity(Base):
     raw_data: Mapped["OpportunityRawData"] = relationship(back_populates="opportunity", cascade="all, delete-orphan")
     users: Mapped[list["UserOpportunity"]] = relationship(back_populates="opportunity", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="opportunity")
+    reminders: Mapped[list["Reminder"]] = relationship(back_populates="opportunity", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index("IDX_opportunities_source_id", "source_id"),
@@ -192,13 +195,30 @@ class OpportunityRawData(Base):
     __tablename__ = "opportunity_raw_data"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
-    opportunity_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"))
+    opportunity_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"), unique=True)
     synced_at: Mapped[datetime] = mapped_column(DateTime)
     raw_data: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
     opportunity: Mapped["Opportunity"] = relationship(back_populates="raw_data")
+
+
+class Reminder(Base):
+    __tablename__ = "reminders"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"))
+    opportunity_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String)
+    description: Mapped[str] = mapped_column(Text)
+    reminder_date: Mapped[datetime] = mapped_column(DateTime)
+    is_dismissed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    user: Mapped["User"] = relationship(back_populates="reminders")
+    opportunity: Mapped["Opportunity"] = relationship(back_populates="reminders")
 
 
 class SystemPrompt(Base):

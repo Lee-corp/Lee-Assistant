@@ -1,0 +1,142 @@
+"""
+Service layer for Reminder CRUD operations.
+"""
+
+import logging
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from lee_shared.models import Reminder
+
+logger = logging.getLogger(__name__)
+
+
+async def create_reminder(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+    title: str,
+    description: str,
+    reminder_date: str,
+) -> Reminder:
+    """Create a new reminder for a user on an opportunity."""
+    parsed_date = datetime.fromisoformat(reminder_date)
+    # DB column is TIMESTAMP WITHOUT TIME ZONE — strip tz info, keeping the UTC value.
+    if parsed_date.tzinfo is not None:
+        parsed_date = parsed_date.replace(tzinfo=None)
+
+    reminder = Reminder(
+        user_id=user_id,
+        opportunity_id=opportunity_id,
+        title=title,
+        description=description,
+        reminder_date=parsed_date,
+        is_dismissed=False,
+    )
+    session.add(reminder)
+    await session.flush()
+    await session.refresh(reminder)
+
+    logger.info(
+        "Created reminder '%s' for opportunity '%s' by user '%s': '%s' on %s",
+        reminder.id, opportunity_id, user_id, title, reminder_date,
+    )
+    return reminder
+
+
+async def update_reminder(
+    session: AsyncSession,
+    user_id: str,
+    reminder_id: str,
+    title: str,
+    description: str,
+    reminder_date: str,
+) -> Reminder:
+    """Update an existing active reminder."""
+    parsed_date = datetime.fromisoformat(reminder_date)
+    if parsed_date.tzinfo is not None:
+        parsed_date = parsed_date.replace(tzinfo=None)
+
+    stmt = select(Reminder).where(Reminder.id == reminder_id)
+    result = await session.execute(stmt)
+    reminder = result.scalar_one_or_none()
+
+    if not reminder:
+        raise ValueError("Reminder not found")
+    if reminder.user_id != user_id:
+        raise PermissionError("Not your reminder")
+    if reminder.is_dismissed:
+        raise ValueError("Cannot update a dismissed reminder")
+
+    reminder.title = title
+    reminder.description = description
+    reminder.reminder_date = parsed_date
+    session.add(reminder)
+    await session.flush()
+    await session.refresh(reminder)
+
+    logger.info("Updated reminder '%s' by user '%s'", reminder_id, user_id)
+    return reminder
+
+
+async def get_reminders_for_user(
+    session: AsyncSession,
+    user_id: str,
+) -> list[Reminder]:
+    """Return all active (non-dismissed) reminders for a user, ordered by date."""
+    stmt = (
+        select(Reminder)
+        .options(selectinload(Reminder.opportunity))
+        .where(
+            Reminder.user_id == user_id,
+            Reminder.is_dismissed == False,
+        )
+        .order_by(Reminder.reminder_date.asc())
+    )
+    result = await session.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_reminders_for_opportunity(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+) -> list[Reminder]:
+    """Return active reminders for a specific opportunity."""
+    stmt = (
+        select(Reminder)
+        .options(selectinload(Reminder.opportunity))
+        .where(
+            Reminder.user_id == user_id,
+            Reminder.opportunity_id == opportunity_id,
+            Reminder.is_dismissed == False,
+        )
+        .order_by(Reminder.reminder_date.asc())
+    )
+    result = await session.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def dismiss_reminder(
+    session: AsyncSession,
+    reminder_id: str,
+    user_id: str,
+) -> None:
+    """Mark a reminder as dismissed. Validates ownership."""
+    stmt = select(Reminder).where(Reminder.id == reminder_id)
+    result = await session.execute(stmt)
+    reminder = result.scalar_one_or_none()
+
+    if not reminder:
+        raise ValueError("Reminder not found")
+    if reminder.user_id != user_id:
+        raise PermissionError("Not your reminder")
+
+    reminder.is_dismissed = True
+    session.add(reminder)
+    await session.flush()
+
+    logger.info("Dismissed reminder '%s' by user '%s'", reminder_id, user_id)

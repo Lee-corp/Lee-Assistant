@@ -11,7 +11,7 @@ from lee_shared.core.config import load_settings
 # access to the values within the .ini file in use.
 config = context.config
 
-# Load DB URL from app settings instead of alembic.ini
+# Load DB URL from lee_backend_v2 settings instead of alembic.ini
 settings = load_settings()
 db_url = settings.db.sync_url
 

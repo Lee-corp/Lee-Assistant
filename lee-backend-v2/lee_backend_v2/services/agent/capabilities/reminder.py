@@ -1,0 +1,138 @@
+from datetime import datetime
+from pydantic import BaseModel
+
+from .base import BaseCapability
+from ..dependencies import AgentContext, AgentDeps
+from lee_backend_v2.services.reminder import (
+    create_reminder,
+    get_reminders_for_opportunity,
+    dismiss_reminder,
+    update_reminder,
+)
+
+
+class ReminderInput(BaseModel):
+    """Input for creating a reminder on an opportunity."""
+    title: str
+    description: str
+    reminder_date: str  # ISO date string, must be in the future
+
+class UpdateReminderInput(BaseModel):
+    """Input for updating an existing reminder."""
+    reminder_id: str
+    title: str
+    description: str
+    reminder_date: str  # ISO date string, must be in the future
+
+
+class ReminderCapability(BaseCapability):
+    @staticmethod
+    def is_used(deps: AgentDeps) -> bool:
+        return deps.opportunity_id is not None
+
+    @BaseCapability.instructions
+    async def get_reminder_context(self, ctx: AgentContext) -> str:
+        opportunity_id = ctx.deps.opportunity_id
+        if opportunity_id is None:
+            return ""
+
+        reminders = await get_reminders_for_opportunity(
+            ctx.deps.session, ctx.deps.user_id, opportunity_id
+        )
+
+        time_context = (
+            "When setting/updating a reminder, ALWAYS set the date strictly in the future "
+            "relative to the current time."
+        )
+
+        if reminders:
+            reminder_lines = []
+            for r in reminders:
+                reminder_lines.append(
+                    f"  - ID: {r.id}, Title: \"{r.title}\", "
+                    f"Description: \"{r.description}\", "
+                    f"Date: {r.reminder_date.isoformat()}"
+                )
+            active_context = "\n".join(reminder_lines)
+            return f"""
+There are active reminders set for this opportunity:
+{active_context}
+
+You can update or dismiss existing reminders if the user asks. Note that you have the precise IDs mapped right here!
+Do NOT ask the user for the Reminder ID if it is provided in the list above. You can silently extract the ID for the matching reminder by yourself.
+Do NOT suggest a new reminder for the same upcoming follow-up action unless the user wants to reschedule.
+You can create new reminders for different purposes.
+"""
+        else:
+            return f"""
+{time_context}
+
+This opportunity does not have any reminders yet.
+When you feel it's the right time (e.g. after discussing next steps, follow-ups, or deadlines),
+you can proactively suggest creating a reminder using the create_reminder tool.
+The user will always be asked to approve before the reminder is created.
+"""
+
+    @BaseCapability.tool(requires_approval=True)
+    async def create_reminder(self, ctx: AgentContext, reminder: ReminderInput) -> str:
+        """
+        Create a reminder for the current opportunity. Use this when the user asks to
+        set a reminder, or when you identify a follow-up action that should be tracked.
+        The reminder_date must be an ISO date string strictly in the future.
+        """
+        opportunity_id = ctx.deps.opportunity_id
+        if not opportunity_id:
+            return "Cannot create reminder: no opportunity context."
+
+        try:
+            result = await create_reminder(
+                ctx.deps.session,
+                user_id=ctx.deps.user_id,
+                opportunity_id=opportunity_id,
+                title=reminder.title,
+                description=reminder.description,
+                reminder_date=reminder.reminder_date,
+            )
+            return f"Reminder '{result.title}' created successfully for {result.reminder_date.isoformat()}."
+        except Exception:
+            return "Failed to create reminder"
+
+    @BaseCapability.tool
+    async def dismiss_reminder(self, ctx: AgentContext, reminder_id: str) -> str:
+        """
+        Dismiss (complete/remove) an active reminder by its ID.
+        Use this when the user says they've completed a task or no longer need a reminder.
+        """
+        try:
+            await dismiss_reminder(
+                ctx.deps.session,
+                reminder_id=reminder_id,
+                user_id=ctx.deps.user_id,
+            )
+            return "Reminder has been dismissed."
+        except ValueError:
+            return "Reminder not found."
+        except PermissionError:
+            return "You don't have permission to dismiss this reminder."
+
+    @BaseCapability.tool(requires_approval=True)
+    async def update_reminder(self, ctx: AgentContext, reminder: UpdateReminderInput) -> str:
+        """
+        Update an existing reminder without creating a new duplicate. Use this when the user asks to push a date or alter the details of an existing reminder.
+        """
+        try:
+            result = await update_reminder(
+                ctx.deps.session,
+                user_id=ctx.deps.user_id,
+                reminder_id=reminder.reminder_id,
+                title=reminder.title,
+                description=reminder.description,
+                reminder_date=reminder.reminder_date,
+            )
+            return f"Reminder '{result.title}' updated successfully for {result.reminder_date.isoformat()}."
+        except ValueError:
+            return "Reminder not found or invalid"
+        except PermissionError:
+            return "You don't have permission to update this reminder."
+        except Exception:
+            return "Failed to update reminder"

@@ -6,7 +6,15 @@ import { Subject } from 'rxjs';
 import * as fs from 'fs';
 import * as path from 'path';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType, Conversation } from '../../entities';
+import {
+  User,
+  Opportunity,
+  UserOpportunity,
+  OpportunityRawData,
+  SyncStatus,
+  SyncStatusType,
+  Conversation,
+} from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
 import { CreateOpportunityDto, PaginatedOpportunitiesResponse, UpdateOpportunityDto } from '../../dto/opportunity.dto';
 import { SalesForceOpportunity } from 'src/types';
@@ -532,7 +540,7 @@ export class OpportunityService {
       this.logger.log(`All raw data saved successfully!`);
     });
 
-    return newOpportunities
+    return newOpportunities;
   }
 
   async syncWithSF(userId: string): Promise<Opportunity[]> {
