@@ -208,9 +208,15 @@ export class OpportunityService {
     const hasMore = opportunities.length > limit;
     const data = hasMore ? opportunities.slice(0, limit) : opportunities;
 
+    // This fix is added to make sure the previous version of the extension does not throw an error when stage and other fields are null
+    const filledData = data.map(record => ({
+      ...record,
+      stage: record.stage || 'Unspecified',
+    }))
+
     let nextCursor: string | null = null;
     if (hasMore) {
-      const lastItem = data[data.length - 1];
+      const lastItem = filledData[data.length - 1];
       const cursorData = {
         lastValue: lastItem[sortBy],
         lastId: lastItem.id,
@@ -221,7 +227,7 @@ export class OpportunityService {
     this.logger.log(`Returning ${data.length} of ${total} opportunities for user '${userId}' (hasMore: ${hasMore})`);
 
     return {
-      data,
+      data: filledData,
       nextCursor,
       hasMore,
       total,
