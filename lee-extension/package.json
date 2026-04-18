@@ -71,7 +71,6 @@
       "gecko": {
         "id": "lee-corp@lee.io"
       }
-    },
-    "update_url": "$PLASMO_PUBLIC_API_STATIC_URL/chrome/updates.xml"
+    }
   }
 }
