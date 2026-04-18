@@ -23,9 +23,13 @@ import SFOAuthConfig from './config/salesforce-oauth.config';
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '../src', 'views'),
     }),
-    JwtModule.register({
-      secret: jwtConstants.secret,
-      signOptions: { expiresIn: '60m' },
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('SESSION_SECRET') || jwtConstants.secret,
+        signOptions: { expiresIn: '60m' },
+      }),
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],

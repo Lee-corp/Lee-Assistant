@@ -1,0 +1,18 @@
+[project]
+name = "lee-corp"
+version = "0.1.0"
+description = "Lee Corp monorepo"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv.workspace]
+members = [
+    "lee-backend-v2",
+    "lee-shared",
+    "lee-admin-backend",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.19.0",
+]

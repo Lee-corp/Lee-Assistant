@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OpportunityController } from './opportunity.controller';
 
@@ -17,9 +17,13 @@ import { AuthService } from '../auth/auth.service';
   imports: [
     TypeOrmModule.forFeature([Account, Opportunity, OpportunityRawData, User, Conversation, SyncStatus]),
     ConfigModule,
-    JwtModule.register({
-      secret: jwtConstants.secret,
-      signOptions: { expiresIn: '60m' },
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('SESSION_SECRET') || jwtConstants.secret,
+        signOptions: { expiresIn: '60m' },
+      }),
     }),
   ],
   controllers: [OpportunityController],

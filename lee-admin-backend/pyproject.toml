@@ -1,0 +1,18 @@
+[project]
+name = "lee-admin-backend"
+version = "0.1.0"
+description = "Lee Corp admin backend"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "lee-shared",
+]
+
+[tool.setuptools.packages.find]
+include = ["lee_admin_backend*"]
+
+[tool.uv.sources]
+lee-shared = { workspace = true }
+
+[tool.ty.environment]
+extra-paths = ["../lee-shared"]

@@ -1,6 +1,7 @@
 packages:
   - 'lee-extension'
   - 'lee-backend'
+  - 'lee-admin-frontend'
 syncInjectedDepsAfterScripts:
 - build
 injectWorkspacePackages: true

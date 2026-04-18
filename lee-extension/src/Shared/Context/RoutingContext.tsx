@@ -1,21 +1,36 @@
 import { type Context, createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { type To, useNavigate } from "react-router-dom";
 import { LAST_ROUTE_KEY } from '~Shared/Config';
+import { isBigScreen } from '~Shared/utils/screens';
+import type { Opportunity } from "~Shared/Types";
+import { TOKEN_KEY } from '~Shared/Constants';
 
+export type WidgetType = 'opportunity-chat' | 'opportunity-create'
 
-export const useRoutingState = <State = unknown>() => {
+export interface ActiveWidget {
+  type: WidgetType
+  opportunity?: Opportunity
+}
+
+export interface WidgetManagerNav {
+  isDrawerOpen: boolean
+  setIsDrawerOpen: (open: boolean) => void
+  toggleDrawer: () => void
+  isSidebarHovered: boolean
+  setIsSidebarHovered: (hovered: boolean) => void
+  activeWidget: ActiveWidget | null
+  setActiveWidget: (widget: ActiveWidget | null) => void
+}
+
+export const useRoutingState = <State = unknown>(
+  activeWidget: ActiveWidget | null,
+  setActiveWidget: (widget: ActiveWidget | null) => void,
+  setIsDrawerOpen: (open: boolean) => void
+) => {
   const navigate = useNavigate()
-  const [previousRoute, setPreviousRoute] = useState<To>('/')
-  const [state, setState] = useState<State|undefined>(undefined)
+  const [state, setState] = useState<State | undefined>(undefined)
 
-  // We stop using the navigate function from 'react-router-dom'
-  // Instead we watch the lastRoute change and we navigate
-  //  to the correct route afterwards
-  //
-  // This guarantees that all instances of the extension (tab and popup) have matching routes at all time.
   useEffect(() => {
-
-    // Load initial values on mount
     chrome.storage.sync.get([LAST_ROUTE_KEY, 'state']).then(obj => {
       if (obj[LAST_ROUTE_KEY]) {
         navigate(JSON.parse(obj[LAST_ROUTE_KEY]))
@@ -34,12 +49,13 @@ export const useRoutingState = <State = unknown>() => {
     ) => {
       if (areaName !== 'sync') return
 
+      if (changes[TOKEN_KEY] && !changes[TOKEN_KEY].newValue) {
+        setActiveWidget(null);
+        setIsDrawerOpen(false);
+      }
+
       if (changes[LAST_ROUTE_KEY]) {
         const change = changes[LAST_ROUTE_KEY]
-
-        if (change.oldValue) {
-          setPreviousRoute(JSON.parse(change.oldValue))
-        }
         if (change.newValue) {
           navigate(JSON.parse(change.newValue))
         }
@@ -57,21 +73,53 @@ export const useRoutingState = <State = unknown>() => {
     }
 
     chrome.storage.onChanged.addListener(handleStorageChange)
-
-    return () => {
-      chrome.storage.onChanged.removeListener(handleStorageChange)
-    }
+    return () => chrome.storage.onChanged.removeListener(handleStorageChange)
   }, [])
 
-  const goBack = () => {
-    chrome.storage.sync.set({ [LAST_ROUTE_KEY]: JSON.stringify(previousRoute) });
+  const goBack = async () => {
+    if (activeWidget) {
+      setActiveWidget(null);
+      return;
+    }
+
+    const { historyStack = [] } = await chrome.storage.sync.get(['historyStack']);
+    if (historyStack.length > 1) {
+      const newStack = [...historyStack];
+      newStack.pop();
+      const lastRoute = newStack.pop();
+
+      const updatedStack = [...newStack, lastRoute];
+      chrome.storage.sync.set({
+        [LAST_ROUTE_KEY]: JSON.stringify(lastRoute),
+        historyStack: updatedStack
+      });
+    } else {
+      chrome.storage.sync.set({ [LAST_ROUTE_KEY]: JSON.stringify('/') });
+    }
   }
 
-  // TODO: add other params that can be passed to navigate
-  const navigateOverride = (to: To, options: {state: State|undefined} = {state: undefined}) => {
-    // We just set the last route to the new one
-    // The watch above will handle changing the route
-    chrome.storage.sync.set({ [LAST_ROUTE_KEY]: JSON.stringify(to), state: JSON.stringify(options.state || null) });
+  const navigateOverride = async (to: To, options: { state: State | undefined } = { state: undefined }) => {
+    let finalTo = to;
+    if (isBigScreen()) {
+      if (to === '/create-opportunity') {
+        setActiveWidget({ type: 'opportunity-create' });
+        finalTo = '/opportunities';
+      } else if (to === '/chat') {
+        setActiveWidget({ type: 'opportunity-chat', opportunity: (options.state as any)?.opportunity });
+        finalTo = '/opportunities';
+      }
+    }
+
+    const { historyStack = [] } = await chrome.storage.sync.get(['historyStack']);
+    const newStack = [...historyStack, finalTo];
+
+    if (newStack.length > 10) newStack.shift();
+
+    chrome.storage.sync.set({
+      [LAST_ROUTE_KEY]: JSON.stringify(finalTo),
+      state: JSON.stringify(options.state || null),
+      historyStack: newStack
+    });
   }
 
   return {
@@ -82,31 +130,43 @@ export const useRoutingState = <State = unknown>() => {
 }
 
 interface RoutingContextProps<State = unknown> {
-  navigate: (to: To, options?: {state: State|undefined}) => void,
+  navigate: (to: To, options?: { state: State | undefined }) => void,
   goBack: () => void,
-  state: State|undefined,
+  state: State | undefined,
+  dashboardNav: WidgetManagerNav
 }
-const RoutingContext = createContext<RoutingContextProps>({
-  navigate: () => {},
-  goBack: () => {},
-  state: undefined,
-})
+
+const RoutingContext = createContext<RoutingContextProps | undefined>(undefined)
+
 export const useRouting = <State = unknown>(): RoutingContextProps<State> => {
   const context = useContext(RoutingContext as Context<RoutingContextProps<State>>)
-
   if (!context) {
-    throw "useRouting can only be used within the 'RoutingProvider'."
+    throw new Error("useRouting must be used within a RoutingProvider")
   }
-
   return context
 }
 
 export const RoutingProvider = ({ children }: { children: ReactNode }) => {
-  const state = useRoutingState();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [activeWidget, setActiveWidget] = useState<ActiveWidget | null>(null)
+  const [isSidebarHovered, setIsSidebarHovered] = useState(false)
+
+  const dashboardNav: WidgetManagerNav = {
+    isDrawerOpen,
+    setIsDrawerOpen,
+    toggleDrawer: () => setIsDrawerOpen(prev => !prev),
+    isSidebarHovered,
+    setIsSidebarHovered,
+    activeWidget,
+    setActiveWidget
+  }
+
+  const routingState = useRoutingState(activeWidget, setActiveWidget, setIsDrawerOpen);
 
   return (
-    <RoutingContext.Provider value={state}>
+    <RoutingContext.Provider value={{ ...routingState, dashboardNav }}>
       {children}
     </RoutingContext.Provider>
   )
 }
+

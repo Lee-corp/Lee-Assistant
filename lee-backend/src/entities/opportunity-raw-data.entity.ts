@@ -2,18 +2,27 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { Opportunity } from './opportunity.entity';
 
 @Entity('opportunity_raw_data')
 export class OpportunityRawData {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Salesforce Opportunity ID - unique to avoid duplicates
-  @Column({ name: 'source_id', unique: true })
-  sourceId: string;
+  @Column({ name: 'opportunity_id', type: 'uuid' })
+  opportunityId: string;
+
+  // Logically one-to-one, but no DB unique constraint (matches lee-backend-v2 schema).
+  // Application code enforces single raw_data row per opportunity via the upsert in
+  // OpportunityService.saveBatchToDatabase / bulk insert paths.
+  @ManyToOne(() => Opportunity, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'opportunity_id' })
+  opportunity: Opportunity;
 
   // Timestamp of when this data was synced from Salesforce
   @Column({ type: 'timestamp', name: 'synced_at' })

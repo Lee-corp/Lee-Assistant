@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Authorization Successful</title>
+
+  <!-- Outfit Font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'blue-primary': '#00A1E0',
+            'blue-secondary': '#0176D3',
+            'blue-dark': '#014486',
+            'blue-light': '#57B9ED',
+            'dark-bg': '#0F0F23',
+            'dark-bg-secondary': '#1A1A2E',
+          },
+          fontFamily: {
+            sans: ['Outfit', 'Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.6s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-white">
+
+  <div class="relative flex items-center justify-center min-h-screen px-4">
+    <div class="text-center fade-in">
+
+      <div class="mb-6 fade-in flex items-center justify-center gap-4">
+        <div class="bg-white rounded-xl shadow-lg flex items-center justify-center w-16 h-16">
+          <img src="/lee-logo.png" alt="Lee Logo" class="w-full h-full object-cover rounded-lg" onerror="this.style.display='none'">
+        </div>
+
+        <div class="flex items-center justify-center">
+          <svg class="w-3 h-3" fill="#c7c7c7" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" stroke="#c7c7c7"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M4 14v2l-4-3 4-3v2h12v2H4zm8-12V0l4 3-4 3V4H0V2h12z" fill-rule="evenodd"></path> </g></svg>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg p-2 flex items-center justify-center w-16 h-16">
+          <svg class="w-12 h-12" viewBox="0 0 262 184" xmlns="http://www.w3.org/2000/svg">
+            <path fill="#00A1E0" d="M109.2,20.9c8.4-8.7,20.1-14.2,33-14.2c17.2,0,32.1,9.6,40.1,23.8c6.9-3.1,14.6-4.8,22.7-4.8
+              c31,0,56,25.3,56,56.5s-25.1,56.5-56,56.5c-3.8,0-7.5-0.4-11-1.1c-7,12.5-20.4,21-35.8,21c-6.4,0-12.5-1.5-17.9-4.1
+              c-7.1,16.7-23.7,28.5-43,28.5c-20.1,0-37.3-12.7-43.9-30.6c-2.9,0.6-5.9,0.9-8.9,0.9c-24,0-43.4-19.6-43.4-43.9
+              c0-16.2,8.7-30.4,21.7-38c-2.7-6.1-4.2-12.9-4.2-20.1C18.5,23.6,41.2,1,69,1C85.4,1,100,8.8,109.2,20.9"/>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="text-3xl font-bold text-gray-900 mb-4 fade-in">
+        Successfully Authorized !
+      </h1>
+
+      <div class="bg-blue-primary bg-opacity-10 border border-blue-primary border-opacity-40 rounded-2xl px-8 py-6 mb-4 max-w-lg mx-auto fade-in">
+        <p class="text-base text-gray-700">
+         You can safely close this tab now and return to the extension.
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

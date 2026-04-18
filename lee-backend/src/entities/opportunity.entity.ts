@@ -17,14 +17,14 @@ export class Opportunity {
   @Column({ name: 'description' })
   description: string;
 
-  @Column({ name: 'stage' })
-  stage: string;
+  @Column({ name: 'stage', nullable: true })
+  stage?: string;
 
   @Column({ name: 'client_name', nullable: true })
   clientName?: string;
 
-  @Column({ type: 'timestamp', name: 'close_date' })
-  closeDate: Date;
+  @Column({ type: 'timestamp', name: 'close_date', nullable: true })
+  closeDate?: Date;
 
   @Column({ name: 'link', nullable: true })
   link?: string;

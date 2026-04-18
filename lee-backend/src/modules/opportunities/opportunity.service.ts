@@ -6,7 +6,15 @@ import { Subject } from 'rxjs';
 import * as fs from 'fs';
 import * as path from 'path';
 import { SalesforceService } from '../salesforce/salesforce.service';
-import { User, Opportunity, UserOpportunity, OpportunityRawData, SyncStatus, SyncStatusType, Conversation } from '../../entities';
+import {
+  User,
+  Opportunity,
+  UserOpportunity,
+  OpportunityRawData,
+  SyncStatus,
+  SyncStatusType,
+  Conversation,
+} from '../../entities';
 import { TempTableService } from './temp-opportunity.service';
 import { CreateOpportunityDto, PaginatedOpportunitiesResponse, UpdateOpportunityDto } from '../../dto/opportunity.dto';
 import { SalesForceOpportunity } from 'src/types';
@@ -200,9 +208,15 @@ export class OpportunityService {
     const hasMore = opportunities.length > limit;
     const data = hasMore ? opportunities.slice(0, limit) : opportunities;
 
+    // This fix is added to make sure the previous version of the extension does not throw an error when stage and other fields are null
+    const filledData = data.map(record => ({
+      ...record,
+      stage: record.stage || 'Unspecified',
+    }))
+
     let nextCursor: string | null = null;
     if (hasMore) {
-      const lastItem = data[data.length - 1];
+      const lastItem = filledData[data.length - 1];
       const cursorData = {
         lastValue: lastItem[sortBy],
         lastId: lastItem.id,
@@ -213,7 +227,7 @@ export class OpportunityService {
     this.logger.log(`Returning ${data.length} of ${total} opportunities for user '${userId}' (hasMore: ${hasMore})`);
 
     return {
-      data,
+      data: filledData,
       nextCursor,
       hasMore,
       total,
@@ -260,21 +274,10 @@ export class OpportunityService {
     };
   }
 
-  async getRawDataBySourceId(sourceId?: string): Promise<OpportunityRawData | null> {
-    if (!sourceId) return null;
-
-    const rawData = await this.opportunityRawDataRepository.findOne({ where: { sourceId } });
-    this.logger.log(`Returning raw data for opportunity source_id '${sourceId}': ${rawData ? 'found' : 'not found'}`);
-    return rawData;
-  }
-
   async getRawDataByOpportunityId(opportunityId: string): Promise<OpportunityRawData | null> {
-    const opportunity = await this.opportunityRepository.findOne({ where: { id: opportunityId } });
-    if (!opportunity) {
-      this.logger.warn(`Opportunity '${opportunityId}' not found`);
-      return null;
-    }
-    return this.getRawDataBySourceId(opportunity.salesforceOpportunityId);
+    const rawData = await this.opportunityRawDataRepository.findOne({ where: { opportunityId } });
+    this.logger.log(`Returning raw data for opportunity '${opportunityId}': ${rawData ? 'found' : 'not found'}`);
+    return rawData;
   }
 
   async getOpportunityByIdForUser(userId: string, opportunityId: string): Promise<Opportunity | undefined> {
@@ -512,15 +515,28 @@ export class OpportunityService {
         const sourceIds = batch.map((r) => r.Id);
         const syncedAts = batch.map(() => syncedAt);
         const rawDataJsons = batch.map((r) => JSON.stringify(r));
+        // Manual upsert: opportunity_raw_data has no unique constraint on opportunity_id
+        // (matches lee-backend-v2 schema), so we can't use ON CONFLICT here.
         await manager.query(
           `
-          INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
-          SELECT * FROM unnest($1::text[], $2::timestamp[], $3::jsonb[])
-          ON CONFLICT (source_id) DO UPDATE
-          SET
-            synced_at = EXCLUDED.synced_at,
-            raw_data = EXCLUDED.raw_data,
-            updated_at = now()
+          WITH input AS (
+            SELECT o.id AS opportunity_id, t.synced_at, t.raw_data
+            FROM unnest($1::text[], $2::timestamp[], $3::jsonb[]) AS t(source_id, synced_at, raw_data)
+            INNER JOIN opportunities o ON o.source_id = t.source_id
+          ),
+          updated AS (
+            UPDATE opportunity_raw_data rd
+            SET synced_at = i.synced_at,
+                raw_data = i.raw_data,
+                updated_at = now()
+            FROM input i
+            WHERE rd.opportunity_id = i.opportunity_id
+            RETURNING rd.opportunity_id
+          )
+          INSERT INTO opportunity_raw_data (opportunity_id, synced_at, raw_data)
+          SELECT i.opportunity_id, i.synced_at, i.raw_data
+          FROM input i
+          WHERE i.opportunity_id NOT IN (SELECT opportunity_id FROM updated)
           ;
         `,
           [sourceIds, syncedAts, rawDataJsons]
@@ -530,7 +546,7 @@ export class OpportunityService {
       this.logger.log(`All raw data saved successfully!`);
     });
 
-    return newOpportunities
+    return newOpportunities;
   }
 
   async syncWithSF(userId: string): Promise<Opportunity[]> {
@@ -1160,17 +1176,25 @@ ${rawDataSection}
         );
       }
 
-      // Save raw data
+      // Save raw data — manual upsert (no unique constraint on opportunity_id)
       const syncedAt = new Date();
       for (const raw of rawRecords) {
         await queryRunner.query(
           `
-          INSERT INTO opportunity_raw_data (source_id, synced_at, raw_data)
-          VALUES ($1, $2, $3)
-          ON CONFLICT (source_id) DO UPDATE SET
-            synced_at = EXCLUDED.synced_at,
-            raw_data = EXCLUDED.raw_data,
-            updated_at = now()
+          WITH target AS (
+            SELECT id AS opportunity_id FROM opportunities WHERE source_id = $1
+          ),
+          updated AS (
+            UPDATE opportunity_raw_data rd
+            SET synced_at = $2, raw_data = $3, updated_at = now()
+            FROM target t
+            WHERE rd.opportunity_id = t.opportunity_id
+            RETURNING rd.opportunity_id
+          )
+          INSERT INTO opportunity_raw_data (opportunity_id, synced_at, raw_data)
+          SELECT t.opportunity_id, $2, $3
+          FROM target t
+          WHERE t.opportunity_id NOT IN (SELECT opportunity_id FROM updated)
           `,
           [(raw as { Id: string }).Id, syncedAt, JSON.stringify(raw)]
         );

@@ -1,0 +1,22 @@
+[project]
+name = "lee-backend-v2"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "greenlet>=3.3.2",
+    "lee-shared",
+]
+
+[tool.setuptools.packages.find]
+include = ["lee_backend_v2*"]
+
+[tool.setuptools.package-data]
+lee_backend_v2 = ["templates/**"]
+
+[tool.uv.sources]
+lee-shared = { workspace = true }
+
+[tool.ty.environment]
+extra-paths = ["../lee-shared"]

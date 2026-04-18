@@ -5,6 +5,9 @@ import { AuthProvider } from "./AuthContext"
 import { RoutingProvider } from "./RoutingContext"
 import { SyncProvider } from "./SyncContext"
 import { UserProvider } from "./UserContext"
+import { FilterProvider } from "./FilterContext"
+import { OpportunitiesProvider } from "./OpportunitiesContext"
+import { ToastProvider } from "./ToastContext"
 
 interface GlobalContextProps {
   children: React.ReactNode
@@ -18,11 +21,19 @@ export const GlobalContext: React.FC<GlobalContextProps> = ({ children }) => {
       <RoutingProvider>
         <AuthProvider>
           <UserProvider>
-            <SyncProvider>{children}</SyncProvider>
+            <SyncProvider>
+              <FilterProvider>
+                <OpportunitiesProvider>
+                  <ToastProvider>
+                    {children}
+                  </ToastProvider>
+                </OpportunitiesProvider>
+              </FilterProvider>
+            </SyncProvider>
           </UserProvider>
         </AuthProvider>
       </RoutingProvider>
-    </QueryClientProvider>
+    </QueryClientProvider >
   )
 }
 

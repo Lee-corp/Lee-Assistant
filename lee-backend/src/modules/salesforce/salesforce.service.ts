@@ -46,7 +46,8 @@ export class SalesforceService {
       this.logger.log('Describing Opportunity object to discover all fields...');
       const metadata = await connection.sobject('Opportunity').describe();
       const allFieldNames = metadata.fields.map((f) => f.name);
-      this.logger.log(`Found ${allFieldNames.length} fields on Opportunity object`);
+      allFieldNames.push('Account.Name');
+      this.logger.log(`Found ${allFieldNames.length} fields on Opportunity object (including Account.Name)`);
 
       yield { phase: 'fetching_ids', progress: 0 };
 
@@ -209,7 +210,7 @@ export class SalesforceService {
       const userId = identity.user_id;
 
       const query = `SELECT
-        Id, OwnerId, AccountId, CreatedById, LastModifiedById,
+        Id, OwnerId, AccountId, Account.Name, CreatedById, LastModifiedById,
         Name, StageName, ForecastCategoryName,
         Amount, Type, Probability, LeadSource, ForecastCategory, NextStep, Description,
         CloseDate, CreatedDate, LastViewedDate, LastReferencedDate, LastModifiedDate, SystemModstamp,
