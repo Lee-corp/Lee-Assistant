@@ -84,7 +84,7 @@ class Opportunity(Base):
     client_name: Mapped[str | None] = mapped_column(String, nullable=True)
     close_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     link: Mapped[str | None] = mapped_column(String, nullable=True)
-    amount: Mapped[Decimal | None] = mapped_column(Numeric(precision=10, scale=2), nullable=True)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(precision=18, scale=2), nullable=True)
     type: Mapped[str | None] = mapped_column(String, nullable=True)
     probability: Mapped[int | None] = mapped_column(Integer, nullable=True)
     lead_source: Mapped[str | None] = mapped_column(String, nullable=True)
