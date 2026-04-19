@@ -181,7 +181,8 @@ async def generate_meddic_analysis(
             session=session,
             settings=settings,
             user_id=user_id,
-            opportunity_id=opportunity_id
+            opportunity_id=opportunity_id,
+            meddic_mode=True
         )
 
         user_prompt = "Perform the MEDDIC analysis for this opportunity now. Respond ONLY with the Markdown content."

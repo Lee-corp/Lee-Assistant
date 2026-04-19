@@ -2,6 +2,8 @@ from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from sqlalchemy import select
 from lee_shared.models import Opportunity
+from lee_shared.services.opportunity import get_opportunity
+import json
 
 class MeddicCapability(BaseCapability):
     def __init__(self, prompt_id: str | None = None):
@@ -9,7 +11,30 @@ class MeddicCapability(BaseCapability):
 
     @staticmethod
     def is_used(deps: AgentDeps) -> bool:
-        return deps.opportunity_id is not None
+        return deps.opportunity_id is not None and deps.meddic_mode
+
+    @BaseCapability.instructions
+    async def get_meddic_full_context(self, ctx: AgentContext) -> str:
+        opportunity_id = ctx.deps.opportunity_id
+        if not opportunity_id:
+            return ""
+
+        opp = await get_opportunity(ctx.deps.session, opportunity_id, ctx.deps.user_id)
+        if not opp:
+            return ""
+
+        raw_data = opp.get("raw_data") or {}
+        
+        # Provide the full raw data for deep analysis
+        raw_data_json = json.dumps(raw_data, indent=2)
+        
+        return f"""
+        To perform a comprehensive MEDDIC analysis, use the following complete raw data from Salesforce/the system.
+        This data contains custom fields that are highly relevant to identifying MEDDIC components (Metrics, Economic Buyer, Decision Criteria, etc.).
+        
+        FULL OPPORTUNITY JSON DATA:
+        {raw_data_json}
+        """
 
     @BaseCapability.tool(requires_approval=False)
     async def update_meddic_analysis(self, ctx: AgentContext, meddic_analysis: str) -> str:
