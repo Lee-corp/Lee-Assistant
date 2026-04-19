@@ -53,4 +53,5 @@ Lee Extension is an AI-powered assistant for Salesforce opportunity management. 
 - User navigation and preference data (stored locally using Chrome's storage API)
 
 All data is transmitted securely over HTTPS to our backend servers. We do not sell or share user data with third parties. Data is used solely to provide the AI assistant functionality.
+
 ```
