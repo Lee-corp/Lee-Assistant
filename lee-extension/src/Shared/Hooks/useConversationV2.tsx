@@ -1,256 +1,132 @@
-import { type MutateOptions, useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import type { ChatMessage, Opportunity } from "~Shared/Types";
-import { getMessages, sendMessage as sendMessageApi } from "~Shared/Api";
-import type { ConfirmationRequest, CreateOppResponse } from "~Shared/Api/chat.api";
-import { useRouting } from "~Shared/Context/RoutingContext";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { useEffect, useMemo, useRef } from "react"
+
+import { getMessages, sendMessage as sendMessageApi } from "~Shared/Api"
+import { useRouting } from "~Shared/Context/RoutingContext"
+import type { ChatMessage, Opportunity } from "~Shared/Types"
+
+import {
+  dbMessagesToChatEntries,
+  extractTrailingPendingConfirmation,
+} from "./chatHistoryAdapter"
+import { useChatEngine, type ChatEntry } from "./useChatEngine"
+
+const PAGE_SIZE = 20
 
 interface ConversationV2Options {
-  postProcessing?: boolean;
-  opportunity?: Opportunity;
-  onResolved?: (response: any, decisions: Record<string, boolean>) => void;
+  opportunity?: Opportunity
+  onResolved?: (
+    response: unknown,
+    decisions: Record<string, boolean>,
+  ) => void
 }
 
 export function useConversationV2(options: ConversationV2Options = {}) {
-  const { state: routingState } = useRouting<{ opportunity: Opportunity }>();
-  const queryClient = useQueryClient();
-  const opportunity: Opportunity | undefined = options.opportunity || routingState?.opportunity;
+  const { state: routingState } = useRouting<{ opportunity: Opportunity }>()
+  const queryClient = useQueryClient()
+  const opportunity: Opportunity | undefined =
+    options.opportunity || routingState?.opportunity
 
   if (!opportunity) {
-    throw "Creating a conversation without having an opportunity state or opportunity in options is not allowed.";
+    throw new Error(
+      "Creating a conversation without having an opportunity state or opportunity in options is not allowed.",
+    )
   }
-
-  // Track a pending confirmation for deferred tool approval
-  const [pendingConfirmation, setPendingConfirmation] = useState<{
-    confirmation: ConfirmationRequest;
-    conversationId: string;
-    messageId: string;
-  } | null>(null);
 
   const currentConversationQuery = useQuery({
     queryKey: ["conversation", opportunity.id],
     queryFn: () => opportunity,
-  });
+  })
 
   const messageHistoryQuery = useInfiniteQuery({
     queryKey: ["messages", opportunity.id],
     queryFn: async ({ pageParam = 0 }) => {
-      const messages = await getMessages(opportunity.id, pageParam as number, 20);
-      return messages;
+      const messages = await getMessages(
+        opportunity.id,
+        pageParam as number,
+        PAGE_SIZE,
+      )
+      return messages
     },
     initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      if (lastPage.length < 20) return undefined;
-      return allPages.length * 20;
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length < PAGE_SIZE ? undefined : allPages.length * PAGE_SIZE,
+  })
+
+  // Flatten pages oldest → newest.
+  const dbMessages: ChatMessage[] = useMemo(
+    () => messageHistoryQuery.data?.pages?.slice().reverse().flat() ?? [],
+    [messageHistoryQuery.data],
+  )
+
+  const dbEntries = useMemo(() => dbMessagesToChatEntries(dbMessages), [
+    dbMessages,
+  ])
+
+  const engine = useChatEngine({
+    transport: (payload) => sendMessageApi(opportunity.id, payload),
+    onResolved: (response, decisions) => {
+      options.onResolved?.(response, decisions)
+      // Refresh the DB view so future reloads show the persisted confirmation
+      // and its resolution. The session entries stay authoritative for what
+      // the user sees *now*; they're cleared on remount.
+      queryClient.invalidateQueries({
+        queryKey: ["messages", opportunity.id],
+      })
     },
-  });
-
-  const flatMessages = messageHistoryQuery.data?.pages?.slice().reverse().flat() || [];
-
-  const addMessageToCache = (newMessage: ChatMessage) => {
-    queryClient.setQueryData(["messages", opportunity.id], (data: any) => {
-
-      if (!data || !data.pages || data.pages.length === 0) {
-        return {
-          pages: [[newMessage]],
-          pageParams: [0]
-        };
-      }
-      const newPages = [...data.pages];
-
-      newPages[0] = [...newPages[0], newMessage];
-      return { ...data, pages: newPages };
-    });
-  };
-
-  const updateMessageInCache = (messageId: string, updates: Partial<ChatMessage>) => {
-    queryClient.setQueryData(["messages", opportunity.id], (data: any) => {
-      if (!data?.pages) return data;
-      const newPages = data.pages.map((page: ChatMessage[]) =>
-        page.map((msg) => msg.id === messageId ? { ...msg, ...updates } : msg)
-      );
-      return { ...data, pages: newPages };
-    });
-  };
-
-  const messageMutation = useMutation({
-    mutationFn: async (vars: { input: string }) => {
-      const { input } = vars;
-      const id = opportunity.id;
-      if (!input.trim() || !id || !currentConversationQuery.isSuccess) return;
-
-      const messageText = input.trim();
-
-      addMessageToCache({
-        role: "user",
-        id: "user-" + Date.now(),
-        content: messageText,
-      } as ChatMessage);
-
-      const response: CreateOppResponse = await sendMessageApi(id, messageText);
-
-      if (response.type === 'confirmation') {
-        // Add a confirmation message to the chat
-        const confirmMsgId = "confirm-" + Date.now();
-        addMessageToCache({
-          role: "assistant",
-          id: confirmMsgId,
-          content: "",
-          type: "confirmation",
-          confirmation: response.confirmation,
-        } as any);
-
-        setPendingConfirmation({
-          confirmation: response.confirmation,
-          conversationId: response.conversation_id,
-          messageId: confirmMsgId,
-        });
-      } else {
-        addMessageToCache({
-          role: "assistant",
-          id: "assist-" + Date.now(),
-          content: response.content,
-        } as ChatMessage);
-      }
+    onSent: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["messages", opportunity.id],
+      })
     },
-    onError: async (error: Error) => {
-      const errorMessage =
-        error.message ||
-        "Failed to process your request. Please try a different question.";
+  })
 
-      addMessageToCache({
-        id: "error-" + Date.now(),
-        role: "error",
-        content: errorMessage,
-        error: true,
-      } as unknown as ChatMessage);
-    },
-  });
-
-  // Resolve a pending confirmation (approve/reject deferred tool requests)
-  const resolveConfirmationMutation = useMutation({
-    mutationFn: async (decisions: Record<string, boolean>) => {
-      let targetMessageId = pendingConfirmation?.messageId;
-
-      if (!targetMessageId) {
-        const data = queryClient.getQueryData(["messages", opportunity.id]) as any;
-        if (data?.pages) {
-          for (const page of data.pages) {
-            for (const msg of page) {
-              if (msg.type === 'confirmation' || msg.content?.startsWith('[confirmation_requested:')) {
-                if (msg.resolved === undefined) {
-                  targetMessageId = msg.id;
-                  break;
-                }
-              }
-            }
-            if (targetMessageId) break;
-          }
-        }
-      }
-
-      if (targetMessageId) {
-        // Mark the confirmation message as resolved
-        updateMessageInCache(targetMessageId, {
-          resolved: decisions,
-        } as any);
-      }
-
-      // Call the dedicated resolve endpoint
-      const { resolveConfirmation: resolveApi } = await import("~Shared/Api/chat.api");
-      const response = await resolveApi(opportunity.id, decisions);
-
-      setPendingConfirmation(null);
-
-      if (response.type === 'text') {
-        addMessageToCache({
-          role: "assistant",
-          id: "assist-" + Date.now(),
-          content: response.content,
-        } as ChatMessage);
-      } else if (response.type === 'confirmation') {
-        // Another confirmation came back (rare but possible)
-        const confirmMsgId = "confirm-" + Date.now();
-        addMessageToCache({
-          role: "assistant",
-          id: confirmMsgId,
-          content: "",
-          type: "confirmation",
-          confirmation: response.confirmation,
-        } as any);
-        setPendingConfirmation({
-          confirmation: response.confirmation,
-          conversationId: response.conversation_id,
-          messageId: confirmMsgId,
-        });
-      }
-    },
-    onSuccess: (response, decisions) => {
-      // Force a fresh fetch of messages to ensure the [confirmation_resolved] 
-      // marker is visible and the state is correctly derived from DB.
-      queryClient.invalidateQueries({ queryKey: ["messages", opportunity.id] });
-      options.onResolved?.(response, decisions);
-    },
-    onError: (error: Error) => {
-      // Revert the optimistic 'resolved' update so buttons re-enable
-      if (pendingConfirmation) {
-        updateMessageInCache(pendingConfirmation.messageId, {
-          resolved: undefined,
-        } as any);
-      }
-    },
-  });
-
-  const sendMessage = async function (
-    input: string,
-    options?: MutateOptions<void, Error, { input: string }, unknown>,
-  ) {
-    await messageMutation.mutateAsync({ input }, options);
-  };
-
-  const ignoreConfirmation = () => {
-    if (pendingConfirmation) {
-      updateMessageInCache(pendingConfirmation.messageId, {
-        resolved: 'ignored',
-      } as any);
-      setPendingConfirmation(null);
-    } else {
-      // Look for any unresolved confirmation in the cache and mark it ignored
-      const data = queryClient.getQueryData(["messages", opportunity.id]) as any;
-      if (data?.pages) {
-        for (const page of data.pages) {
-          for (const msg of page) {
-            if ((msg.type === 'confirmation' || msg.content?.startsWith('[confirmation_requested:')) && msg.resolved === undefined) {
-              updateMessageInCache(msg.id, {
-                resolved: 'ignored',
-              } as any);
-              break;
-            }
-          }
-        }
-      }
+  // If the user reloaded with an unresolved confirmation at the tail of
+  // history, lift it into the engine so buttons work. Only run once per
+  // mount / per opportunity.
+  const adoptedForOpportunity = useRef<string | null>(null)
+  useEffect(() => {
+    if (adoptedForOpportunity.current === opportunity.id) return
+    if (!messageHistoryQuery.isSuccess) return
+    const pending = extractTrailingPendingConfirmation(dbMessages)
+    adoptedForOpportunity.current = opportunity.id
+    if (pending) {
+      engine.seedEntries([
+        {
+          kind: "confirmation",
+          id: pending.id,
+          request: pending.request,
+          status: { kind: "pending" },
+        },
+      ])
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messageHistoryQuery.isSuccess, opportunity.id])
+
+  // Visible entries: DB history minus the trailing pending confirmation
+  // (the engine owns that one to avoid a duplicate render), followed by live
+  // session entries.
+  const entries: ChatEntry[] = useMemo(() => {
+    const engineIds = new Set(engine.entries.map((e) => e.id))
+    const history = dbEntries.filter((e) => !engineIds.has(e.id))
+    return [...history, ...engine.entries]
+  }, [dbEntries, engine.entries])
 
   return {
+    opportunity,
+    currentConversation: currentConversationQuery,
     messageHistory: {
       ...messageHistoryQuery,
-      data: flatMessages,
+      entries,
     },
-    currentConversation: currentConversationQuery,
-    newMessage: {
-      ...messageMutation,
-      send: sendMessage,
-      state: messageMutation.isPending ? "loading" : messageMutation.isError ? "error" : messageMutation.isSuccess ? "success" : "idle",
-      message: "",
-      isLoading: messageMutation.isPending,
-      isError: messageMutation.isError,
-    },
-    pendingConfirmation,
-    resolveConfirmation: resolveConfirmationMutation.mutate,
-    isResolvingConfirmation: resolveConfirmationMutation.isPending,
-    resolveConfirmationError: resolveConfirmationMutation.error?.message ?? null,
-    ignoreConfirmation,
-  };
+    isSending: engine.isSending,
+    resolvingId: engine.resolvingId,
+    pendingConfirmation: engine.pendingConfirmation,
+    sendMessage: engine.sendMessage,
+    resolveConfirmation: engine.resolveConfirmation,
+  }
 }
-

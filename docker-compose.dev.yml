@@ -141,6 +141,10 @@ services:
           target: /usr/src/app/lee-extension
           ignore:
             - package.json
+            - build/
+            - node_modules/
+            - .plasmo/
+            - tsconfig.tsbuildinfo
         - action: rebuild
           path: ./lee-extension/package.json
     depends_on:

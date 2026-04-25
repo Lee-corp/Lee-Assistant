@@ -68,7 +68,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const year = viewDate.getFullYear();
   
   const calendarDays = useMemo(() => {
-    const days = [];
+    const days: (number | null)[] = [];
     const totalDays = daysInMonth(year, viewDate.getMonth());
     const startDay = firstDayOfMonth(year, viewDate.getMonth());
     

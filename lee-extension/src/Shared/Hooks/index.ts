@@ -1,6 +1,7 @@
 export * from "./useOpportunities"
 export * from "./useConversation"
 export * from "./useConversationV2"
+export * from "./useChatEngine"
 export * from "./useSalesforceConnect"
 export * from "./useDebounce"
 export * from "./useAudioRecorder"

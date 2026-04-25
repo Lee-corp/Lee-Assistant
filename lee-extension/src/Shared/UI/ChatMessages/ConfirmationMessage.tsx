@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Markdown from 'markdown-to-jsx';
 import type { ConfirmationOption } from '~Shared/Api/chat.api';
 import { WideButton, Icons } from '~Shared/UI';
 
@@ -10,17 +11,11 @@ interface ConfirmationMessageProps {
   error?: string | null;
 }
 
-/** Render simple **bold** markdown in a description string. */
-const RichDescription: React.FC<{ text: string }> = ({ text }) => {
-  const parts = text.split(/\*\*(.+?)\*\*/g);
-  return (
-    <span>
-      {parts.map((part, i) =>
-        i % 2 === 1 ? <strong key={i} className="font-bold text-gray-900">{part}</strong> : part
-      )}
-    </span>
-  );
-};
+const Description: React.FC<{ text: string; className?: string }> = ({ text, className }) => (
+  <div className={`prose prose-sm max-w-none break-words prose-p:my-1 prose-p:leading-relaxed prose-strong:text-gray-900 prose-ul:my-1 prose-li:my-0 ${className ?? ''}`}>
+    <Markdown>{text}</Markdown>
+  </div>
+);
 
 export const ConfirmationMessage = ({
   options,
@@ -74,9 +69,7 @@ export const ConfirmationMessage = ({
                 <p className="text-xs font-black uppercase tracking-widest text-brand-indigo mb-1.5">
                   {options[0].title}
                 </p>
-                <p className="text-sm font-medium text-slate-600 leading-relaxed">
-                  <RichDescription text={options[0].description} />
-                </p>
+                <Description text={options[0].description} className="text-sm font-medium text-slate-600" />
               </div>
 
               {!isResolved && (
@@ -147,9 +140,7 @@ export const ConfirmationMessage = ({
                       <p className="text-xs font-black uppercase tracking-widest text-brand-indigo mb-1">
                         {option.title}
                       </p>
-                      <p className="text-xs font-medium text-slate-600 leading-relaxed">
-                        <RichDescription text={option.description} />
-                      </p>
+                      <Description text={option.description} className="text-xs font-medium text-slate-600" />
                     </div>
                     {!isResolved && (
                       <div className="flex gap-2">

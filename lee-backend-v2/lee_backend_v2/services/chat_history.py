@@ -58,7 +58,7 @@ async def _add_chat_message(
     *,
     conversation_id: str,
     role: str,
-    content: str,
+    content: str | None,
 ) -> Message:
     """Create a Message row and return the ORM instance (for FK chaining)."""
     msg = Message(
@@ -182,7 +182,7 @@ async def persist_chat_turn(
     session: AsyncSession,
     *,
     conversation_id: str,
-    user_text: str,
+    user_text: str | None,
     assistant_text: str,
     agent_results: List[Dict[str, Any]],
     last_response_id: str | None = None,

@@ -32,7 +32,7 @@ agent: Agent[AgentDeps, str | DeferredToolRequests] = Agent(  # type: ignore[no-
 
 
 async def handle_user_query(
-    user_text: str,
+    user_text: str | None,
     deps: AgentDeps,
     message_history: Sequence[Any] | None = None,
     deferred_tool_results: Any | None = None,

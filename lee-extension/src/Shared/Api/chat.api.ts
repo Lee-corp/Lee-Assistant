@@ -25,12 +25,18 @@ export const getMessages = async (
   return response.data as ChatMessage[]
 }
 
+export interface ChatTurnPayload {
+  query?: string
+  decisions?: Record<string, boolean>
+}
+
 export const sendMessage = async (
   opportunityId: string,
-  query: string
+  payload: ChatTurnPayload
 ): Promise<CreateOppResponse> => {
   const response = await clientV2.post(`/v2/chat/messages/${opportunityId}`, {
-    query
+    query: payload.query ?? null,
+    decisions: payload.decisions ?? null
   })
   return response.data as CreateOppResponse
 }
@@ -65,28 +71,14 @@ export type CreateOppResponse =
   | CreateOppConfirmationResponse
 
 export const sendCreateOppMessage = async (
-  type: "request" | "resolution" | "finish",
-  message?: string,
-  decisions?: Record<string, boolean>
+  type: "request" | "finish",
+  payload: ChatTurnPayload = {}
 ): Promise<CreateOppResponse> => {
   const response = await clientV2.post("/v2/chat/messages/create_opp", {
     type,
-    message: message ?? null,
-    decisions: decisions ?? null
+    query: payload.query ?? null,
+    decisions: payload.decisions ?? null
   })
-  return response.data as CreateOppResponse
-}
-
-export const resolveConfirmation = async (
-  opportunityId: string,
-  decisions: Record<string, boolean>
-): Promise<CreateOppResponse> => {
-  const response = await clientV2.post(
-    `/v2/chat/messages/${opportunityId}/resolve`,
-    {
-      decisions
-    }
-  )
   return response.data as CreateOppResponse
 }
 

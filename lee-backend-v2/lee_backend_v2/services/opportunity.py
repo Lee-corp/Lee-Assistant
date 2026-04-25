@@ -48,6 +48,7 @@ async def create_opportunity(
             )
         ],
     )
+
     session.add(opportunity)
     await session.flush()
 

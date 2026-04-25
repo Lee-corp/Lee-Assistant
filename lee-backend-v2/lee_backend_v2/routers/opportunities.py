@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from lee_shared.core.database import get_db_read_session, get_db_transaction_session
 from lee_shared.dependencies import get_current_user
@@ -28,6 +29,12 @@ from lee_backend_v2.services.opportunity import (
 )
 from lee_backend_v2.services.agent import handle_user_query
 from lee_backend_v2.services.agent.dependencies import AgentDeps
+from lee_backend_v2.services.agent.confirmations import ConfirmationRequest, build_confirmation, handle_pending_deferred_tool_requests
+from lee_backend_v2.services.chat_history import (
+    get_response_agent_messages,
+    persist_chat_turn,
+    deserialize_message_history,
+)
 from pydantic import BaseModel
         
 logger = logging.getLogger(__name__)
@@ -176,6 +183,45 @@ async def generate_meddic_analysis(
     user_id = current_user["user_id"]
     settings = get_settings()
 
+    # 1. Find user-opportunity link and load conversation if it exists
+    async with get_db_read_session() as session:
+        stmt = (
+            select(UserOpportunity)
+            .options(selectinload(UserOpportunity.conversation))
+            .where(
+                UserOpportunity.opportunity_id == opportunity_id,
+                UserOpportunity.user_id == user_id,
+            )
+        )
+        result = await session.execute(stmt)
+        user_opp = result.scalar_one_or_none()
+
+    if not user_opp:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The current opportunity is not assigned to the current user.",
+        )
+
+    conversation_id: str | None = user_opp.conversation_id
+
+    # 3. Load message history for multi-turn context
+    message_history = None
+    if conversation_id:
+        async with get_db_read_session() as session:
+            raw_agent_msgs = await get_response_agent_messages(session, conversation_id)
+            if raw_agent_msgs:
+                message_history = list(deserialize_message_history(raw_agent_msgs))
+                logger.info(
+                    "Loaded %d message(s) for default_agent history (conv %s)",
+                    len(message_history), conversation_id,
+                )
+
+    # 3.1 Handle possible pending tools
+    deferred_results = handle_pending_deferred_tool_requests(
+        message_history or [],
+        {},
+    )
+
     async with get_db_transaction_session() as session:
         deps = AgentDeps(
             session=session,
@@ -187,7 +233,12 @@ async def generate_meddic_analysis(
 
         user_prompt = "Perform the MEDDIC analysis for this opportunity now. Respond ONLY with the Markdown content."
 
-        result = await handle_user_query(user_prompt, deps)
+        result = await handle_user_query(
+            user_prompt,
+            deps,
+            message_history,
+            deferred_tool_results=deferred_results
+        )
  
         stmt = (
             select(Opportunity)

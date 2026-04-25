@@ -7,6 +7,7 @@ requires-python = ">=3.14"
 dependencies = [
     "greenlet>=3.3.2",
     "lee-shared",
+    "summarization-pydantic-ai[tiktoken]>=0.1.4",
 ]
 
 [tool.setuptools.packages.find]
