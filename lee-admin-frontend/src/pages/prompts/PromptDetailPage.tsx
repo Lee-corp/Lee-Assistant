@@ -9,6 +9,8 @@ import {
   createPromptPromptsPostMutation,
   setPromptActivePromptsNameActivePutMutation,
   deletePromptPromptsPromptIdDeleteMutation,
+  listPromptNamesPromptsNamesGetOptions,
+  listPromptsPromptsGetOptions,
 } from '@/config/api/@tanstack/react-query.gen';
 import type { SystemPromptCreate } from '@/config/api/types.gen';
 import { PageHeader } from '@/components/shared/page-header';
@@ -71,6 +73,43 @@ export default function PromptDetailPage() {
 
   const bumpValue = watch('bump');
   const isActiveValue = watch('is_active');
+  const nameValue = watch('name');
+
+  const NEW_NAME_SENTINEL = '__new__';
+  const [nameMode, setNameMode] = useState<'existing' | 'new'>('existing');
+  const [baseVersion, setBaseVersion] = useState<string>('');
+
+  const namesQuery = useQuery({
+    ...listPromptNamesPromptsNamesGetOptions(),
+    enabled: isNew,
+  });
+
+  const versionsQuery = useQuery({
+    ...listPromptsPromptsGetOptions({
+      query: { name: nameValue, limit: 100 },
+    }),
+    enabled: isNew && nameMode === 'existing' && !!nameValue,
+  });
+
+  const handleNameSelect = (value: string) => {
+    if (value === NEW_NAME_SENTINEL) {
+      setNameMode('new');
+      setValue('name', '');
+      setBaseVersion('');
+      return;
+    }
+    setNameMode('existing');
+    setValue('name', value);
+    setBaseVersion('');
+  };
+
+  const handleBaseVersionSelect = (versionId: string) => {
+    setBaseVersion(versionId);
+    const base = versionsQuery.data?.data.find((p) => p.id === versionId);
+    if (base) {
+      setValue('content', base.content);
+    }
+  };
 
   const createMutation = useMutation({
     ...createPromptPromptsPostMutation(),
@@ -260,11 +299,30 @@ export default function PromptDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Name *</Label>
-                <Input
-                  id="name"
-                  {...register('name', { required: 'Name is required' })}
-                  placeholder="Prompt name"
-                />
+                <Select
+                  value={nameMode === 'new' ? NEW_NAME_SENTINEL : nameValue || ''}
+                  onValueChange={handleNameSelect}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an existing name or create new" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {namesQuery.data?.map((n) => (
+                      <SelectItem key={n.name} value={n.name}>
+                        {n.name}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={NEW_NAME_SENTINEL}>+ Create new name</SelectItem>
+                  </SelectContent>
+                </Select>
+                {nameMode === 'new' && (
+                  <Input
+                    id="name"
+                    {...register('name', { required: 'Name is required' })}
+                    placeholder="New prompt name"
+                    autoFocus
+                  />
+                )}
                 {errors.name && (
                   <p className="text-sm text-destructive">{errors.name.message}</p>
                 )}
@@ -284,6 +342,25 @@ export default function PromptDetailPage() {
                 </Select>
               </div>
             </div>
+
+            {nameMode === 'existing' && nameValue && (
+              <div className="space-y-2">
+                <Label htmlFor="base_version">Base on previous version</Label>
+                <Select value={baseVersion} onValueChange={handleBaseVersionSelect}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Optional — copy content from a prior version" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {versionsQuery.data?.data.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        v{p.version}
+                        {p.is_active ? ' (active)' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="content">Content *</Label>

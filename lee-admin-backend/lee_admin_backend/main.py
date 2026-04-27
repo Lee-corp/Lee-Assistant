@@ -5,7 +5,8 @@ from fastapi import Depends, FastAPI
 
 from lee_shared.core.config import load_settings
 from lee_shared.core.database import connect_db, disconnect_db
-from lee_shared.dependencies import get_current_user
+from lee_shared.dependencies import require_role
+from lee_shared.models import UserRole
 
 from lee_admin_backend.routers import (
     accounts,
@@ -35,7 +36,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Lee Admin", lifespan=lifespan)
 
-auth = Depends(get_current_user)
+auth = Depends(require_role(UserRole.admin))
 
 app.include_router(auth_router.router)
 app.include_router(dashboard.router, dependencies=[auth])

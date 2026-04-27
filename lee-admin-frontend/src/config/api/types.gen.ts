@@ -28,6 +28,7 @@ export type AdminAccountCreate = {
      * Organization Website
      */
     organization_website?: string | null;
+    role?: UserRole;
 };
 
 /**
@@ -42,6 +43,7 @@ export type AdminAccountRead = {
      * Username
      */
     username: string;
+    role: UserRole;
     /**
      * User Id
      */
@@ -65,6 +67,7 @@ export type AdminAccountUpdate = {
      * Username
      */
     username?: string | null;
+    role?: UserRole | null;
 };
 
 /**
@@ -544,6 +547,10 @@ export type AdminOpportunityRead = {
      * Lead Source
      */
     lead_source?: string | null;
+    /**
+     * Meddic Analysis
+     */
+    meddic_analysis?: string | null;
     /**
      * Creation Date
      */
@@ -1055,6 +1062,16 @@ export type UserRead = {
      */
     updated_at: Date;
 };
+
+/**
+ * UserRole
+ */
+export const UserRole = { USER: 'user', ADMIN: 'admin' } as const;
+
+/**
+ * UserRole
+ */
+export type UserRole = typeof UserRole[keyof typeof UserRole];
 
 /**
  * UserStatsResponse

@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from lee_shared.core.database import get_db_read_session
 from lee_shared.dependencies import sign_tokens
-from lee_shared.models import Account
+from lee_shared.models import Account, UserRole
 from lee_shared.schemas.auth import AuthTokensResponse, LoginRequest
 
 logger = logging.getLogger(__name__)
@@ -31,6 +31,12 @@ async def login(body: LoginRequest) -> AuthTokensResponse:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid username or password",
+        )
+
+    if account.role != UserRole.admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions",
         )
 
     access_token, refresh_token = sign_tokens(account.username, account.user.id)

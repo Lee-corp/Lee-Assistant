@@ -4,8 +4,11 @@ import time
 from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
+from sqlalchemy import select
 
 from lee_shared.core.config import get_settings
+from lee_shared.core.database import get_db_read_session
+from lee_shared.models import Account, UserRole
 
 logger = logging.getLogger(__name__)
 
@@ -70,3 +73,24 @@ async def get_current_user(
         )
 
     return _decode_token(token)
+
+
+def require_role(*allowed_roles: UserRole):
+    """Dependency factory that 403s unless the authenticated account has one of the given roles."""
+    allowed = {r.value if isinstance(r, UserRole) else r for r in allowed_roles}
+
+    async def _checker(current_user: dict = Depends(get_current_user)) -> dict:
+        async with get_db_read_session() as session:
+            stmt = select(Account.role).where(Account.username == current_user["username"])
+            role = (await session.execute(stmt)).scalar_one_or_none()
+
+        if role is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found")
+
+        role_value = role.value if isinstance(role, UserRole) else role
+        if role_value not in allowed:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+
+        return {**current_user, "role": role_value}
+
+    return _checker

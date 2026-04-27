@@ -30,6 +30,10 @@ export const AdminAccountCreateSchema = {
                 }
             ],
             title: 'Organization Website'
+        },
+        role: {
+            $ref: '#/components/schemas/UserRole',
+            default: 'user'
         }
     },
     type: 'object',
@@ -51,6 +55,9 @@ export const AdminAccountReadSchema = {
         username: {
             type: 'string',
             title: 'Username'
+        },
+        role: {
+            $ref: '#/components/schemas/UserRole'
         },
         user_id: {
             anyOf: [
@@ -88,6 +95,7 @@ export const AdminAccountReadSchema = {
     required: [
         'id',
         'username',
+        'role',
         'user_id',
         'created_at',
         'updated_at'
@@ -107,6 +115,16 @@ export const AdminAccountUpdateSchema = {
                 }
             ],
             title: 'Username'
+        },
+        role: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/UserRole'
+                },
+                {
+                    type: 'null'
+                }
+            ]
         }
     },
     type: 'object',
@@ -943,6 +961,17 @@ export const AdminOpportunityReadSchema = {
             ],
             title: 'Lead Source'
         },
+        meddic_analysis: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Meddic Analysis'
+        },
         creation_date: {
             anyOf: [
                 {
@@ -1777,6 +1806,15 @@ export const UserReadSchema = {
         'updated_at'
     ],
     title: 'UserRead'
+} as const;
+
+export const UserRoleSchema = {
+    type: 'string',
+    enum: [
+        'user',
+        'admin'
+    ],
+    title: 'UserRole'
 } as const;
 
 export const UserStatsResponseSchema = {

@@ -20,6 +20,14 @@ export class Account {
   @Column({ name: 'hashed_password' })
   hashedPassword: string;
 
+  @Column({
+    type: 'enum',
+    enum: ['user', 'admin'],
+    enumName: 'user_role',
+    default: 'user',
+  })
+  role: 'user' | 'admin';
+
   @OneToOne(() => User, (user) => user.account, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: User;
