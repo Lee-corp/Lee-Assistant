@@ -96,6 +96,7 @@ export default function UsersListPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Username</TableHead>
+                  <TableHead>Role</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Organization Website</TableHead>
                   <TableHead className="text-right">Conversations</TableHead>
@@ -111,6 +112,7 @@ export default function UsersListPage() {
                     onClick={() => handleRowClick(account)}
                   >
                     <TableCell className="font-medium">{account.username}</TableCell>
+                    <TableCell className="capitalize">{account.role}</TableCell>
                     <TableCell>
                       {account.user
                         ? `${account.user.first_name ?? ''} ${account.user.last_name ?? ''}`.trim() || '-'

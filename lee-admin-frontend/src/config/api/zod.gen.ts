@@ -3,24 +3,6 @@
 import * as z from 'zod';
 
 /**
- * AdminAccountCreate
- */
-export const zAdminAccountCreate = z.object({
-    username: z.string(),
-    password: z.string().min(6).max(100),
-    first_name: z.string(),
-    last_name: z.string(),
-    organization_website: z.string().nullish()
-});
-
-/**
- * AdminAccountUpdate
- */
-export const zAdminAccountUpdate = z.object({
-    username: z.string().nullish()
-});
-
-/**
  * AdminAgentRunMessageRead
  */
 export const zAdminAgentRunMessageRead = z.object({
@@ -148,28 +130,6 @@ export const zAdminUserRead = z.object({
     updated_at: z.iso.datetime({ local: true }),
     conversation_count: z.int().optional().default(0),
     total_cost: z.number().optional().default(0)
-});
-
-/**
- * AdminAccountRead
- */
-export const zAdminAccountRead = z.object({
-    id: z.string(),
-    username: z.string(),
-    user_id: z.string().nullable(),
-    user: zAdminUserRead.nullish(),
-    created_at: z.iso.datetime({ local: true }),
-    updated_at: z.iso.datetime({ local: true })
-});
-
-/**
- * AdminListResponse[AdminAccountRead]
- */
-export const zAdminListResponseAdminAccountRead = z.object({
-    data: z.array(zAdminAccountRead),
-    total: z.int(),
-    limit: z.int(),
-    offset: z.int()
 });
 
 /**
@@ -348,6 +308,7 @@ export const zAdminOpportunityRead = z.object({
     type: zSalesForceOpportunityType.nullish(),
     probability: z.int().nullish(),
     lead_source: z.string().nullish(),
+    meddic_analysis: z.string().nullish(),
     creation_date: z.iso.datetime({ local: true }).nullish(),
     id: z.string(),
     created_at: z.iso.datetime({ local: true }),
@@ -443,6 +404,54 @@ export const zSystemPromptRead = z.object({
  */
 export const zAdminListResponseSystemPromptRead = z.object({
     data: z.array(zSystemPromptRead),
+    total: z.int(),
+    limit: z.int(),
+    offset: z.int()
+});
+
+/**
+ * UserRole
+ */
+export const zUserRole = z.enum(['user', 'admin']);
+
+/**
+ * AdminAccountCreate
+ */
+export const zAdminAccountCreate = z.object({
+    username: z.string(),
+    password: z.string().min(6).max(100),
+    first_name: z.string(),
+    last_name: z.string(),
+    organization_website: z.string().nullish(),
+    role: zUserRole.optional().default('user')
+});
+
+/**
+ * AdminAccountRead
+ */
+export const zAdminAccountRead = z.object({
+    id: z.string(),
+    username: z.string(),
+    role: zUserRole,
+    user_id: z.string().nullable(),
+    user: zAdminUserRead.nullish(),
+    created_at: z.iso.datetime({ local: true }),
+    updated_at: z.iso.datetime({ local: true })
+});
+
+/**
+ * AdminAccountUpdate
+ */
+export const zAdminAccountUpdate = z.object({
+    username: z.string().nullish(),
+    role: zUserRole.nullish()
+});
+
+/**
+ * AdminListResponse[AdminAccountRead]
+ */
+export const zAdminListResponseAdminAccountRead = z.object({
+    data: z.array(zAdminAccountRead),
     total: z.int(),
     limit: z.int(),
     offset: z.int()

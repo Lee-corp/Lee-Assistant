@@ -9,6 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   Table,
   TableBody,
   TableCell,
@@ -40,12 +47,15 @@ const formatCost = (cost: number) =>
 
 const formatTokens = (tokens: number) => tokens.toLocaleString();
 
+type UserRole = 'user' | 'admin';
+
 interface CreateFormValues {
   username: string;
   password: string;
   first_name: string;
   last_name: string;
   organization_website: string;
+  role: UserRole;
 }
 
 interface EditFormValues {
@@ -53,6 +63,7 @@ interface EditFormValues {
   first_name: string;
   last_name: string;
   organization_website: string;
+  role: UserRole;
 }
 
 export default function UserDetailPage() {
@@ -82,6 +93,7 @@ export default function UserDetailPage() {
       first_name: '',
       last_name: '',
       organization_website: '',
+      role: 'user',
     },
   });
 
@@ -92,6 +104,7 @@ export default function UserDetailPage() {
           first_name: accountQuery.data.user?.first_name ?? '',
           last_name: accountQuery.data.user?.last_name ?? '',
           organization_website: accountQuery.data.user?.organization_website ?? '',
+          role: (accountQuery.data.role ?? 'user') as UserRole,
         }
       : undefined,
   });
@@ -150,6 +163,7 @@ export default function UserDetailPage() {
         first_name: values.first_name,
         last_name: values.last_name,
         organization_website: values.organization_website || undefined,
+        role: values.role,
       },
     });
   };
@@ -160,11 +174,13 @@ export default function UserDetailPage() {
     const account = accountQuery.data;
     const promises: Promise<unknown>[] = [];
 
-    // Update account if username changed
-    if (values.username !== account.username) {
+    const accountPatch: { username?: string; role?: UserRole } = {};
+    if (values.username !== account.username) accountPatch.username = values.username;
+    if (values.role !== account.role) accountPatch.role = values.role;
+    if (Object.keys(accountPatch).length > 0) {
       promises.push(
         updateAccountMutation.mutateAsync({
-          body: { username: values.username },
+          body: accountPatch,
           path: { account_id: id },
         })
       );
@@ -285,13 +301,28 @@ export default function UserDetailPage() {
                     placeholder="Enter last name"
                   />
                 </div>
-                <div className="space-y-2 md:col-span-2">
+                <div className="space-y-2">
                   <Label htmlFor="organization_website">Organization Website</Label>
                   <Input
                     id="organization_website"
                     {...createForm.register('organization_website')}
                     placeholder="https://example.com (optional)"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="create_role">Role</Label>
+                  <Select
+                    value={createForm.watch('role')}
+                    onValueChange={(value) => createForm.setValue('role', value as UserRole)}
+                  >
+                    <SelectTrigger id="create_role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="user">User</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-4">
@@ -341,6 +372,21 @@ export default function UserDetailPage() {
                     {...editForm.register('organization_website')}
                     placeholder="https://example.com"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_role">Role</Label>
+                  <Select
+                    value={editForm.watch('role')}
+                    onValueChange={(value) => editForm.setValue('role', value as UserRole)}
+                  >
+                    <SelectTrigger id="edit_role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="user">User</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-4">

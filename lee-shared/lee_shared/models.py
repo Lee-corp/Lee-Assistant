@@ -26,6 +26,11 @@ class Base(DeclarativeBase):
     pass
 
 
+class UserRole(str, enum.Enum):
+    user = "user"
+    admin = "admin"
+
+
 class SalesForceOpportunityType(str, enum.Enum):
     NewCustomer = "New Customer"
     ExistingCustomerUpgrade = "Existing Customer - Upgrade"
@@ -67,6 +72,11 @@ class Account(Base):
     username: Mapped[str] = mapped_column(String, unique=True)
     hashed_password: Mapped[str] = mapped_column(String)
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=True)
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, name="user_role"),
+        nullable=False,
+        server_default=UserRole.user.value,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 

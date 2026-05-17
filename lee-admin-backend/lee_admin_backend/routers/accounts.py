@@ -38,6 +38,7 @@ def _account_with_stats(
     return AdminAccountRead(
         id=account.id,
         username=account.username,
+        role=account.role,
         user_id=account.user_id,
         user=user_read,
         created_at=account.created_at,
@@ -126,6 +127,7 @@ async def create_account(body: AdminAccountCreate) -> AdminAccountRead:
             username=body.username,
             hashed_password=hashed,
             user_id=user.id,
+            role=body.role,
         )
         session.add(account)
         await session.flush()
@@ -135,6 +137,7 @@ async def create_account(body: AdminAccountCreate) -> AdminAccountRead:
         return AdminAccountRead(
             id=account.id,
             username=account.username,
+            role=account.role,
             user_id=account.user_id,
             user=None,
             created_at=account.created_at,
