@@ -1,85 +1,79 @@
-import { useQueryClient } from "@tanstack/react-query"
+import { useRouting } from '~Shared/Context/RoutingContext';
+import { useConversationV2 } from '~Shared/Hooks';
+import type { Opportunity } from '~Shared/Types';
+import { useToast } from '~Shared/Context/ToastContext';
+import { useQueryClient } from '@tanstack/react-query';
 
-import { useRouting } from "~Shared/Context/RoutingContext"
-import { useToast } from "~Shared/Context/ToastContext"
-import { useConversationV2 } from "~Shared/Hooks"
-import type { Opportunity } from "~Shared/Types"
-
-import { ChatInput } from "./ChatScreen/ChatInput"
-import { MessagesList } from "./ChatScreen/MessagesList"
-import { OpportunityChatHeader } from "./ChatScreen/OpportunityChatHeader"
+import { OpportunityChatHeader } from './ChatScreen/OpportunityChatHeader';
+import { MessagesList } from './ChatScreen/MessagesList';
+import { ChatInput } from './ChatScreen/ChatInput';
 
 export const ChatScreen = ({
   isWidget = false,
   widgetOpportunity,
   onCloseWidget,
-  onToggleDetails,
+  onToggleDetails
 }: {
-  isWidget?: boolean
-  widgetOpportunity?: Opportunity
-  onCloseWidget?: () => void
+  isWidget?: boolean,
+  widgetOpportunity?: Opportunity,
+  onCloseWidget?: () => void,
   onToggleDetails?: () => void
 }) => {
-  const { navigate, goBack, state } = useRouting<{ opportunity: Opportunity }>()
-  const { toast } = useToast()
-  const queryClient = useQueryClient()
+  const { navigate, goBack, state } = useRouting<{ opportunity: Opportunity }>();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const opportunity: Opportunity | undefined = isWidget
-    ? widgetOpportunity
-    : state?.opportunity
+  const opportunity: Opportunity | undefined = isWidget ? widgetOpportunity : state?.opportunity;
   if (!opportunity) {
-    throw new Error(
-      "Creating a conversation without having an opportunity state is not allowed.",
-    )
+    throw "Creating a conversation without having an opportunity state is not allowed."
   }
 
-  const handleConfirmationResolve = (
-    _response: unknown,
-    decisions: Record<string, boolean>,
-  ) => {
-    const isApproved = Object.values(decisions).some((v) => v)
-    toast({
-      message: isApproved ? "Action executed successfully" : "Action dismissed",
-      type: isApproved ? "success" : "info",
-    })
-    queryClient.invalidateQueries({ queryKey: ["reminders"] })
-  }
+  const handleConfirmationResolve = (response: any, decisions: Record<string, boolean>) => {
+    const isApproved = Object.values(decisions).some(v => v);
+    if (isApproved) {
+      toast({ message: "Action executed successfully", type: "success" });
+    } else {
+      toast({ message: "Action dismissed", type: "info" });
+    }
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
+  };
 
   const {
+    newMessage,
     currentConversation,
     messageHistory,
-    isSending,
-    resolvingId,
-    sendMessage,
+    pendingConfirmation,
     resolveConfirmation,
-  } = useConversationV2({
-    opportunity,
-    onResolved: handleConfirmationResolve,
-  })
+    isResolvingConfirmation,
+    resolveConfirmationError,
+    ignoreConfirmation,
+  } = useConversationV2({ opportunity, onResolved: handleConfirmationResolve })
 
   const handleStartConversation = async () => {
-    await sendMessage("✋")
-  }
+    const welcomeMessage = `✋`;
+    await newMessage.send(welcomeMessage);
+  };
 
   const handleOpenOpportunityDetails = () => {
     if (isWidget && onToggleDetails) {
       onToggleDetails()
     } else {
-      navigate("/opportunity-details", { state: { opportunity } })
+      navigate('/opportunity-details', { state: { opportunity } })
     }
-  }
+  };
 
   const handleSendMessage = async (messageToSend: string) => {
-    // The engine auto-cancels any pending confirmation — no explicit ignore
-    // call needed; the backend auto-rejects it on the next turn too.
-    await sendMessage(messageToSend)
-  }
+    // If we're sending a new message while a confirmation is pending,
+    // we mark the pending one as ignored first (the backend auto-rejects it).
+    if (pendingConfirmation) {
+      ignoreConfirmation();
+    }
+    await newMessage.send(messageToSend);
+  };
 
-  const hasMessages = messageHistory.entries.length > 0
-  const isLoadingConfig =
-    messageHistory.isPending || currentConversation.isPending
-  const isInputDisabled =
-    isSending || currentConversation.isPending || resolvingId !== null
+  const hasMessages = Boolean(messageHistory.data && messageHistory.data.length > 0);
+  const isLoadingConfig = messageHistory.isPending || currentConversation.isPending;
+  const isInputDisabled = newMessage.isLoading || currentConversation.isPending || isResolvingConfirmation;
 
   if (isLoadingConfig) {
     return (
@@ -100,7 +94,7 @@ export const ChatScreen = ({
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -114,24 +108,24 @@ export const ChatScreen = ({
       />
 
       <MessagesList
-        entries={messageHistory.entries}
-        historyQuery={messageHistory}
-        isSending={isSending}
-        resolvingId={resolvingId}
+        messageHistory={messageHistory}
+        newMessage={newMessage}
         hasMessages={hasMessages}
         onStartConversation={handleStartConversation}
         opportunityName={opportunity.name}
         onResolveConfirmation={resolveConfirmation}
+        isResolvingConfirmation={isResolvingConfirmation}
+        resolveConfirmationError={resolveConfirmationError}
       />
 
-      {(hasMessages || isSending) && (
+      {(hasMessages || newMessage.isLoading) && (
         <ChatInput
           onSendMessage={handleSendMessage}
           disabled={isInputDisabled}
         />
       )}
     </div>
-  )
-}
+  );
+};
 
-export default ChatScreen
+export default ChatScreen;
