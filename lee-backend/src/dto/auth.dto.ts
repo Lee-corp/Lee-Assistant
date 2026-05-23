@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, IsUrl, Length } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, IsUrl, Length } from 'class-validator';
 
 export class LoginDto {
   @IsNotEmpty({ message: 'Username cannot be empty' })
@@ -28,6 +28,10 @@ export class RegisterDto {
   @IsNotEmpty({ message: 'Last name cannot be empty' })
   @IsString({ message: 'Last name must be a string' })
   lastName: string;
+
+  @IsOptional()
+  @IsEmail({}, { message: 'Email must be a valid email address' })
+  email?: string;
 
   @IsOptional()
   @IsUrl({}, { message: 'Organization website must be a valid URL' })

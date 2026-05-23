@@ -13,7 +13,7 @@ export const SignUp = () => {
     defaultValues: {
       firstName: "",
       lastName: "",
-      username: "",
+      email: "",
       organizationWebsite: "",
       password: "",
       confirmPassword: "",
@@ -23,9 +23,9 @@ export const SignUp = () => {
   const [currentStep, setCurrentStep] = useState(1)
   const [passwordFocus, setPasswordFocus] = useState(false)
   const password = watch("password")
-  const username = watch("username")
+  const email = watch("email")
 
-  const handleSignUp = (data: { firstName: string, lastName: string, username: string, organizationWebsite?: string, password: string, confirmPassword: string }) => {
+  const handleSignUp = (data: { firstName: string, lastName: string, email: string, organizationWebsite?: string, password: string, confirmPassword: string }) => {
     if (data.password !== data.confirmPassword) {
       setError("confirmPassword", {
         type: "manual",
@@ -79,7 +79,7 @@ export const SignUp = () => {
   }
 
   const handleNextStep = async () => {
-    const isValid = await trigger(["firstName", "lastName", "username", "organizationWebsite"])
+    const isValid = await trigger(["firstName", "lastName", "email", "organizationWebsite"])
     if (isValid) {
       setCurrentStep(2)
     }
@@ -92,20 +92,21 @@ export const SignUp = () => {
   }, [isAuthenticated])
 
   useEffect(() => {
-    if (authError?.message?.toLowerCase().includes('username already exists')) {
-      setError("username", {
+    if (authError?.message?.toLowerCase().includes('email already exists')) {
+      setError("email", {
         type: "manual",
-        message: "Username already taken. Please choose another."
+        message: "Email already taken. Please choose another."
       })
       setCurrentStep(1)
     }
   }, [authError, setError])
 
   useEffect(() => {
-    if (errors.username?.type === "manual") {
-      clearErrors("username")
+    // TODO: good question
+    if (errors.email?.type === "manual") {
+      clearErrors("email")
     }
-  }, [username, clearErrors])
+  }, [email, clearErrors])
 
   return (
     <div className="flex flex-col p-6 h-full bg-gray-50/50">
@@ -171,7 +172,7 @@ export const SignUp = () => {
                   error={errors.lastName?.message}
                 />
 
-                <Input
+                {/* <Input
                   id="username"
                   type="text"
                   {...register("username", {
@@ -185,6 +186,21 @@ export const SignUp = () => {
                   disabled={isLoading}
                   placeholder="Username"
                   error={errors.username?.message}
+                /> */}
+
+                <Input
+                  id="email"
+                  type="email"
+                  {...register("email", {
+                    required: "Email is required",
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: "Invalid email address"
+                    }
+                  })}
+                  disabled={isLoading}
+                  placeholder="Email"
+                  error={errors.email?.message}
                 />
 
                 <Input

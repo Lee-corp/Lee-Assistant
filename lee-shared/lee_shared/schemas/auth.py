@@ -11,6 +11,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=6, max_length=100)
     first_name: str = Field(alias="firstName")
     last_name: str = Field(alias="lastName")
+    email: str | None = None
     organization_website: str | None = Field(None, alias='organizationWebsite')
 
 
