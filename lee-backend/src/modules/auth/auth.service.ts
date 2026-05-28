@@ -75,12 +75,10 @@ export class AuthService {
         const domain = email.split('@')[1];
         if (domain) {
           console.log(email, domain)
-          const org = await this.organizationRepository.findOne({
-            where: [
-              { emailSuffixes: ArrayContains([`@${domain}`]) },
-              { emailSuffixes: ArrayContains([domain]) },
-            ],
-          });
+          const org: Organization | null = await this.organizationRepository.createQueryBuilder('organization')
+            .where('organization.emailSuffixes @> :withAt', { withAt: [`@${domain}`] })
+            .orWhere('organization.emailSuffixes @> :withoutAt', { withoutAt: [domain] })
+            .getOne();
           console.log(org)
           if (org) {
             user.organization = org;

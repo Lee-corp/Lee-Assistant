@@ -11,10 +11,7 @@ export const validate = async ( payload: ValidateUserPayload) => {
   return response.data
 };
 export const register = async (payload: RegistrationPayload) => {
-  const response = await client.post('/auth/register', {
-    ...payload,
-    username: payload.email
-  })
+  const response = await client.post('/auth/register', payload)
 
   return response.data
 }

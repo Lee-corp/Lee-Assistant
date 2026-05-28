@@ -35,7 +35,7 @@ export const SignUp = () => {
     }
 
     const { confirmPassword, ...signUpData } = data
-    signUp(signUpData)
+    signUp({...signUpData, username: signUpData.email})
   }
 
   const passwordValidation = {

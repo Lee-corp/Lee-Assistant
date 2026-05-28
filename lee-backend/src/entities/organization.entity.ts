@@ -27,12 +27,11 @@ export class Organization {
   website: string;
 
   @Column({
-    type: 'enum',
-    enum: OrgFeatures,
+    type: 'text',
     array: true,
     default: [],
   })
-  features: OrgFeatures[];
+  features: string[];
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
