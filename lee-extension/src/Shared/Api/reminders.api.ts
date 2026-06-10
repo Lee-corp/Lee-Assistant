@@ -13,6 +13,8 @@ export interface Reminder {
     id: string;
     name: string;
     clientName: string;
+    amount: number | null;
+    probability: number | null;
   };
 }
 
@@ -32,18 +34,25 @@ function mapReminder(raw: any): Reminder {
           id: raw.opportunity.id,
           name: raw.opportunity.name,
           clientName: raw.opportunity.client_name,
+          amount: raw.opportunity.amount ?? null,
+          probability: raw.opportunity.probability ?? null,
         }
       : undefined,
   };
 }
 
-export const getReminders = async (): Promise<Reminder[]> => {
-  const response = await clientV2.get('/v2/reminders');
+export const getReminders = async (sortBy?: string[]): Promise<Reminder[]> => {
+  const params = sortBy && sortBy.length > 0 ? { sort_by: sortBy } : undefined;
+  const response = await clientV2.get('/v2/reminders', { params });
   return (response.data as any[]).map(mapReminder);
 };
 
 export const dismissReminder = async (id: string): Promise<void> => {
   await clientV2.patch(`/v2/reminders/${id}/dismiss`);
+};
+
+export const undismissReminder = async (id: string): Promise<void> => {
+  await clientV2.patch(`/v2/reminders/${id}/undismiss`);
 };
 
 export const createReminder = async (payload: {

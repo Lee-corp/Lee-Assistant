@@ -8,7 +8,8 @@ import { MeddicSection } from './subComponents/MeddicSection';
 import { OpportunityEdit } from './subComponents/OpportunityEdit';
 import { OpportunityDetailHeader } from './subComponents/OpportunityDetailHeader';
 import { OpportunityDetailFallback } from './subComponents/OpportunityDetailFallback';
-import { useOpportunityUpdate, useReminders } from '~Shared/Hooks';
+import { useOpportunityUpdate } from '~Shared/Hooks';
+import { useRemindersContext } from '~Shared/Context';
 
 const OpportunityDetails = ({
   isWidget = false,
@@ -27,7 +28,7 @@ const OpportunityDetails = ({
 
   const isStandalone = !opportunity?.salesforceOpportunityId;
 
-  const { reminders, dismiss, dismissingIds } = useReminders();
+  const { reminders, dismiss, undismiss, dismissingIds } = useRemindersContext();
   const activeReminders = reminders.filter(
     (r) => !r.isDismissed && r.opportunityId === opportunity?.id
   );
@@ -79,6 +80,7 @@ const OpportunityDetails = ({
           <ReminderSection
             reminders={activeReminders}
             onDismiss={dismiss}
+            onUndismiss={undismiss}
             dismissingIds={dismissingIds}
           />
         </div >

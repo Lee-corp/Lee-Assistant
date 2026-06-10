@@ -5,10 +5,11 @@ Service layer for Reminder CRUD operations.
 import logging
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, nullslast
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from lee_shared.models import Opportunity as OpportunityModel
 from lee_shared.models import Reminder
 
 logger = logging.getLogger(__name__)
@@ -85,17 +86,29 @@ async def update_reminder(
 async def get_reminders_for_user(
     session: AsyncSession,
     user_id: str,
+    sort_by: list[str] | None = None,
 ) -> list[Reminder]:
-    """Return all active (non-dismissed) reminders for a user, ordered by date."""
+    """Return reminders for a user, with optional dynamic sorting.
+
+    Includes both active and dismissed reminders. When sort_by is empty
+    or None, no explicit ordering is applied (natural DB order).
+    """
     stmt = (
         select(Reminder)
         .options(selectinload(Reminder.opportunity))
-        .where(
-            Reminder.user_id == user_id,
-            Reminder.is_dismissed == False,
-        )
-        .order_by(Reminder.reminder_date.asc())
+        .outerjoin(Reminder.opportunity)
+        .where(Reminder.user_id == user_id)
     )
+
+    if sort_by:
+        for field in sort_by:
+            if field == "date":
+                stmt = stmt.order_by(Reminder.reminder_date.asc())
+            elif field == "value":
+                stmt = stmt.order_by(nullslast(OpportunityModel.amount.desc()))
+            elif field == "probability":
+                stmt = stmt.order_by(nullslast(OpportunityModel.probability.desc()))
+
     result = await session.execute(stmt)
     return list(result.scalars().all())
 
@@ -140,3 +153,25 @@ async def dismiss_reminder(
     await session.flush()
 
     logger.info("Dismissed reminder '%s' by user '%s'", reminder_id, user_id)
+
+
+async def undismiss_reminder(
+    session: AsyncSession,
+    reminder_id: str,
+    user_id: str,
+) -> None:
+    """Mark a dismissed reminder as active again. Validates ownership."""
+    stmt = select(Reminder).where(Reminder.id == reminder_id)
+    result = await session.execute(stmt)
+    reminder = result.scalar_one_or_none()
+
+    if not reminder:
+        raise ValueError("Reminder not found")
+    if reminder.user_id != user_id:
+        raise PermissionError("Not your reminder")
+
+    reminder.is_dismissed = False
+    session.add(reminder)
+    await session.flush()
+
+    logger.info("Undismissed reminder '%s' by user '%s'", reminder_id, user_id)
