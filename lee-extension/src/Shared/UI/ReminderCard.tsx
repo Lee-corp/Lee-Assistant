@@ -76,28 +76,35 @@ function StatusChip({ dateStr }: { dateStr: string }) {
 export function ReminderCard({
   reminder,
   onDismiss,
+  onUndismiss,
   isDismissing,
   onClick,
   variant = "compact",
 }: {
   reminder: Reminder;
   onDismiss: (id: string) => void;
+  onUndismiss?: (id: string) => void;
   isDismissing: boolean;
   onClick?: (reminder: Reminder) => void;
   variant?: "compact" | "normal";
 }) {
   const overdue = isOverdue(reminder.reminderDate);
   const today = isDueToday(reminder.reminderDate);
+  const dismissed = reminder.isDismissed;
 
   const isNormal = variant === "normal";
 
   const cardBaseClass = `relative flex flex-col transition-all duration-300 w-full group ${isNormal ? 'gap-3 rounded-2xl p-4' : 'gap-2 rounded-xl p-2.5'}`;
-  const glassClass = "bg-white/40 backdrop-blur-md border border-white/50 shadow-sm hover:shadow-md hover:bg-white/60";
-  const stateClass = overdue
-    ? "border-brand-rose/20 bg-brand-rose/[0.02]"
-    : today
-      ? "border-brand-indigo/20 bg-brand-indigo/[0.02]"
-      : "";
+  const glassClass = dismissed
+    ? "bg-brand-emerald/[0.03] backdrop-blur-md border border-brand-emerald/30 shadow-sm"
+    : "bg-white/40 backdrop-blur-md border border-white/50 shadow-sm hover:shadow-md hover:bg-white/60";
+  const stateClass = dismissed
+    ? ""
+    : overdue
+      ? "border-brand-rose/20 bg-brand-rose/[0.02]"
+      : today
+        ? "border-brand-indigo/20 bg-brand-indigo/[0.02]"
+        : "";
 
   return (
     <div
@@ -110,19 +117,27 @@ export function ReminderCard({
           <div className={`
             flex-shrink-0 rounded-lg flex items-center justify-center transition-colors
             ${isNormal ? 'w-8 h-8' : 'w-6 h-6'}
-            ${overdue ? 'bg-brand-rose/10 text-brand-rose' : today ? 'bg-brand-indigo/10 text-brand-indigo' : 'bg-brand-gray-light text-brand-gray'}
+            ${dismissed ? 'bg-brand-emerald/10 text-brand-emerald' : overdue ? 'bg-brand-rose/10 text-brand-rose' : today ? 'bg-brand-indigo/10 text-brand-indigo' : 'bg-brand-gray-light text-brand-gray'}
           `}>
-            <Icons.Bell className={isNormal ? 'w-4 h-4' : 'w-3 h-3'} />
+            {dismissed
+              ? <Icons.CircleCheckFilled className={isNormal ? 'w-4 h-4' : 'w-3 h-3'} />
+              : <Icons.CircleCheck className={isNormal ? 'w-4 h-4' : 'w-3 h-3'} />
+            }
           </div>
           <div className="min-w-0">
-            <h4 className={`font-bold text-gray-900 leading-tight truncate group-hover:text-brand-indigo transition-colors ${isNormal ? 'text-[13px]' : 'text-[11px]'}`} title={reminder.title}>
+            <h4 className={`font-bold leading-tight truncate transition-colors ${isNormal ? 'text-[13px]' : 'text-[11px]'} ${dismissed ? 'text-gray-500' : 'text-gray-900 group-hover:text-brand-indigo'}`} title={reminder.title}>
               {reminder.title}
             </h4>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={`${isNormal ? 'text-[10px]' : 'text-[9px]'} font-bold text-brand-gray uppercase tracking-tighter`}>
+              <span className={`${isNormal ? 'text-[10px]' : 'text-[9px]'} font-bold uppercase tracking-tighter ${dismissed ? 'text-brand-gray/40' : 'text-brand-gray'}`}>
                 {formatDate(reminder.reminderDate)}
               </span>
-              <StatusChip dateStr={reminder.reminderDate} />
+              {!dismissed && <StatusChip dateStr={reminder.reminderDate} />}
+              {dismissed && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20">
+                  Done
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -131,19 +146,23 @@ export function ReminderCard({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            onDismiss(reminder.id);
+            if (dismissed && onUndismiss) {
+              onUndismiss(reminder.id);
+            } else {
+              onDismiss(reminder.id);
+            }
           }}
           disabled={isDismissing}
           className={`
             p-1.5 rounded-full transition-all duration-200
-            ${isDismissing ? 'opacity-50 cursor-not-allowed' : 'opacity-40 group-hover:opacity-100 hover:bg-brand-emerald/10 hover:text-brand-emerald text-gray-400'}
+            ${dismissed ? 'bg-brand-emerald/20 text-brand-emerald' : isDismissing ? 'opacity-50 cursor-not-allowed' : 'opacity-40 group-hover:opacity-100 hover:bg-brand-emerald/10 hover:text-brand-emerald text-gray-400'}
           `}
-          title="Complete reminder"
+          title={dismissed ? "Mark active" : "Complete reminder"}
         >
           {isDismissing ? (
             <div className={`${isNormal ? 'w-4 h-4' : 'w-3 h-3'} border-2 border-brand-gray-light border-t-brand-indigo rounded-full animate-spin`} />
           ) : (
-            <Icons.Check className={isNormal ? 'w-4 h-4' : 'w-3 h-3'} />
+            <Icons.Check className={`${isNormal ? 'w-4 h-4' : 'w-3 h-3'} ${dismissed ? 'opacity-100' : ''}`} />
           )}
         </button>
       </div>
@@ -151,7 +170,7 @@ export function ReminderCard({
       {/* Description */}
       {reminder.description && (
         <div className={isNormal ? 'pl-11' : 'pl-8'}>
-          <p className={`${isNormal ? 'text-[12px]' : 'text-[10px]'} text-gray-600 leading-tight line-clamp-2 italic`}>
+          <p className={`${isNormal ? 'text-[12px]' : 'text-[10px]'} ${dismissed ? 'text-gray-400' : 'text-gray-600'} leading-tight line-clamp-2 italic`}>
             "{reminder.description}"
           </p>
         </div>
@@ -160,8 +179,8 @@ export function ReminderCard({
       {/* Opportunity Info (Normal variant only) */}
       {isNormal && reminder.opportunity && (
         <div className="pl-11 pt-1 flex items-center gap-2 mt-auto">
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-gray-100/50 text-brand-gray border border-gray-200/50">
-            <Icons.WidgetManager className="w-3 h-3 opacity-50" />
+          <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md border ${dismissed ? 'bg-brand-emerald/[0.03] text-brand-gray/50 border-brand-emerald/20' : 'bg-gray-100/50 text-brand-gray border-gray-200/50'}`}>
+            <Icons.WidgetManager className={`w-3 h-3 ${dismissed ? 'opacity-30' : 'opacity-50'}`} />
             <span className="text-[10px] font-bold uppercase tracking-tight truncate max-w-[150px]">
               {reminder.opportunity.name}
             </span>

@@ -7,6 +7,7 @@ import { SyncProvider } from "./SyncContext"
 import { UserProvider } from "./UserContext"
 import { FilterProvider } from "./FilterContext"
 import { OpportunitiesProvider } from "./OpportunitiesContext"
+import { RemindersProvider } from "./RemindersContext"
 import { ToastProvider } from "./ToastContext"
 
 interface GlobalContextProps {
@@ -24,10 +25,12 @@ export const GlobalContext: React.FC<GlobalContextProps> = ({ children }) => {
             <SyncProvider>
               <FilterProvider>
                 <OpportunitiesProvider>
+                <RemindersProvider>
                   <ToastProvider>
                     {children}
                   </ToastProvider>
-                </OpportunitiesProvider>
+                </RemindersProvider>
+              </OpportunitiesProvider>
               </FilterProvider>
             </SyncProvider>
           </UserProvider>

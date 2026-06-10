@@ -6,6 +6,7 @@ interface RemindersListProps {
   reminders: Reminder[]
   isLoading: boolean
   dismiss: (id: string) => void
+  undismiss: (id: string) => void
   dismissingIds: Set<string>
   onReminderClick?: (reminder: Reminder) => void
 }
@@ -14,6 +15,7 @@ export const RemindersList: React.FC<RemindersListProps> = ({
   reminders,
   isLoading,
   dismiss,
+  undismiss,
   dismissingIds,
   onReminderClick
 }) => {
@@ -48,6 +50,7 @@ export const RemindersList: React.FC<RemindersListProps> = ({
             key={reminder.id}
             reminder={reminder}
             onDismiss={dismiss}
+            onUndismiss={undismiss}
             isDismissing={dismissingIds.has(reminder.id)}
             variant="normal"
             onClick={onReminderClick}

@@ -1,4 +1,6 @@
 from datetime import datetime
+from decimal import Decimal
+
 from pydantic import BaseModel
 
 
@@ -32,6 +34,8 @@ class OpportunitySummary(BaseModel):
     id: str
     name: str
     client_name: str | None = None
+    amount: Decimal | None = None
+    probability: int | None = None
 
     model_config = {"from_attributes": True}
 

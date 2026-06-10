@@ -397,6 +397,38 @@ export const Icons = {
       />
     </svg>
   ),
+  CircleCheck: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}>
+      <circle cx="12" cy="12" r="10" strokeWidth={2} />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2.5}
+        d="M8 12l3 3 5-5"
+      />
+    </svg>
+  ),
+  CircleCheckFilled: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      {...props}>
+      <circle cx="12" cy="12" r="12" fill="currentColor" />
+      <path
+        stroke="#fff"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2.5}
+        d="M8 12l3 3 5-5"
+        fill="none"
+      />
+    </svg>
+  ),
   Close: ({ className = "w-4 h-4", ...props }: IconProps) => (
     <svg
       className={className}

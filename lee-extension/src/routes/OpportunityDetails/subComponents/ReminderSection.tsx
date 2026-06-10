@@ -6,12 +6,14 @@ import { Icons } from '~Shared/UI';
 interface ReminderSectionProps {
   reminders: Reminder[];
   onDismiss: (id: string) => void;
+  onUndismiss: (id: string) => void;
   dismissingIds: Set<string>;
 }
 
 export const ReminderSection = ({
   reminders,
   onDismiss,
+  onUndismiss,
   dismissingIds,
 }: ReminderSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -43,6 +45,7 @@ export const ReminderSection = ({
             key={reminder.id}
             reminder={reminder}
             onDismiss={onDismiss}
+            onUndismiss={onUndismiss}
             isDismissing={dismissingIds.has(reminder.id)}
           />
         ))}
