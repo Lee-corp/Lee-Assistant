@@ -140,6 +140,11 @@ export interface ChatMessage {
   content: string,
   created_at?: string,
   buttons?: FollowUpButton[],
+  // Event message fields
+  reminder_title?: string,
+  reminder_description?: string | null,
+  reminder_date?: string,
+  dismissed_at?: string,
   // visualization?: Visualization[]
 }
 

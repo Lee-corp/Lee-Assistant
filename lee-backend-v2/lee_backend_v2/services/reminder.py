@@ -9,8 +9,7 @@ from sqlalchemy import select, nullslast
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from lee_shared.models import Opportunity as OpportunityModel
-from lee_shared.models import Reminder
+from lee_shared.models import Conversation, Opportunity as OpportunityModel, Reminder, UserOpportunity
 
 logger = logging.getLogger(__name__)
 
@@ -175,3 +174,29 @@ async def undismiss_reminder(
     await session.flush()
 
     logger.info("Undismissed reminder '%s' by user '%s'", reminder_id, user_id)
+
+
+async def get_reminders_after_last_message(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+) -> list[Reminder]:
+    """Return all reminders created or updated since the last message in the conversation."""
+    stmt = (
+        select(Reminder)
+        .join(
+            UserOpportunity,
+            (UserOpportunity.opportunity_id == Reminder.opportunity_id)
+            & (UserOpportunity.user_id == Reminder.user_id),
+        )
+        .join(Conversation, Conversation.id == UserOpportunity.conversation_id)
+        .where(
+            Reminder.opportunity_id == opportunity_id,
+            Reminder.user_id == user_id,
+            Reminder.updated_at > Conversation.last_message_timestamp,
+            Reminder.is_dismissed == True
+        )
+        .order_by(Reminder.updated_at.desc())
+    )
+    result = await session.execute(stmt)
+    return list(result.scalars().all())
