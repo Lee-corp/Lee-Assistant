@@ -18,7 +18,7 @@ from lee_shared.core.database import get_db_read_session, get_db_transaction_ses
 from lee_shared.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Conversation, Message, UserOpportunity
-from lee_shared.schemas.message import MessageRead
+from lee_shared.schemas.message import EventMessageRead, MessageRead
 
 from lee_backend_v2.services.agent import handle_user_query, PipelineResult, AgentDeps
 from lee_backend_v2.services.agent.confirmations import ConfirmationRequest, build_confirmation
@@ -27,6 +27,7 @@ from lee_backend_v2.services.chat_history import (
     persist_chat_turn,
     deserialize_message_history,
 )
+from lee_backend_v2.services.reminder import get_reminders_after_last_message
 
 logger = logging.getLogger(__name__)
 
@@ -499,7 +500,7 @@ async def create_opp_message(
         return ChatTextResponse(content=output, conversation_id=conv_id)
 
 
-@router.get("/messages/{opportunity_id}", response_model=list[MessageRead])
+@router.get("/messages/{opportunity_id}", response_model=list[MessageRead | EventMessageRead])
 async def get_messages(
     opportunity_id: str,
     skip: int = 0,
@@ -539,8 +540,30 @@ async def get_messages(
         msg_result = await session.execute(msg_stmt)
         messages = msg_result.scalars().all()
 
-    role_priority = {"system": 0, "user": 1, "assistant": 2, "error": 3}
-    return sorted(messages, key=lambda m: (m.created_at, role_priority.get(m.role, 4)))
+        # Fetch reminders created/updated after the last message
+        event_messages: list[EventMessageRead] = []
+        reminders = await get_reminders_after_last_message(
+            session, user_id, opportunity_id
+        )
+        for reminder in reminders:
+            event_messages.append(
+                EventMessageRead(
+                    id=f"event-{reminder.id}",
+                    content=f"Reminder: {reminder.title}",
+                    conversation_id=user_opp.conversation_id,
+                    created_at=reminder.updated_at,
+                    reminder_title=reminder.title,
+                    reminder_description=reminder.description,
+                    reminder_date=reminder.reminder_date,
+                    dismissed_at=reminder.updated_at if reminder.is_dismissed else None,
+                )
+            )
+
+    role_priority = {"event": 0, "system": 1, "user": 2, "assistant": 3, "error": 4}
+    result_list: list[MessageRead | EventMessageRead] = list(messages)
+    if event_messages and skip == 0:
+        result_list.extend(event_messages)
+    return sorted(result_list, key=lambda m: (m.created_at, role_priority.get(m.role, 5)))
 
 
 @router.post("/messages/{opportunity_id}", response_model=ChatResponse)

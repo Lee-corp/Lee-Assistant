@@ -1,11 +1,15 @@
 from datetime import datetime
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
+from lee_shared.models import UserOpportunity
+
 from lee_backend_v2.services.reminder import (
     create_reminder,
     get_reminders_for_opportunity,
+    get_reminders_after_last_message,
     dismiss_reminder,
     update_reminder,
 )
@@ -45,6 +49,27 @@ class ReminderCapability(BaseCapability):
             "relative to the current time."
         )
 
+        # Check for reminders completed since the last message
+        recent_context = ""
+        recent_reminders = await get_reminders_after_last_message(
+            ctx.deps.session, ctx.deps.user_id, opportunity_id
+        )
+        if recent_reminders:
+            lines = []
+            for r in recent_reminders:
+                status = "completed" if r.is_dismissed else "active"
+                desc = f" - Description: \"{r.description}\"" if r.description else ""
+                lines.append(
+                    f"  - Title: \"{r.title}\" - Description: {desc}\n"
+                    f"    Status: {status}, "
+                    f"Set for: {r.reminder_date.isoformat()}, "
+                    f"Last updated: {r.updated_at.isoformat()}"
+                )
+            recent_context = (
+                "\nThe following reminders were completed since your last message, include them in the conversation when applicable:\n"
+                + "\n".join(lines)
+            )
+
         if reminders:
             reminder_lines = []
             for r in reminders:
@@ -62,16 +87,17 @@ You can update or dismiss existing reminders if the user asks. Note that you hav
 Do NOT ask the user for the Reminder ID if it is provided in the list above. You can silently extract the ID for the matching reminder by yourself.
 Do NOT suggest a new reminder for the same upcoming follow-up action unless the user wants to reschedule.
 You can create new reminders for different purposes.
-"""
+{recent_context}"""
         else:
             return f"""
 {time_context}
 
-This opportunity does not have any reminders yet.
+This opportunity does not have any non-completed reminders yet.
 When you feel it's the right time (e.g. after discussing next steps, follow-ups, or deadlines),
 you can proactively suggest creating a reminder using the create_reminder tool.
 The user will always be asked to approve before the reminder is created.
-"""
+
+{recent_context}"""
 
     @BaseCapability.tool(requires_approval=True)
     async def create_reminder(self, ctx: AgentContext, reminder: ReminderInput) -> str:

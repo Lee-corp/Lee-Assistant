@@ -26,6 +26,20 @@ class MessageRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class EventMessageRead(BaseModel):
+    id: str
+    role: Literal["event"] = "event"
+    content: str | None = None
+    conversation_id: str | None = None
+    created_at: datetime
+    reminder_title: str
+    reminder_description: str | None = None
+    reminder_date: datetime
+    dismissed_at: datetime | None = None
+
+    model_config = {"from_attributes": True}
+
+
 class AgentRun(BaseModel):
     id: UUID
     message_id: UUID
