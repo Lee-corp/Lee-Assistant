@@ -1,3 +1,4 @@
+from sqlalchemy.dialects.mysql import ENUM
 import enum
 import uuid
 from datetime import datetime
@@ -16,10 +17,11 @@ from sqlalchemy import (
     Text,
     Float,
     Uuid,
-    func,
+    func, ARRAY,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
+import re
 
 
 class Base(DeclarativeBase):
@@ -50,6 +52,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    org_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("organizations.id"), nullable=True)
     first_name: Mapped[str | None] = mapped_column(String, nullable=True)
     last_name: Mapped[str | None] = mapped_column(String, nullable=True)
     organization_website: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -60,6 +63,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
+    organization: Mapped["Organization"] = relationship(back_populates="users")
     opportunities: Mapped[list["UserOpportunity"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     account: Mapped["Account"] = relationship(back_populates="user")
     reminders: Mapped[list["Reminder"]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -70,6 +74,7 @@ class Account(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
     username: Mapped[str] = mapped_column(String, unique=True)
+    email: Mapped[str] = mapped_column(String, unique=True, nullable=True)
     hashed_password: Mapped[str] = mapped_column(String)
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=True)
     role: Mapped[UserRole] = mapped_column(
@@ -81,6 +86,12 @@ class Account(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
     user: Mapped["User"] = relationship(back_populates="account")
+
+    @validates("email")
+    def validate_email(self, key, value):
+        if value is not None and not re.match(r"[^@]+@[^@]+\.[^@]+", str(value)):
+            raise ValueError("Invalid email address")
+        return value
 
 
 class Opportunity(Base):
@@ -267,3 +278,22 @@ class SyncStatus(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class OrgFeatures(enum.Enum):
+    Modjo = "modjo"
+
+
+class Organization(Base):
+    __tablename__ = "organizations"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    name: Mapped[str] = mapped_column(String)
+    email_suffixes: Mapped[list[str]] = mapped_column(ARRAY(String), default=[])
+    website: Mapped[str] = mapped_column(String, nullable=True)
+    features: Mapped[list[OrgFeatures]] = mapped_column(ARRAY(Enum(OrgFeatures)), default=[])
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    users: Mapped[list["User"]] = relationship(back_populates="organization")

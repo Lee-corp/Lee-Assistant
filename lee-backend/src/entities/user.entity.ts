@@ -2,12 +2,14 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
+  ManyToOne,
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Account, UserOpportunity } from '.';
+import { Account, Organization, UserOpportunity } from '.';
 
 @Entity('users')
 export class User {
@@ -19,6 +21,10 @@ export class User {
 
   @Column({ name: 'last_name', nullable: true })
   lastName: string;
+
+  @ManyToOne(() => Organization, (organization) => organization.users, { nullable: true })
+  @JoinColumn({ name: 'org_id' })
+  organization: Organization;
 
   @Column({ name: 'organization_website', nullable: true })
   organizationWebsite: string;

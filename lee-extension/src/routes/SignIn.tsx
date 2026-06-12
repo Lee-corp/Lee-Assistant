@@ -52,9 +52,9 @@ export const SignIn = () => {
             <Input
               id="username"
               type="text"
-              {...register("username", { required: "Username is required" })}
+              {...register("username", { required: "Username or email is required" })}
               disabled={isLoading}
-              placeholder="Username"
+              placeholder="Username or email"
               error={errors.username?.message}
             />
 

@@ -3,6 +3,12 @@
 export type AuthenticationPayload = {
   username: string;
   password: string;
+};
+
+export type RegistrationPayload = {
+  username: string;
+  email: string;
+  password: string;
   firstName: string;
   lastName: string;
   organizationWebsite?: string;

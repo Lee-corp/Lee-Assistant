@@ -2,9 +2,9 @@ import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedE
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
+import { ArrayContains, Raw, Repository } from 'typeorm';
 import { LoginDto, RegisterDto } from '../../dto';
-import { User, Account } from '../../entities';
+import { Organization, User, Account } from '../../entities';
 import { ConfigService } from '@nestjs/config';
 import * as jsforce from '@jsforce/jsforce-node'
 import { createHash } from 'node:crypto';
@@ -20,10 +20,12 @@ export class AuthService {
     private accountRepository: Repository<Account>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    @InjectRepository(Organization)
+    private organizationRepository: Repository<Organization>,
   ) {}
 
   async login({username, password}: LoginDto) {
-    const account = await this.accountRepository.findOne({ where: { username }, relations: ['user'] });
+    const account = await this.accountRepository.findOne({ where: [{ username }, { email: username }], relations: ['user'] });
     if (!account) {
       throw new UnauthorizedException('Invalid username or password');
     }
@@ -46,11 +48,18 @@ export class AuthService {
     };
   }
 
-  async register({username, password, firstName, lastName, organizationWebsite}: RegisterDto) {
+  async register({username, email, password, firstName, lastName, organizationWebsite}: RegisterDto) {
     // Check if username already exists
     const existingAccount = await this.accountRepository.findOne({ where: { username }});
     if(existingAccount) {
       throw new ConflictException('Username already exists');
+    }
+
+    if (email) {
+      const existingEmail = await this.accountRepository.findOne({ where: { email }});
+      if (existingEmail) {
+        throw new ConflictException('Email already in use');
+      }
     }
 
     try {
@@ -60,8 +69,25 @@ export class AuthService {
         lastName,
         organizationWebsite,
       });
+
+      // Auto-assign organization by email suffix
+      if (email) {
+        const domain = email.split('@')[1];
+        if (domain) {
+          console.log(email, domain)
+          const org: Organization | null = await this.organizationRepository.createQueryBuilder('organization')
+            .where('organization.emailSuffixes @> :withAt', { withAt: [`@${domain}`] })
+            .orWhere('organization.emailSuffixes @> :withoutAt', { withoutAt: [domain] })
+            .getOne();
+          console.log(org)
+          if (org) {
+            user.organization = org;
+          }
+        }
+      }
+
       await this.userRepository.save(user);
-      let account: Account = this.accountRepository.create({ username, hashedPassword, user });
+      let account: Account = this.accountRepository.create({ username, email: email, hashedPassword, user });
       account = await this.accountRepository.save(account);
 
       const payload = { username: account.username, sub: account.user.id}

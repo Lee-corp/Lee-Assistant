@@ -1,3 +1,4 @@
+import { IsEmail } from 'class-validator';
 import {
   Column,
   CreateDateColumn,
@@ -16,6 +17,10 @@ export class Account {
 
   @Column({ unique: true })
   username: string;
+
+  @Column({ unique: true, nullable: true })
+  @IsEmail()
+  email: string;
 
   @Column({ name: 'hashed_password' })
   hashedPassword: string;

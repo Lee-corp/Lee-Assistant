@@ -11,6 +11,7 @@ import {
   Account,
   OpportunityRawData,
   SyncStatus,
+  Organization,
 } from '../../entities';
 import { OpportunityService } from '../opportunities/opportunity.service';
 import { SalesforceService } from '../salesforce/salesforce.service';
@@ -31,6 +32,7 @@ import { AuthService } from '../auth/auth.service';
       Message,
       UserOpportunity,
       SyncStatus,
+      Organization,
     ]),
   ],
   controllers: [ChatController],

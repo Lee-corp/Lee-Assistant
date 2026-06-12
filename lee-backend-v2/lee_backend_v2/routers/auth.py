@@ -4,7 +4,7 @@ import bcrypt as _bcrypt
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from jose import JWTError, jwt
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
 from lee_shared.core.config import get_settings
@@ -18,7 +18,7 @@ from lee_shared.core.salesforce import (
     store_code_verifier,
 )
 from lee_shared.dependencies import ACCESS_TOKEN_EXPIRE_SECONDS, get_current_user, sign_tokens
-from lee_shared.models import Account, User
+from lee_shared.models import Account, Organization, User
 from lee_shared.schemas.auth import (
     AccessTokenResponse,
     AuthTokensResponse,
@@ -38,7 +38,7 @@ async def login(body: LoginRequest):
         stmt = (
             select(Account)
             .options(selectinload(Account.user))
-            .where(Account.username == body.username)
+            .where(or_(Account.username == body.username, Account.email == body.username))
         )
         result = await session.execute(stmt)
         account = result.scalar_one_or_none()
@@ -65,19 +65,44 @@ async def register(body: RegisterRequest):
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already exists")
 
+    if body.email:
+        async with get_db_read_session() as session:
+            stmt = select(Account).where(Account.email == body.email)
+            result = await session.execute(stmt)
+            if result.scalar_one_or_none():
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
+
     hashed = _bcrypt.hashpw(body.password.encode(), _bcrypt.gensalt(rounds=10)).decode()
+
+    # Auto-assign organization by email suffix
+    org_id = None
+    if body.email:
+        domain = body.email.split("@", 1)[-1]
+        async with get_db_read_session() as session:
+            stmt = select(Organization).where(
+                or_(
+                    Organization.email_suffixes.any(f"@{domain}"),
+                    Organization.email_suffixes.any(domain),
+                )
+            )
+            result = await session.execute(stmt)
+            org = result.scalar_one_or_none()
+        if org:
+            org_id = org.id
 
     async with get_db_transaction_session() as session:
         user = User(
             first_name=body.first_name,
             last_name=body.last_name,
             organization_website=body.organization_website,
+            org_id=org_id,
         )
         session.add(user)
         await session.flush()
 
         account = Account(
             username=body.username,
+            email=body.email,
             hashed_password=hashed,
             user_id=user.id,
         )

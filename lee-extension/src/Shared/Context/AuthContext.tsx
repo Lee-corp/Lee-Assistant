@@ -1,8 +1,8 @@
-import { createContext, useContext, type ReactNode, useState, useEffect, useRef, type SetStateAction, type Dispatch } from 'react';
+import { createContext, useContext, type ReactNode, useState, useEffect, type SetStateAction, type Dispatch } from 'react';
 import { useStorage } from "@plasmohq/storage/hook";
 import { storage } from '~Shared/Config';
 import { TOKEN_KEY, REFRESH_TOKEN_KEY } from '~Shared/Constants';
-import { type AuthenticationPayload } from '~Shared/Types';
+import { type AuthenticationPayload, type RegistrationPayload } from '~Shared/Types';
 import { login, register, validate } from '~Shared/Api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouting } from './RoutingContext';
@@ -11,7 +11,7 @@ export interface AuthContextData {
   token: string | undefined;
   refreshToken: string | undefined;
   authenticate: (payload: AuthenticationPayload) => void;
-  register: (payload: AuthenticationPayload) => void;
+  register: (payload: RegistrationPayload) => void;
   logout: () => Promise<void>;
   authError: Error | null;
   isAuthenticated: boolean;
@@ -28,7 +28,7 @@ interface AccessToken {
 export const useAuthState = (): AuthContextData => {
   const queryClient = useQueryClient();
   const [token, setToken, { isLoading: isTokenLoading }] = useStorage<string>(TOKEN_KEY);
-  const [refreshToken, setRefreshToken, { isLoading: isRefreshTokenLoading }] = useStorage<string>(REFRESH_TOKEN_KEY);
+  const [refreshToken, setRefreshToken] = useStorage<string>(REFRESH_TOKEN_KEY);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isValidating, setIsValidating] = useState(true)
   const { navigate } = useRouting();
