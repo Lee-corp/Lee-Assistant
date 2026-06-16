@@ -1,6 +1,7 @@
 FROM node:22.18-alpine3.21 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
+ENV CI=true
 ENV PNPM_CONFIG_ONLY_BUILT_DEPENDENCIES_ALL=true
 RUN corepack enable
 
