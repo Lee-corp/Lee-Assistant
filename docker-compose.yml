@@ -33,6 +33,7 @@ services:
       - DB_HOST=postgres17
       - NODE_ENV=production
       - BACKEND_V2_URL=http://lee_backend_v2:8000
+      - CI=true
     build:
       dockerfile: Dockerfile
       target: backend
