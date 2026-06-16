@@ -4,6 +4,7 @@ ENV PATH="$PNPM_HOME:$PATH"
 ENV CI=true
 ENV PNPM_CONFIG_ONLY_BUILT_DEPENDENCIES_ALL=true
 RUN corepack enable
+RUN corepack use pnpm@9.15.5
 
 FROM pandoc/latex:latest AS docs
 
