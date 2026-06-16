@@ -1,5 +1,11 @@
 # lee-admin-frontend
 
+## 2.1.0
+
+### Minor Changes
+
+- a10246f: add separate roles for admin and user
+
 ## 2.0.2
 
 ## 2.0.1
