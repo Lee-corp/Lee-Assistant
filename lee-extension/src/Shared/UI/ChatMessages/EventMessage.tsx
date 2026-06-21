@@ -47,7 +47,7 @@ export const EventMessage = ({
         <div className={`border rounded-xl p-3 shadow-sm animate-reveal-top ${isCompleted ? 'bg-emerald-50/70 border-emerald-100' : 'bg-amber-50/70 border-amber-100'}`}>
           <div className="flex items-center gap-2 mb-0.5">
             <span className={`text-xs font-semibold uppercase tracking-wider ${isCompleted ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {isCompleted ? 'Completed' : 'Reminder'}
+              {isCompleted ? 'Completed' : 'Todo'}
             </span>
             <span className="text-xs text-gray-400">&middot;</span>
             <span className="text-xs text-gray-500">{formatRelativeTime(isCompleted ? dismissedAt! : createdAt)}</span>
