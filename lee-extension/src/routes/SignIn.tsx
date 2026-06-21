@@ -1,13 +1,13 @@
 import { useForm } from "react-hook-form"
 import { useAuthContext } from "~Shared/Context"
 import type { AuthenticationPayload } from "~Shared/Types"
-import { useEffect } from "react"
 import { useRouting } from "~Shared/Context/RoutingContext"
-import { Button, Icons, WideButton, Input } from "~Shared/UI"
+import { Icons, WideButton, Input } from "~Shared/UI"
+import { GoogleOAuthButton } from "./Auth"
 
 export const SignIn = () => {
   const { navigate } = useRouting();
-  const { authenticate, isLoading, isAuthenticated, authError } = useAuthContext();
+  const { authenticate, isLoading, authError } = useAuthContext();
   const { register, handleSubmit, formState: { errors } } = useForm({
     mode: "onSubmit",
     defaultValues: {
@@ -17,18 +17,21 @@ export const SignIn = () => {
   })
 
   const handleSignIn = async (data: AuthenticationPayload) => {
-    authenticate(data);
+    try {
+      const result = await authenticate(data);
+      navigate(result.requires_verification ? "/verify-email" : "/");
+    } catch {
+      // error handled reactively via authError
+    }
   }
 
   const handleRegistration = () => {
     navigate("/register")
   }
 
-  useEffect(() => {
-    if (isAuthenticated && !isLoading) {
-      navigate("/");
-    }
-  }, [isAuthenticated, isLoading, navigate]);
+  const handleForgotPassword = () => {
+    navigate("/forgot-password")
+  }
 
   const authErrorMessage = authError?.message ?? "Generic Error";
 
@@ -67,10 +70,22 @@ export const SignIn = () => {
               error={errors.password?.message}
             />
 
+            <div className="flex justify-end -mt-2">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className="text-micro font-bold uppercase tracking-tight text-brand-gray hover:text-brand-indigo transition-colors"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
             {authError && (
               <div className="p-4 bg-brand-rose/5 border border-brand-rose/20 rounded-2xl flex items-start space-x-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-brand-rose mt-1 flex-shrink-0" />
-                <p className="text-brand-rose text-xs font-bold uppercase tracking-tight">{authErrorMessage}</p>
+                <div className="flex-1">
+                  <p className="text-brand-rose text-xs font-bold uppercase tracking-tight">{authErrorMessage}</p>
+                </div>
               </div>
             )}
 
@@ -84,7 +99,9 @@ export const SignIn = () => {
             />
           </form>
 
-          <div className="my-8 flex items-center">
+          <GoogleOAuthButton />
+
+          <div className="my-6 flex items-center">
             <div className="flex-1 border-t border-gray-100"></div>
             <span className="px-4 text-micro font-bold uppercase tracking-widest text-brand-gray">or</span>
             <div className="flex-1 border-t border-gray-100"></div>

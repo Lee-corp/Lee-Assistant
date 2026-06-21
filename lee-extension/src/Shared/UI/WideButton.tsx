@@ -13,10 +13,13 @@ export type WideButtonVariant =
 
 type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl"
 
+type IconPosition = "inline" | "float"
+
 interface WideButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: WideButtonVariant
   size?: ButtonSize
   icon?: ReactNode
+  iconPosition?: IconPosition
   iconRight?: boolean
   label?: string
   loading?: boolean
@@ -26,6 +29,7 @@ export const WideButton: React.FC<WideButtonProps> = ({
   variant = "primary",
   size = "md",
   icon,
+  iconPosition = "inline",
   iconRight = false,
   label,
   loading = false,
@@ -58,6 +62,19 @@ export const WideButton: React.FC<WideButtonProps> = ({
   const currentSize = sizeClasses[size]
   const baseClasses = `group flex items-center justify-center w-full ${currentSize.base} ${currentSize.text} rounded-full font-semibold transition-all duration-200 ease-in-out shadow-sm outline-none focus:ring-2 disabled:opacity-70 disabled:cursor-not-allowed`
 
+  const iconLayout: Record<IconPosition, { wrapper: string; icon: string; label: string }> = {
+    inline: {
+      wrapper: "flex items-center justify-center space-x-2",
+      icon: "flex-shrink-0 flex items-center justify-center",
+      label: "truncate"
+    },
+    float: {
+      wrapper: "relative flex items-center justify-center",
+      icon: "flex-shrink-0 flex items-center justify-center absolute left-4",
+      label: "truncate mx-auto"
+    }
+  }
+
   return (
     <button
       disabled={disabled || loading}
@@ -70,9 +87,9 @@ export const WideButton: React.FC<WideButtonProps> = ({
           {label && <span className="opacity-80">Please wait...</span>}
         </div>
       ) : (
-        <div className={`flex items-center justify-center space-x-2 ${iconRight ? "flex-row-reverse space-x-reverse" : ""}`}>
-          {icon && <span className="flex-shrink-0 flex items-center justify-center">{icon}</span>}
-          <span className="truncate">{label || children}</span>
+        <div className={`${iconLayout[iconPosition].wrapper} ${iconRight && iconPosition === "inline" ? "flex-row-reverse space-x-reverse" : ""}`}>
+          {icon && <span className={iconLayout[iconPosition].icon}>{icon}</span>}
+          <span className={iconLayout[iconPosition].label}>{label || children}</span>
         </div>
       )}
     </button>

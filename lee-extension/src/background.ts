@@ -334,6 +334,10 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
       }
     } catch {}
   }
+
+  if (message.type === "OAUTH_COMPLETE" && sender.tab?.id) {
+    chrome.tabs.remove(sender.tab.id).catch(() => {})
+  }
 })
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {

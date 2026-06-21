@@ -5,8 +5,13 @@ export type AuthenticationPayload = {
   password: string;
 };
 
+export type AuthTokensResponse = {
+  access_token: string;
+  refresh_token: string;
+  requires_verification?: boolean;
+};
+
 export type RegistrationPayload = {
-  username: string;
   email: string;
   password: string;
   firstName: string;

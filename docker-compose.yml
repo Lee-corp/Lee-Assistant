@@ -56,10 +56,16 @@ services:
       retries: 3
 
   lee_backend_v2:
+    secrets:
+      - token_json
+      - google_oauth_credentials
     env_file:
       - .env
     environment:
       - DB_HOST=postgres17
+      - EMAIL_TOKEN_PATH=/run/secrets/token_json
+      - GOOGLE_OAUTH_CREDENTIALS_PATH=/run/secrets/google_oauth_credentials
+      - APP_URL=https://api.lee-agent.com/v2
     build:
       dockerfile: Dockerfile
       target: backend-v2
@@ -136,3 +142,9 @@ networks:
 
 volumes:
   pg_data:
+
+secrets:
+  token_json:
+    file: ./secrets/token.json
+  google_oauth_credentials:
+    file: ./secrets/google_oauth_credentials.json

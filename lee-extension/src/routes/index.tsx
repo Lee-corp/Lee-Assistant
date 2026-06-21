@@ -2,6 +2,8 @@ import { Route, Routes } from "react-router-dom"
 
 import { SignIn } from "./SignIn"
 import { SignUp } from "./SignUp"
+import { VerifyEmail } from "./VerifyEmail"
+import { ForgotPassword } from "./ForgotPassword"
 import { WidgetManager } from "./WidgetManager"
 import { Opportunities } from "./Opportunities"
 import { Reminders } from "./Reminders"
@@ -26,6 +28,8 @@ export const Routing = () => {
 
       <Route path="/signin" element={<SignIn />} />
       <Route path="/register" element={<SignUp />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/connect" element={<ConnectToSF />} />
       <Route path="/connecting" element={<ConnectingSF />} />
       <Route path="/chat" element={<ChatScreen />} />
