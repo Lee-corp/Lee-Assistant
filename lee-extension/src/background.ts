@@ -219,7 +219,7 @@ async function scheduleReminderAlarms() {
           chrome.notifications.create(`reminder-${reminder.id}`, {
             type: "basic",
             iconUrl: chrome.runtime.getURL("assets/icon.png"),
-            title: `⏰ Reminder: ${reminder.title}`,
+            title: `⏰ Todo: ${reminder.title}`,
             message: reminder.description || `Follow-up reminder is overdue.`,
             priority: 2,
           })
@@ -263,7 +263,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     chrome.notifications.create(`reminder-${reminderId}`, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("assets/icon.png"),
-      title: "⏰ Lee Reminder",
+      title: "⏰ Lee Todo",
       message: "You have a follow-up reminder due today. Tap to view.",
       priority: 2,
     })

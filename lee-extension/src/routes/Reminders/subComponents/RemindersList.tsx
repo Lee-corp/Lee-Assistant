@@ -23,7 +23,7 @@ export const RemindersList: React.FC<RemindersListProps> = ({
     return (
       <div className="flex flex-col items-center justify-center p-12 space-y-4">
         <div className="w-8 h-8 border-3 border-gray-200 border-t-brand-indigo rounded-full animate-spin" />
-        <span className="text-xs font-bold uppercase tracking-widest text-brand-gray/40">Loading reminders...</span>
+        <span className="text-xs font-bold uppercase tracking-widest text-brand-gray/40">Loading todos...</span>
       </div>
     )
   }
@@ -37,7 +37,7 @@ export const RemindersList: React.FC<RemindersListProps> = ({
           </svg>
         </div>
         <h3 className="text-sm font-bold text-gray-800 uppercase tracking-tight mb-1">All caught up!</h3>
-        <p className="text-xs text-brand-gray/50">You have no active reminders at the moment.</p>
+        <p className="text-xs text-brand-gray/50">You have no active todos at the moment.</p>
       </div>
     )
   }

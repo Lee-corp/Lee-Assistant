@@ -28,10 +28,10 @@ export const ReminderSection = ({
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-1.5">
           <div className="w-6 h-6 rounded-full bg-brand-indigo/10 flex items-center justify-center border border-brand-indigo/20">
-            <Icons.Bell className="w-3 h-3 text-brand-indigo" />
+            <Icons.CircleCheck className="w-3 h-3 text-brand-indigo" />
           </div>
           <h3 className="text-[10px] font-bold uppercase tracking-widest text-brand-gray">
-            Active Reminders
+            Active Todos
           </h3>
           <p className="flex items-center justify-center text-[9px] font-bold text-brand-indigo min-w-[1rem]">
             {reminders.length}
