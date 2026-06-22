@@ -1,5 +1,15 @@
 # lee-extension
 
+## 2.2.0
+
+### Minor Changes
+
+- f39bb83: todos filters and restructuring of page ordering
+
+### Patch Changes
+
+- fccecc4: Updated the ui for the todos list and header
+
 ## 2.1.5
 
 ### Patch Changes

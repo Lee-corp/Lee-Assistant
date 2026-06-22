@@ -1,5 +1,7 @@
 # lee-backend
 
+## 2.2.0
+
 ## 2.1.5
 
 ### Patch Changes
