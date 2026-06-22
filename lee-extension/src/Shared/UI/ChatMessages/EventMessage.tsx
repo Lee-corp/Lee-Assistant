@@ -35,7 +35,7 @@ export const EventMessage = ({
     <div className="flex mb-3">
       <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 shadow-sm border shrink-0 ${isCompleted ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
         {isCompleted ? (
-          <Icons.CheckCircle className="w-4 h-4 text-emerald-500" />
+          <Icons.CircleCheck className="w-4 h-4 text-emerald-500" />
         ) : (
           <Icons.Bell className="w-4 h-4 text-amber-500" />
         )}
