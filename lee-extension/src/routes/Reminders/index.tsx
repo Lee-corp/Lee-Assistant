@@ -1,16 +1,17 @@
-import React from "react"
-import { useRouting } from "~Shared/Context"
-import { useRemindersContext } from "~Shared/Context"
+import React, { useMemo } from "react"
+import { useRouting, useRemindersContext, useRemindersFilterContext } from "~Shared/Context"
 import { RemindersHeader, RemindersList } from "./subComponents"
 import { type Reminder } from "~Shared/Api/reminders.api"
 
 export const Reminders = () => {
-  const { reminders, isLoading, dismiss, undismiss, dismissingIds, sortBy, toggleSort, hideCompleted, toggleHideCompleted } = useRemindersContext()
+  const { reminders, isLoading, dismiss, undismiss, dismissingIds } = useRemindersContext()
+  const { sortBy, toggleSort, hideCompleted, toggleHideCompleted } = useRemindersFilterContext()
   const { navigate } = useRouting()
 
-  const filteredReminders = hideCompleted
-    ? reminders.filter((r) => !r.isDismissed)
-    : reminders
+  const filteredReminders = useMemo(
+    () => hideCompleted ? reminders.filter((r) => !r.isDismissed) : reminders,
+    [reminders, hideCompleted],
+  )
 
   const handleReminderClick = (reminder: Reminder) => {
     if (reminder.opportunity) {

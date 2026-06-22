@@ -1,4 +1,5 @@
 import React from "react"
+import { Button } from "~Shared/UI"
 import { type ReminderSortField } from "~Shared/Context"
 
 interface RemindersSortBarProps {
@@ -22,37 +23,29 @@ export const RemindersSortBar: React.FC<RemindersSortBarProps> = ({
 }) => {
   return (
     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-      <button
+      <Button
+        variant={hideCompleted ? "danger" : "secondary"}
+        isActive={hideCompleted}
+        size="sm"
         onClick={onToggleHideCompleted}
-        className={`
-          flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-200
-          ${hideCompleted
-            ? "bg-brand-rose text-white ring-2 ring-brand-rose/20"
-            : "bg-brand-gray-light text-brand-gray hover:bg-gray-100"
-          }
-        `}
       >
         Active only
-      </button>
+      </Button>
 
       <div className="w-px h-5 bg-gray-300 flex-shrink-0" />
 
       {SORT_OPTIONS.map(({ key, label }) => {
         const isActive = sortBy.includes(key)
         return (
-          <button
+          <Button
             key={key}
+            variant="secondary"
+            isActive={isActive}
+            size="sm"
             onClick={() => onToggle(key)}
-            className={`
-              flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-200
-              ${isActive
-                ? "bg-brand-indigo text-white ring-2 ring-brand-indigo/20"
-                : "bg-brand-gray-light text-brand-gray hover:bg-gray-100"
-              }
-            `}
           >
             {label}
-          </button>
+          </Button>
         )
       })}
 

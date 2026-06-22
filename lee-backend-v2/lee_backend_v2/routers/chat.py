@@ -549,7 +549,7 @@ async def get_messages(
             event_messages.append(
                 EventMessageRead(
                     id=f"event-{reminder.id}",
-                    content=f"Reminder: {reminder.title}",
+                    content=f"Todo: {reminder.title}",
                     conversation_id=user_opp.conversation_id,
                     created_at=reminder.updated_at,
                     reminder_title=reminder.title,

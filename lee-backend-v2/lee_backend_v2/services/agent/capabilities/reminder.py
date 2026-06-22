@@ -45,7 +45,7 @@ class ReminderCapability(BaseCapability):
         )
 
         time_context = (
-            "When setting/updating a reminder, ALWAYS set the date strictly in the future "
+            "When setting/updating a todo, ALWAYS set the date strictly in the future "
             "relative to the current time."
         )
 
@@ -66,7 +66,7 @@ class ReminderCapability(BaseCapability):
                     f"Last updated: {r.updated_at.isoformat()}"
                 )
             recent_context = (
-                "\nThe following reminders were completed since your last message, include them in the conversation when applicable:\n"
+                "\nThe following todos were completed since your last message, include them in the conversation when applicable:\n"
                 + "\n".join(lines)
             )
 
@@ -80,35 +80,35 @@ class ReminderCapability(BaseCapability):
                 )
             active_context = "\n".join(reminder_lines)
             return f"""
-There are active reminders set for this opportunity:
+There are active todos set for this opportunity:
 {active_context}
 
-You can update or dismiss existing reminders if the user asks. Note that you have the precise IDs mapped right here!
-Do NOT ask the user for the Reminder ID if it is provided in the list above. You can silently extract the ID for the matching reminder by yourself.
-Do NOT suggest a new reminder for the same upcoming follow-up action unless the user wants to reschedule.
-You can create new reminders for different purposes.
+You can update or dismiss existing todos if the user asks. Note that you have the precise IDs mapped right here!
+Do NOT ask the user for the Todo ID if it is provided in the list above. You can silently extract the ID for the matching todo by yourself.
+Do NOT suggest a new todo for the same upcoming follow-up action unless the user wants to reschedule.
+You can create new todos for different purposes.
 {recent_context}"""
         else:
             return f"""
 {time_context}
 
-This opportunity does not have any non-completed reminders yet.
+This opportunity does not have any non-completed todos yet.
 When you feel it's the right time (e.g. after discussing next steps, follow-ups, or deadlines),
-you can proactively suggest creating a reminder using the create_reminder tool.
-The user will always be asked to approve before the reminder is created.
+you can proactively suggest creating a todo using the create_todo tool.
+The user will always be asked to approve before the todo is created.
 
 {recent_context}"""
 
     @BaseCapability.tool(requires_approval=True)
-    async def create_reminder(self, ctx: AgentContext, reminder: ReminderInput) -> str:
+    async def create_todo(self, ctx: AgentContext, reminder: ReminderInput) -> str:
         """
-        Create a reminder for the current opportunity. Use this when the user asks to
-        set a reminder, or when you identify a follow-up action that should be tracked.
+        Create a todo for the current opportunity. Use this when the user asks to
+        set a todo, or when you identify a follow-up action that should be tracked.
         The reminder_date must be an ISO date string strictly in the future.
         """
         opportunity_id = ctx.deps.opportunity_id
         if not opportunity_id:
-            return "Cannot create reminder: no opportunity context."
+            return "Cannot create todo: no opportunity context."
 
         try:
             result = await create_reminder(
@@ -119,15 +119,15 @@ The user will always be asked to approve before the reminder is created.
                 description=reminder.description,
                 reminder_date=reminder.reminder_date,
             )
-            return f"Reminder '{result.title}' created successfully for {result.reminder_date.isoformat()}."
+            return f"Todo '{result.title}' created successfully for {result.reminder_date.isoformat()}."
         except Exception:
-            return "Failed to create reminder"
+            return "Failed to create todo"
 
     @BaseCapability.tool
-    async def dismiss_reminder(self, ctx: AgentContext, reminder_id: str) -> str:
+    async def dismiss_todo(self, ctx: AgentContext, reminder_id: str) -> str:
         """
-        Dismiss (complete/remove) an active reminder by its ID.
-        Use this when the user says they've completed a task or no longer need a reminder.
+        Dismiss (complete/remove) an active todo by its ID.
+        Use this when the user says they've completed a task or no longer need a todo.
         """
         try:
             await dismiss_reminder(
@@ -135,16 +135,16 @@ The user will always be asked to approve before the reminder is created.
                 reminder_id=reminder_id,
                 user_id=ctx.deps.user_id,
             )
-            return "Reminder has been dismissed."
+            return "Todo has been dismissed."
         except ValueError:
-            return "Reminder not found."
+            return "Todo not found."
         except PermissionError:
-            return "You don't have permission to dismiss this reminder."
+            return "You don't have permission to dismiss this todo."
 
     @BaseCapability.tool(requires_approval=True)
-    async def update_reminder(self, ctx: AgentContext, reminder: UpdateReminderInput) -> str:
+    async def update_todo(self, ctx: AgentContext, reminder: UpdateReminderInput) -> str:
         """
-        Update an existing reminder without creating a new duplicate. Use this when the user asks to push a date or alter the details of an existing reminder.
+        Update an existing todo without creating a new duplicate. Use this when the user asks to push a date or alter the details of an existing todo.
         """
         try:
             result = await update_reminder(
@@ -155,10 +155,10 @@ The user will always be asked to approve before the reminder is created.
                 description=reminder.description,
                 reminder_date=reminder.reminder_date,
             )
-            return f"Reminder '{result.title}' updated successfully for {result.reminder_date.isoformat()}."
+            return f"Todo '{result.title}' updated successfully for {result.reminder_date.isoformat()}."
         except ValueError:
-            return "Reminder not found or invalid"
+            return "Todo not found or invalid"
         except PermissionError:
-            return "You don't have permission to update this reminder."
+            return "You don't have permission to update this todo."
         except Exception:
-            return "Failed to update reminder"
+            return "Failed to update todo"

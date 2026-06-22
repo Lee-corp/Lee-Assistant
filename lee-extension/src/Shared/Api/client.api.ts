@@ -18,7 +18,8 @@ export const client: AxiosInstance = axios.create({
 })
 
 export const clientV2: AxiosInstance = axios.create({
-  baseURL: BASE_URL //BASE_URL_V2 new value for now we use a proxy middleware
+  baseURL: BASE_URL, //BASE_URL_V2 new value for now we use a proxy middleware
+  paramsSerializer: { indexes: false }
 })
 
 let isRefreshing = false
