@@ -102,7 +102,7 @@ async def get_reminders_for_user(
     if sort_by:
         for field in sort_by:
             if field == "date":
-                stmt = stmt.order_by(Reminder.reminder_date.asc())
+                stmt = stmt.order_by(Reminder.reminder_date.desc())
             elif field == "value":
                 stmt = stmt.order_by(nullslast(OpportunityModel.amount.desc()))
             elif field == "probability":

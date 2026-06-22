@@ -1,8 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { dismissReminder, undismissReminder, getReminders, type Reminder } from "~Shared/Api/reminders.api"
-
-export type ReminderSortField = "date" | "value" | "probability"
+import { useRemindersFilterContext } from "./RemindersFilterContext"
 
 interface RemindersContextValue {
   reminders: Reminder[]
@@ -12,21 +11,14 @@ interface RemindersContextValue {
   undismiss: (id: string) => void
   dismissingIds: Set<string>
   refetch: () => void
-  sortBy: ReminderSortField[]
-  toggleSort: (field: ReminderSortField) => void
-  hideCompleted: boolean
-  toggleHideCompleted: () => void
 }
 
 const RemindersContext = createContext<RemindersContextValue | undefined>(undefined)
 
-const SORT_ORDER: ReminderSortField[] = ["date", "value", "probability"]
-
 export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient()
   const [dismissingIds, setDismissingIds] = useState<Set<string>>(new Set())
-  const [sortBy, setSortBy] = useState<ReminderSortField[]>([])
-  const [hideCompleted, setHideCompleted] = useState(false)
+  const { sortBy } = useRemindersFilterContext()
 
   const { data: reminders = [], isLoading, error, refetch } = useQuery({
     queryKey: ["reminders", sortBy],
@@ -78,19 +70,6 @@ export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
   })
 
-  const toggleHideCompleted = useCallback(() => {
-    setHideCompleted((prev) => !prev)
-  }, [])
-
-  const toggleSort = useCallback((field: ReminderSortField) => {
-    setSortBy((prev) => {
-      if (prev.includes(field)) {
-        return prev.filter((f) => f !== field)
-      }
-      return SORT_ORDER.filter((f) => prev.includes(f) || f === field)
-    })
-  }, [])
-
   const value = useMemo<RemindersContextValue>(
     () => ({
       reminders: reminders as Reminder[],
@@ -100,12 +79,8 @@ export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       dismiss,
       undismiss,
       dismissingIds,
-      sortBy,
-      toggleSort,
-      hideCompleted,
-      toggleHideCompleted,
     }),
-    [reminders, isLoading, error, refetch, dismiss, undismiss, dismissingIds, sortBy, toggleSort, hideCompleted, toggleHideCompleted],
+    [reminders, isLoading, error, refetch, dismiss, undismiss, dismissingIds],
   )
 
   return <RemindersContext.Provider value={value}>{children}</RemindersContext.Provider>
