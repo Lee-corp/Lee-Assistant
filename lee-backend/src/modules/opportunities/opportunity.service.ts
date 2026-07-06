@@ -52,6 +52,8 @@ export interface GetOpportunitiesFilters {
   onlyOpen?: boolean;
   onlyWon?: boolean;
   onlyDiscussed?: boolean;
+  onlyModjoSynced?: boolean;
+  onlyModjoCallsAvailable?: boolean;
   source?: OpportunitySource;
   sortBy?: OpportunitySortField;
   sortOrder?: SortOrder;
@@ -85,7 +87,8 @@ export class OpportunityService {
   async getAllByUserId(
     userId: string,
     filters?: GetOpportunitiesFilters
-  ): Promise<PaginatedOpportunitiesResponse<Opportunity & { messageCount: number }>> {
+  ): Promise<PaginatedOpportunitiesResponse<Opportunity & { messageCount: number; has_modjo_calls?: boolean }>> {
+    console.log("===> getAllByUserId called with filters:", filters);
     const limit = filters?.limit || 20;
     const cursor = filters?.cursor;
 
@@ -101,6 +104,13 @@ export class OpportunityService {
           .where('users.opportunityId = opportunity.id')
           .andWhere('users.user_id = :userId');
       }, 'messageCount')
+      .addSelect((subQuery) => {
+        return subQuery
+          .select('COUNT(d.id)', 'modjoCallsCount')
+          .from('documents', 'd')
+          .where('d.opportunity_id = opportunity.id')
+          .andWhere("d.document_type = 'modjo_summary'");
+      }, 'modjoCallsCount')
       .where('users.user_id = :userId')
       .setParameter('userId', userId);
 
@@ -133,6 +143,22 @@ export class OpportunityService {
     if (filters?.onlyDiscussed) {
       queryBuilder.andWhere('users.conversation_id IS NOT NULL');
       countQueryBuilder.andWhere('users.conversation_id IS NOT NULL');
+    }
+
+    if (filters?.onlyModjoSynced) {
+      queryBuilder.andWhere("opportunity.modjo_deal_id IS NOT NULL AND opportunity.modjo_deal_id != '' AND opportunity.modjo_deal_id != 'null' AND opportunity.modjo_deal_id != 'None'");
+      countQueryBuilder.andWhere("opportunity.modjo_deal_id IS NOT NULL AND opportunity.modjo_deal_id != '' AND opportunity.modjo_deal_id != 'null' AND opportunity.modjo_deal_id != 'None'");
+    }
+
+    if (filters?.onlyModjoCallsAvailable) {
+      const callsSubquery = `
+        (SELECT COUNT(d.id)
+         FROM documents d
+         WHERE d.opportunity_id = opportunity.id
+           AND d.document_type = 'modjo_summary')
+      `;
+      queryBuilder.andWhere(`${callsSubquery} > 0`);
+      countQueryBuilder.andWhere(`${callsSubquery} > 0`);
     }
 
     if (filters?.source && filters.source !== 'all') {
@@ -203,6 +229,7 @@ export class OpportunityService {
     const opportunities = results.entities.map((opportunity, i) => ({
       ...opportunity,
       messageCount: parseInt(results.raw[i].messageCount, 10) || 0,
+      has_modjo_calls: parseInt(results.raw[i].modjoCallsCount, 10) > 0,
     }));
 
     const hasMore = opportunities.length > limit;
@@ -247,7 +274,7 @@ export class OpportunityService {
   async getByUserAndSalesforceId(
     userId: string,
     salesforceId: string
-  ): Promise<(Opportunity & { messageCount: number }) | null> {
+  ): Promise<(Opportunity & { messageCount: number; has_modjo_calls?: boolean }) | null> {
     const result = await this.opportunityRepository
       .createQueryBuilder('opportunity')
       .leftJoin('opportunity.users', 'users')
@@ -260,6 +287,13 @@ export class OpportunityService {
           .where('users.opportunityId = opportunity.id')
           .andWhere('users.user_id = :userId');
       }, 'messageCount')
+      .addSelect((subQuery) => {
+        return subQuery
+          .select('COUNT(d.id)', 'modjoCallsCount')
+          .from('documents', 'd')
+          .where('d.opportunity_id = opportunity.id')
+          .andWhere("d.document_type = 'modjo_summary'");
+      }, 'modjoCallsCount')
       .where('users.user_id = :userId', { userId })
       .andWhere('opportunity.salesforceOpportunityId = :salesforceId', { salesforceId })
       .getRawAndEntities();
@@ -271,6 +305,7 @@ export class OpportunityService {
     return {
       ...result.entities[0],
       messageCount: parseInt(result.raw[0].messageCount, 10) || 0,
+      has_modjo_calls: parseInt(result.raw[0].modjoCallsCount, 10) > 0,
     };
   }
 

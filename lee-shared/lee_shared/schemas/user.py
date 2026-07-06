@@ -26,4 +26,6 @@ class UserInfoResponse(BaseModel):
     id: str
     is_connected_to_sf: bool
     sf_instance_url: str | None = None
+    org_id: str | None = None
+    has_modjo_access: bool = False
     created_at: datetime

@@ -22,10 +22,15 @@ export const useUserInfoState = () => {
     return data?.SFInstanceUrl ?? data?.sf_instance_url ?? null;
   }, [data]);
 
+  const orgId = useMemo(() => {
+    return data?.orgId ?? data?.org_id ?? null;
+  }, [data]);
+
   return {
     user: data,
     isConnectedToSF,
     SFInstanceUrl,
+    orgId,
     isLoading,
     isFetching,
     error,
@@ -36,6 +41,7 @@ type UserContextData = {
   user: User | null;
   isConnectedToSF: boolean;
   SFInstanceUrl: string | null;
+  orgId: string | null;
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
@@ -45,6 +51,7 @@ const defaultUserContext: UserContextData = {
   user: null,
   isConnectedToSF: false,
   SFInstanceUrl: null,
+  orgId: null,
   isLoading: false,
   isFetching: false,
   error: null,

@@ -39,6 +39,8 @@ class OpportunityBase(BaseModel):
     probability: int | None = None
     lead_source: str | None = None
     meddic_analysis: str | None = None
+    modjo_deal_id: str | None = None
+    has_modjo_calls: bool = False
     creation_date: datetime | None = None
 
 
@@ -80,6 +82,7 @@ class GetOpportunitiesQuery(BaseModel):
     only_open: bool | None = None
     only_won: bool | None = None
     only_discussed: bool | None = None
+    only_modjo_synced: bool | None = None
     sort_by: OpportunitySortField | None = None
     sort_order: SortOrder | None = None
 

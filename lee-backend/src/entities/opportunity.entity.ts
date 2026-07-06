@@ -23,6 +23,9 @@ export class Opportunity {
   @Column({ name: 'client_name', nullable: true })
   clientName?: string;
 
+  @Column({ name: 'modjo_deal_id', nullable: true })
+  modjo_deal_id?: string;
+
   @Column({ type: 'timestamp', name: 'close_date', nullable: true })
   closeDate?: Date;
 

@@ -75,6 +75,7 @@ export class UsersService {
   async getUserInfo(user_id: string): Promise<User> {
     const user = await this.usersRepository.findOne({
       where: { id: user_id },
+      relations: ['organization'],
     });
     if (!user) {
       throw new Error('User not found');

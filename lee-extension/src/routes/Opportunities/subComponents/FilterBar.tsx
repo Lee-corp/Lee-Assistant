@@ -12,7 +12,9 @@ import {
 
 const DISPLAY_STATUS_LABELS: Record<string, string> = {
   all: "All Opportunities",
-  discussed: "Worked with Lee"
+  discussed: "Worked with Lee",
+  modjoSynced: "Modjo Synced",
+  modjoCallsAvailable: "Modjo Calls Available"
 }
 
 const statusOptions = Object.entries(DISPLAY_STATUS_LABELS).map(([value, label]) => ({

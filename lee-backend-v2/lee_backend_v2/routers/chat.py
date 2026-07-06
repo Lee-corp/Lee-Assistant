@@ -17,8 +17,12 @@ from sqlalchemy.orm import selectinload
 from lee_shared.core.database import get_db_read_session, get_db_transaction_session
 from lee_shared.core.config import get_settings
 from lee_shared.dependencies import get_current_user
-from lee_shared.models import Conversation, Message, UserOpportunity
+from lee_shared.models import Conversation, Message, User, Opportunity, UserOpportunity
 from lee_shared.schemas.message import EventMessageRead, MessageRead
+
+from lee_backend_v2.services.reminder import get_reminders_after_last_message
+
+from lee_backend_v2.services.modjo_sync import get_modjo_sync_service
 
 from lee_backend_v2.services.agent import handle_user_query, PipelineResult, AgentDeps
 from lee_backend_v2.services.agent.confirmations import ConfirmationRequest, build_confirmation
@@ -27,7 +31,6 @@ from lee_backend_v2.services.chat_history import (
     persist_chat_turn,
     deserialize_message_history,
 )
-from lee_backend_v2.services.reminder import get_reminders_after_last_message
 
 logger = logging.getLogger(__name__)
 
@@ -618,6 +621,21 @@ async def send_message(
             result = await session.execute(stmt)
             user_opp_row = result.scalar_one()
             user_opp_row.conversation_id = conversation_id
+
+        # Trigger Modjo JIT sync only if this opportunity is already linked to a Modjo deal
+        try:
+            async with get_db_read_session() as session:
+                user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+                opp = (await session.execute(select(Opportunity).where(Opportunity.id == opportunity_id))).scalar_one_or_none()
+
+            if opp and opp.modjo_deal_id:
+                logger.info(f"Triggering JIT Modjo sync for new chat on opportunity_id={opportunity_id} (modjo_deal_id={opp.modjo_deal_id})")
+                sync_service = get_modjo_sync_service(user.org_id if user else None)
+                await sync_service.sync_single_opportunity_jit(opportunity_id, opp.modjo_deal_id)
+            else:
+                logger.info(f"Skipping JIT Modjo sync: opportunity has no modjo_deal_id")
+        except Exception as e:
+            logger.error(f"Failed to run Modjo JIT sync: {e}")
 
     # 3. Load message history for multi-turn context
     message_history = None
