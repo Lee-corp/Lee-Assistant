@@ -9,6 +9,9 @@ interface Props {
 }
 
 export const OpportunityCard = ({ opportunity, onNavigate }: Props) => {
+
+  const hasModjoSynced = !!opportunity.modjo_deal_id;
+
   return (
     <div
       onClick={() => onNavigate(opportunity)}
@@ -17,21 +20,30 @@ export const OpportunityCard = ({ opportunity, onNavigate }: Props) => {
         <div>
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-center gap-3">
-              <Avatar 
-                name={opportunity.clientName || opportunity.name} 
+              <Avatar
+                name={opportunity.clientName || opportunity.name}
                 src={logoResolver(opportunity.clientName || opportunity.name)}
               />
               <h3 className="text-base font-bold text-slate-900 tracking-tight transition-colors duration-200 group-hover:text-brand-indigo">
                 {opportunity.name}
               </h3>
             </div>
-            <div
-              className={`inline-flex items-center justify-center p-1 rounded-full bg-brand-gray-light border border-gray-100/50 flex-shrink-0`}
-              title={opportunity.salesforceOpportunityId ? "Salesforce Sync" : "Manual Entry"}>
-              {opportunity.salesforceOpportunityId ? (
-                <Icons.Salesforce />
-              ) : (
-                <Icons.Lee className="w-4 h-4 shadow-none" grayscale />
+            <div className="flex items-center gap-1.5">
+              <div
+                className={`inline-flex items-center justify-center p-1 rounded-full bg-brand-gray-light border border-gray-100/50 flex-shrink-0`}
+                title={opportunity.salesforceOpportunityId ? "Salesforce Sync" : "Manual Entry"}>
+                {opportunity.salesforceOpportunityId ? (
+                  <Icons.Salesforce />
+                ) : (
+                  <Icons.Lee className="w-4 h-4 shadow-none" grayscale />
+                )}
+              </div>
+              {hasModjoSynced && (
+                <div
+                  className={`inline-flex items-center justify-center p-1 rounded-full bg-brand-gray-light border border-gray-100/50 flex-shrink-0`}
+                  title={opportunity.has_modjo_calls ? "Modjo Calls available" : "Modjo connected"}>
+                  <Icons.Modjo className="w-4 h-4" />
+                </div>
               )}
             </div>
           </div>

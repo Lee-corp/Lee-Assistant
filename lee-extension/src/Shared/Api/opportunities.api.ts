@@ -15,7 +15,9 @@ export const filterLabels = {
   open: "Open",
   closed: "Closed",
   won: "Won",
-  discussed: "Discussed"
+  discussed: "Discussed",
+  modjoSynced: "Modjo Synced",
+  modjoCallsAvailable: "Modjo Calls Available"
 } as const
 
 export const sourceLabels: Record<OpportunitySource, string> = {

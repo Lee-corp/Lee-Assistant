@@ -16,6 +16,9 @@ export const OpportunityChatHeader = ({
   onNavigateBack,
   onOpenDetails
 }: OpportunityChatHeaderProps) => {
+
+  const hasModjoSynced = !!opportunity.modjo_deal_id;
+
   return (
     <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-4 py-3 animate-in slide-in-from-top-2">
       <div className="flex items-center justify-between gap-4">
@@ -44,6 +47,11 @@ export const OpportunityChatHeader = ({
                       currency: "EUR"
                     }).format(opportunity.amount)}
                   </span>
+                )}
+                {hasModjoSynced && (
+                  <div className="flex items-center shrink-0 border-l border-gray-200 pl-2" title={opportunity.has_modjo_calls ? "Modjo Calls available" : "Modjo connected"}>
+                    <Icons.Modjo className="w-4 h-4 cursor-pointer hover:opacity-80 transition-opacity" />
+                  </div>
                 )}
               </div>
             </div>
