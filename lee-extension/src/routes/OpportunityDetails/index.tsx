@@ -5,6 +5,7 @@ import { Modal } from '~Shared/UI';
 import { OpportunityDetailCard } from './subComponents/OpportunityDetailCard';
 import { ReminderSection } from './subComponents/ReminderSection';
 import { MeddicSection } from './subComponents/MeddicSection';
+import { ModjoSection } from './subComponents/ModjoSection';
 import { OpportunityEdit } from './subComponents/OpportunityEdit';
 import { OpportunityDetailHeader } from './subComponents/OpportunityDetailHeader';
 import { OpportunityDetailFallback } from './subComponents/OpportunityDetailFallback';
@@ -74,6 +75,10 @@ const OpportunityDetails = ({
           />
 
           <MeddicSection
+            opportunity={opportunity}
+          />
+
+          <ModjoSection
             opportunity={opportunity}
           />
 

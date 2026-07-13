@@ -1,5 +1,7 @@
-import { Button, BackButton, Icons } from '~Shared/UI';
+import { useMemo } from 'react';
+import { Button, BackButton, Icons, AsyncActionButton } from '~Shared/UI';
 import type { Opportunity } from '~Shared/Types';
+import { useModjoSync } from '~Shared/Hooks';
 
 interface OpportunityChatHeaderProps {
   opportunity: Opportunity;
@@ -18,6 +20,15 @@ export const OpportunityChatHeader = ({
 }: OpportunityChatHeaderProps) => {
 
   const hasModjoSynced = !!opportunity.modjo_deal_id;
+  const { sync, isPending, isSuccess, isError, isOnCooldown } = useModjoSync(opportunity.id);
+
+  const modjoSyncButtonTitle = useMemo(() => {
+    if (isPending) return 'Syncing Modjo data…';
+    if (isSuccess) return 'Synced!';
+    if (isError) return 'Sync failed';
+    if (isOnCooldown) return 'Already synced';
+    return 'Refresh Modjo data';
+  }, [isPending, isSuccess, isError, isOnCooldown]);
 
   return (
     <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-sm border-b border-gray-200/50 px-4 py-3 animate-in slide-in-from-top-2">
@@ -49,8 +60,16 @@ export const OpportunityChatHeader = ({
                   </span>
                 )}
                 {hasModjoSynced && (
-                  <div className="flex items-center shrink-0 border-l border-gray-200 pl-2" title={opportunity.has_modjo_calls ? "Modjo Calls available" : "Modjo connected"}>
-                    <Icons.Modjo className="w-4 h-4 cursor-pointer hover:opacity-80 transition-opacity" />
+                  <div className="flex items-center shrink-0 border-l border-gray-200 pl-2">
+                    <AsyncActionButton
+                      icon={<Icons.Modjo className="w-4 h-4" />}
+                      onTrigger={sync}
+                      isPending={isPending}
+                      isSuccess={isSuccess}
+                      isError={isError}
+                      disabled={isOnCooldown}
+                      title={modjoSyncButtonTitle}
+                    />
                   </div>
                 )}
               </div>

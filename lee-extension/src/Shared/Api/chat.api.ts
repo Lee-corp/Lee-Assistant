@@ -64,6 +64,14 @@ export type CreateOppResponse =
   | CreateOppTextResponse
   | CreateOppConfirmationResponse
 
+export interface ModjoSummaryDocument {
+  id: number
+  title: string
+  content: string
+  created_at: string | null
+  updated_at: string | null
+}
+
 export const sendCreateOppMessage = async (
   type: "request" | "resolution" | "finish",
   message?: string,
@@ -97,4 +105,18 @@ export const transcribeAudio = async (audioBlob: Blob) => {
     headers: { "Content-Type": "multipart/form-data" }
   })
   return response.data as { transcript: string }
+}
+
+export const syncModjoContext = async (
+  opportunityId: string
+): Promise<{ status: string; detail: string }> => {
+  const response = await clientV2.post(`/v2/modjo/sync/${opportunityId}`)
+  return response.data
+}
+
+export const getModjoSummary = async (
+  opportunityId: string
+): Promise<ModjoSummaryDocument[]> => {
+  const response = await clientV2.get(`/v2/modjo/summary/${opportunityId}`)
+  return response.data
 }
