@@ -1,6 +1,8 @@
+import { useCallback, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { syncModjoContext, getModjoSummary } from '~Shared/Api';
 import type { ModjoSummaryDocument } from '~Shared/Api';
+import type { Opportunity } from '~Shared/Types';
 
 const COOLDOWN_MS = 3 * 60 * 60 * 1000; // 3 hours
 const FEEDBACK_MS = 3000;
@@ -12,8 +14,11 @@ const isOnCooldown = (id: string) => {
   return ts ? Date.now() - Number(ts) < COOLDOWN_MS : false;
 };
 
-export const useModjoSync = (opportunityId: string, hasModjoDeal = false) => {
+export const useModjoSync = (opportunity: Opportunity, autoTrigger = false) => {
   const queryClient = useQueryClient();
+  const opportunityId = opportunity.id;
+  const hasModjoDeal = !!opportunity.modjo_deal_id;
+  const hasModjoCalls = opportunity.has_modjo_calls;
 
   const summaryQuery = useQuery<ModjoSummaryDocument[]>({
     queryKey: ['modjo-summary', opportunityId],
@@ -34,11 +39,24 @@ export const useModjoSync = (opportunityId: string, hasModjoDeal = false) => {
     },
   });
 
-  const sync = () => {
+  const sync = useCallback(() => {
     if (mutation.isPending || mutation.isSuccess) return;
     if (isOnCooldown(opportunityId)) return;
     mutation.mutate();
-  };
+  }, [mutation, opportunityId]);
+
+  useEffect(() => {
+    if (
+      autoTrigger &&
+      hasModjoDeal &&
+      !hasModjoCalls &&
+      !mutation.isPending &&
+      !mutation.isSuccess &&
+      !isOnCooldown(opportunityId)
+    ) {
+      sync();
+    }
+  }, [autoTrigger, hasModjoDeal, hasModjoCalls, opportunityId, sync, mutation.isPending, mutation.isSuccess]);
 
   return {
     sync,

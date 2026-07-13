@@ -102,6 +102,7 @@ export const ChatScreen = ({
         onCloseWidget={onCloseWidget}
         onNavigateBack={goBack}
         onOpenDetails={handleOpenOpportunityDetails}
+        hasMessages={hasMessages}
       />
 
       <MessagesList

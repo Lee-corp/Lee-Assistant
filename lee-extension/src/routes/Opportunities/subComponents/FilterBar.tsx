@@ -13,14 +13,15 @@ import {
 const DISPLAY_STATUS_LABELS: Record<string, string> = {
   all: "All Opportunities",
   discussed: "Worked with Lee",
-  modjoSynced: "Modjo Synced",
-  modjoCallsAvailable: "Modjo Calls Available"
+  // modjoSynced: "Modjo Synced",
+  // modjoCallsAvailable: "Modjo Calls Available"
 }
 
-const statusOptions = Object.entries(DISPLAY_STATUS_LABELS).map(([value, label]) => ({
-  value,
-  label
-}))
+const statusOptions = Object.entries(DISPLAY_STATUS_LABELS)
+  .map(([value, label]) => ({
+    value,
+    label
+  }))
 
 const sourceOptions = (Object.entries(sourceLabels) as [OpportunitySource, string][]).map(([value, label]) => ({
   value,
@@ -52,7 +53,7 @@ export const FilterBar = () => {
         hideFilters()
       }
     }
-    
+
     document.addEventListener("mousedown", handleClickOutside)
     return () => {
       document.removeEventListener("mousedown", handleClickOutside)

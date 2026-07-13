@@ -9,6 +9,7 @@ interface OpportunityChatHeaderProps {
   onCloseWidget?: () => void;
   onNavigateBack: () => void;
   onOpenDetails: () => void;
+  hasMessages?: boolean;
 }
 
 export const OpportunityChatHeader = ({
@@ -16,11 +17,12 @@ export const OpportunityChatHeader = ({
   isWidget = false,
   onCloseWidget,
   onNavigateBack,
-  onOpenDetails
+  onOpenDetails,
+  hasMessages = false
 }: OpportunityChatHeaderProps) => {
 
   const hasModjoSynced = !!opportunity.modjo_deal_id;
-  const { sync, isPending, isSuccess, isError, isOnCooldown } = useModjoSync(opportunity.id);
+  const { sync, isPending, isSuccess, isError, isOnCooldown } = useModjoSync(opportunity, hasMessages);
 
   const modjoSyncButtonTitle = useMemo(() => {
     if (isPending) return 'Syncing Modjo data…';

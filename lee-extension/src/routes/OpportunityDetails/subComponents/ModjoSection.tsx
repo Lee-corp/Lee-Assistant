@@ -22,7 +22,7 @@ export const ModjoSection = ({
     isOnCooldown,
     summary,
     isSummaryLoading,
-  } = useModjoSync(opportunity.id, hasModjoDeal);
+  } = useModjoSync(opportunity);
 
   if (!hasModjoDeal) return null;
 
@@ -103,6 +103,7 @@ export const ModjoSection = ({
               isSuccess={isSuccess}
               isError={isError}
               disabled={isOnCooldown}
+              disableOnSuccess={true}
               title={isPending ? 'Syncing…' : isOnCooldown ? 'Already synced' : 'Re-sync Modjo data'}
             />
             <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-brand-gray/60">
