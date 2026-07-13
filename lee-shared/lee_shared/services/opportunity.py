@@ -59,14 +59,16 @@ def _message_count_subquery(user_id: str | None):
 
 
 def _modjo_calls_count_subquery():
-    stmt = (
+    return (
         select(func.count(Document.id))
         .where(
             Document.opportunity_id == Opportunity.id,
             Document.document_type == 'modjo_summary'
         )
+        .scalar_subquery()
+        .label("modjo_calls_count")
     )
-    return stmt.correlate(Opportunity).scalar_subquery().label("modjo_calls_count")
+
 
 def _opp_row_to_dict(opp: Opportunity, msg_ct: int, modjo_calls_ct: int = 0) -> dict:
     return {
@@ -155,29 +157,12 @@ async def list_opportunities(
         count_stmt = count_stmt.where(func.lower(Opportunity.stage).like("%closed%"))
 
     if only_modjo_synced:
-        stmt = stmt.where(
-            Opportunity.modjo_deal_id.isnot(None),
-            Opportunity.modjo_deal_id != "",
-            Opportunity.modjo_deal_id != "null",
-            Opportunity.modjo_deal_id != "None"
-        )
-        count_stmt = count_stmt.where(
-            Opportunity.modjo_deal_id.isnot(None),
-            Opportunity.modjo_deal_id != "",
-            Opportunity.modjo_deal_id != "null",
-            Opportunity.modjo_deal_id != "None"
-        )
+        stmt = stmt.where(Opportunity.modjo_deal_id.isnot(None))
+        count_stmt = count_stmt.where(Opportunity.modjo_deal_id.isnot(None))
 
     if only_modjo_calls_available:
-        calls_sq = (
-            select(func.count(Document.id))
-            .where(
-                Document.opportunity_id == Opportunity.id,
-                Document.document_type == 'modjo_summary'
-            )
-        ).correlate(Opportunity).scalar_subquery()
-        stmt = stmt.where(calls_sq > 0)
-        count_stmt = count_stmt.where(calls_sq > 0)
+        stmt = stmt.where(modjo_calls_count > 0)
+        count_stmt = count_stmt.where(modjo_calls_count > 0)
 
     if only_open:
         stmt = stmt.where(~func.lower(Opportunity.stage).like("%closed%"))

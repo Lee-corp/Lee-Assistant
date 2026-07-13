@@ -28,7 +28,6 @@ def test_verify_webhook_secret_failure():
 def test_modjo_webhook_success(mock_db_session, mock_get_sync_service):
     # Mock sync service
     mock_sync_service = AsyncMock()
-    mock_sync_service.get_call.return_value = {"dealId": "456"}
     mock_sync_service.get_call_summaries.return_value = [{"answer": "Call summary text"}]
     mock_get_sync_service.return_value = mock_sync_service
     
@@ -41,41 +40,35 @@ def test_modjo_webhook_success(mock_db_session, mock_get_sync_service):
     mock_opp = MagicMock()
     mock_opp.id = "opp_123"
     
-    mock_user_opp = MagicMock()
-    
-    # Session.execute returns results for both opportunity and user_opp queries
+    # Session.execute returns results for both opportunity and document existence queries
     mock_result_1 = MagicMock()
-    mock_result_1.scalar_one_or_none.return_value = mock_opp
+    mock_result_1.scalars.return_value.first.return_value = mock_opp
     
     mock_result_2 = MagicMock()
-    mock_result_2.scalars.return_value.all.return_value = [mock_user_opp]
+    mock_result_2.scalar_one_or_none.return_value = None
     
     mock_session.execute.side_effect = [mock_result_1, mock_result_2]
 
     with patch("lee_backend_v2.routers.modjo.os.getenv", return_value="test_secret"):
         response = client.post(
-            "/modjo/webhook",
-            json={"event": "call_summarized", "data": {"callId": 123}},
+            "/modjo/webhook/org123",
+            json={"event": "call_summarized", "data": {"callId": 123, "dealId": 456}},
             headers={"x-webhook-secret": "test_secret"}
         )
         
         assert response.status_code == 200
         assert response.json() == {"status": "ok"}
         
-        mock_sync_service.get_call.assert_called_once_with(123)
+        mock_get_sync_service.assert_called_once_with("org123")
         mock_sync_service.get_call_summaries.assert_called_once_with(123)
         mock_session.add.assert_called_once()
         
 @patch("lee_backend_v2.routers.modjo.get_modjo_sync_service")
 def test_modjo_webhook_missing_deal(mock_get_sync_service):
-    mock_sync_service = AsyncMock()
-    mock_sync_service.get_call.return_value = {"dealId": None}
-    mock_get_sync_service.return_value = mock_sync_service
-
     with patch("lee_backend_v2.routers.modjo.os.getenv", return_value="test_secret"):
         response = client.post(
-            "/modjo/webhook",
-            json={"event": "call_summarized", "data": {"callId": 123}},
+            "/modjo/webhook/org123",
+            json={"event": "call_summarized", "data": {"callId": 123, "dealId": None}},
             headers={"x-webhook-secret": "test_secret"}
         )
         
@@ -85,8 +78,8 @@ def test_modjo_webhook_missing_deal(mock_get_sync_service):
 def test_modjo_webhook_unauthorized():
     with patch("lee_backend_v2.routers.modjo.os.getenv", return_value="test_secret"):
         response = client.post(
-            "/modjo/webhook",
-            json={"event": "call_summarized", "data": {"callId": 123}},
+            "/modjo/webhook/org123",
+            json={"event": "call_summarized", "data": {"callId": 123, "dealId": 456}},
             headers={"x-webhook-secret": "wrong_secret"}
         )
         

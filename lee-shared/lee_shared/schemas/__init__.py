@@ -7,3 +7,5 @@ from .message import *
 from .document import *
 from .sync_status import *
 from .reminder import *
+from .modjo import *
+

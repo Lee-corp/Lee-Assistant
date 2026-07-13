@@ -15,14 +15,14 @@ async def test_list_users(mock_client_class, sync_service):
     mock_response = MagicMock()
     mock_response.json.return_value = {"data": [{"id": 1, "email": "test@example.com"}]}
     mock_response.raise_for_status = MagicMock()
-    mock_client.get.return_value = mock_response
+    mock_client.request.return_value = mock_response
     
     mock_client_class.return_value.__aenter__.return_value = mock_client
     
     users = await sync_service.list_users()
     assert len(users) == 1
     assert users[0]["email"] == "test@example.com"
-    mock_client.get.assert_called_once()
+    mock_client.request.assert_called_once()
 
 @pytest.mark.asyncio
 @patch("lee_backend_v2.services.modjo_sync.httpx.AsyncClient")
@@ -34,7 +34,7 @@ async def test_list_users_with_email_filter(mock_client_class, sync_service):
         {"id": 2, "email": "other@example.com"}
     ]}
     mock_response.raise_for_status = MagicMock()
-    mock_client.get.return_value = mock_response
+    mock_client.request.return_value = mock_response
     
     mock_client_class.return_value.__aenter__.return_value = mock_client
     
@@ -49,7 +49,7 @@ async def test_get_call_summaries(mock_client_class, sync_service):
     mock_response = MagicMock()
     mock_response.json.return_value = {"data": [{"answer": "Summary text"}]}
     mock_response.raise_for_status = MagicMock()
-    mock_client.get.return_value = mock_response
+    mock_client.request.return_value = mock_response
     
     mock_client_class.return_value.__aenter__.return_value = mock_client
     
@@ -64,7 +64,7 @@ async def test_get_call(mock_client_class, sync_service):
     mock_response = MagicMock()
     mock_response.json.return_value = {"id": 123, "dealId": 456}
     mock_response.raise_for_status = MagicMock()
-    mock_client.get.return_value = mock_response
+    mock_client.request.return_value = mock_response
     
     mock_client_class.return_value.__aenter__.return_value = mock_client
     

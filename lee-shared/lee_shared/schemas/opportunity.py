@@ -83,6 +83,7 @@ class GetOpportunitiesQuery(BaseModel):
     only_won: bool | None = None
     only_discussed: bool | None = None
     only_modjo_synced: bool | None = None
+    only_modjo_calls_available: bool | None = None
     sort_by: OpportunitySortField | None = None
     sort_order: SortOrder | None = None
 
