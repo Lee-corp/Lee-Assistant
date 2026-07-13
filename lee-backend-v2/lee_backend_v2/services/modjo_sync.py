@@ -1,10 +1,15 @@
 import httpx
+import asyncio
+import logging
 from typing import List, Dict, Any, Optional
 
 from lee_backend_v2.services.modjo_config import modjo_config_service
 from lee_shared.core.database import get_db_transaction_session
-from lee_shared.models import User, Opportunity, UserOpportunity, Document, Conversation
+from lee_shared.models import User, Opportunity, UserOpportunity, Document, Account
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+logger = logging.getLogger(__name__)
 
 
 class ModjoSyncService:
@@ -24,7 +29,6 @@ class ModjoSyncService:
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         """Helper to send HTTP requests to Modjo API with built-in 429 rate-limiting retries."""
-        import asyncio
         retries = 5
         backoff = 2.0
         async with httpx.AsyncClient(timeout=30) as client:
@@ -114,30 +118,23 @@ class ModjoSyncService:
         return matched_calls
 
 
-    BASE_URL_V2 = "https://api.modjo.ai/v2"
-
     async def get_recent_calls_with_deals(self, max_pages: int = 20) -> List[Dict[str, Any]]:
         all_calls = []
         page = 1
         per_page = 100
-        async with httpx.AsyncClient() as client:
-            while page <= max_pages:
-                response = await client.get(
-                    f"{self.BASE_URL_V2}/calls", 
-                    params={"page": page, "size": per_page},
-                    headers=self._get_headers()
-                )
-                response.raise_for_status()
-                data = response.json()
-                calls = data.get("data", [])
-                
-                deal_calls = [c for c in calls if c.get("dealId") is not None]
-                all_calls.extend(deal_calls)
-                
-                if not calls or len(calls) < per_page:
-                    break
-                page += 1
-                
+        while page <= max_pages:
+            response = await self._request("GET", "calls", params={"page": page, "size": per_page})
+            response.raise_for_status()
+            data = response.json()
+            calls = data.get("data", [])
+            
+            deal_calls = [c for c in calls if c.get("dealId") is not None]
+            all_calls.extend(deal_calls)
+            
+            if not calls or len(calls) < per_page:
+                break
+            page += 1
+            
         return all_calls
 
     # --- Sync Processes ---
@@ -152,7 +149,6 @@ class ModjoSyncService:
         modjo_users = await self.list_users()
         
         # Paginate through the last 10,000 deals (100 pages of 100)
-        import asyncio
         modjo_deals = []
         page = 1
         size = 100
@@ -167,33 +163,31 @@ class ModjoSyncService:
             page += 1
             await asyncio.sleep(0.1)  # Respect Modjo rate limits
 
-
-
         async with get_db_transaction_session() as session:
+            # 1. Match Modjo users with Lee DB users by email (eager load account to avoid N+1 queries)
+            result = await session.execute(
+                select(User).options(selectinload(User.account))
+            )
+            for user in result.scalars():
+                if user.account:
+                    email = user.account.email or user.account.username
+                    match = next((mu for mu in modjo_users if mu.get('email') == email), None)
+                    if match:
+                        user.modjo_account_id = str(match['id'])
 
+            # 2. Link Deals to Lee Opportunities using crmId (using dictionary lookup to avoid loading all opportunities into memory)
+            modjo_deal_map = {
+                deal.get("crmId"): str(deal.get("id"))
+                for deal in modjo_deals
+                if deal.get("crmId")
+            }
 
-            # 1. Match Modjo users with Lee DB users by email
-            result = await session.execute(select(User).where(User.account.has())) # Assuming user email is somehow matched, or we match via username if username is email
-            lee_users = result.scalars().all()
-            
-            # Since User model doesn't explicitly show 'email', let's assume `username` from `Account` acts as email
-            # We'll need to join Account to get the email/username. Let's do it safely.
-            from lee_shared.models import Account, UserOpportunity, Document
-            user_accounts_result = await session.execute(select(User, Account).join(Account, User.id == Account.user_id))
-            for user, account in user_accounts_result:
-                email = account.username
-                match = next((mu for mu in modjo_users if mu.get('email') == email), None)
-                if match:
-                    user.modjo_account_id = str(match['id'])
-
-            # 2. Link Deals to Lee Opportunities using crmId
-            opp_result = await session.execute(select(Opportunity).where(Opportunity.source_id.isnot(None)))
-            lee_opportunities = opp_result.scalars().all()
-
-            for opp in lee_opportunities:
-                match = next((md for md in modjo_deals if md.get('crmId') == opp.source_id), None)
-                if match:
-                    opp.modjo_deal_id = str(match['id'])
+            if modjo_deal_map:
+                opp_result = await session.execute(
+                    select(Opportunity).where(Opportunity.source_id.in_(list(modjo_deal_map.keys())))
+                )
+                for opp in opp_result.scalars():
+                    opp.modjo_deal_id = modjo_deal_map[opp.source_id]
 
             await session.flush()
 
@@ -270,8 +264,6 @@ class ModjoSyncService:
         Called when a user opens a new conversation. The caller guarantees that
         modjo_deal_id is already set on the opportunity.
         """
-        import logging
-        logger = logging.getLogger(__name__)
 
         try:
             logger.info(f"Starting Modjo JIT sync for opp {opportunity_id} (deal={modjo_deal_id})")

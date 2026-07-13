@@ -88,7 +88,6 @@ export class OpportunityService {
     userId: string,
     filters?: GetOpportunitiesFilters
   ): Promise<PaginatedOpportunitiesResponse<Opportunity & { messageCount: number; has_modjo_calls?: boolean }>> {
-    console.log("===> getAllByUserId called with filters:", filters);
     const limit = filters?.limit || 20;
     const cursor = filters?.cursor;
 
