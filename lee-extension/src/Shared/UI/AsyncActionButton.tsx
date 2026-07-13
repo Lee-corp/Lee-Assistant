@@ -18,6 +18,8 @@ interface AsyncActionButtonProps {
   className?: string;
   /** Whether the button is disabled beyond loading/success states */
   disabled?: boolean;
+  /** If true, the HTML button is disabled during success/pending/cooldown states */
+  disableOnSuccess?: boolean;
 }
 
 /**
@@ -37,13 +39,14 @@ export const AsyncActionButton = ({
   title,
   className = '',
   disabled = false,
+  disableOnSuccess = false,
 }: AsyncActionButtonProps) => {
   const isLocked = isPending || isSuccess;
 
   return (
     <button
       onClick={onTrigger}
-      disabled={isLocked || disabled}
+      disabled={disableOnSuccess ? (isLocked || disabled) : false}
       className={`
         relative flex items-center justify-center
         w-5 h-5 rounded
