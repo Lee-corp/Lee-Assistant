@@ -130,11 +130,12 @@ export const ChatScreen = ({
       {
         (hasMessages || newMessage.isLoading) && (
           <>
-            <ModeSwitcher mode={mode} onToggle={toggleMode} />
             <ChatInput
               onSendMessage={handleSendMessage}
-              disabled={isInputDisabled}
+              onSwitchMode={toggleMode}
               mode={mode}
+              disabled={isInputDisabled}
+              allowModeSwitch
             />
           </>
         )

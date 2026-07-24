@@ -3,7 +3,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Annotated, Any, Generic, TypeVar
 
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel, BeforeValidator, field_validator
 
 from lee_shared.models import SalesForceOpportunityType
 
@@ -40,6 +40,13 @@ class OpportunityBase(BaseModel):
     lead_source: str | None = None
     meddic_analysis: str | None = None
     creation_date: datetime | None = None
+
+    @field_validator("close_date", "creation_date", mode="before")
+    @classmethod
+    def _strip_timezone(cls, v: Any) -> Any:
+        if isinstance(v, datetime) and v.tzinfo is not None:
+            return v.replace(tzinfo=None)
+        return v
 
 
 class OpportunityCreate(OpportunityBase):

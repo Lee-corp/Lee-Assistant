@@ -9,17 +9,27 @@ import {
   VoiceRecordButton,
   RecordingControls
 } from './ChatInputComponents';
+import { ModeButton } from './ChatInputComponents/ModeButton';
 
 type Mode = 'discuss' | 'todo';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => Promise<void>;
+  onSwitchMode?: () => void;
   disabled: boolean;
   allowAttachments?: boolean;
+  allowModeSwitch?: boolean;
   mode?: Mode;
 }
 
-export const ChatInput = ({ onSendMessage, disabled, allowAttachments = false, mode = 'discuss' }: ChatInputProps) => {
+export const ChatInput = ({
+  onSendMessage,
+  onSwitchMode,
+  mode = 'discuss',
+  disabled,
+  allowAttachments = false,
+  allowModeSwitch = false,
+}: ChatInputProps) => {
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [inputHeight, setInputHeight] = useState(120);
@@ -73,7 +83,10 @@ export const ChatInput = ({ onSendMessage, disabled, allowAttachments = false, m
       <Resizer orientation="vertical" onResize={handleResize} className="-mt-1 absolute top-0 left-0 hover:bg-brand-indigo/10" />
       <div className="p-3 max-w-3xl mx-auto w-full">
         <form onSubmit={handleFormSubmit} className="flex items-end space-x-3 max-w-3xl mx-auto w-full">
-          {allowAttachments && <AttachmentButton disabled={disabled || isTranscribing || isRecording} />}
+          <div className="flex flex-col gap-2">
+            {allowModeSwitch && <ModeButton disabled={disabled} onClick={onSwitchMode || (() => {})} mode={mode} />}
+            {allowAttachments && <AttachmentButton disabled={disabled || isTranscribing || isRecording} />}
+          </div>
 
           <div className="flex-1 relative">
             <textarea

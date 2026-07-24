@@ -662,7 +662,7 @@ async def send_message(
         message_history = trimmed
 
     # 4. Run the agent pipeline
-    async with get_db_read_session() as session:
+    async with get_db_transaction_session() as session:
         deps = AgentDeps(
             session=session,
             settings=settings,

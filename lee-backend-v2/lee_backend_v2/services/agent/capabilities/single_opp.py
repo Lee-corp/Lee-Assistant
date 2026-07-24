@@ -7,7 +7,7 @@ from ..dependencies import AgentContext, AgentDeps
 from lee_shared.core.config import get_settings
 from lee_shared.services.opportunity import get_opportunity
 
-class SingleOppCapability(BaseCapability):
+class SingleOppCapability(BaseCapability[AgentDeps]):
     @staticmethod
     def is_used(deps: AgentDeps) -> bool:
         return deps.opportunity_id is not None

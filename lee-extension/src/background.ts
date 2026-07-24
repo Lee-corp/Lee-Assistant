@@ -220,7 +220,7 @@ async function scheduleReminderAlarms() {
             type: "basic",
             iconUrl: chrome.runtime.getURL("assets/icon.png"),
             title: `⏰ Todo: ${reminder.title}`,
-            message: reminder.description || `Follow-up reminder is overdue.`,
+            message: reminder.description || `Follow-up todo is overdue.`,
             priority: 2,
           })
           await chrome.storage.local.set({ [`reminder-shown:${reminder.id}`]: true })
@@ -264,7 +264,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
       type: "basic",
       iconUrl: chrome.runtime.getURL("assets/icon.png"),
       title: "⏰ Lee Todo",
-      message: "You have a follow-up reminder due today. Tap to view.",
+      message: "You have a follow-up todo due today. Tap to view.",
       priority: 2,
     })
   }

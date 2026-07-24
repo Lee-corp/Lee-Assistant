@@ -21,13 +21,13 @@ _TOOL_CONFIGS: dict[str, tuple[str, str]] = {
         "Create opportunity",
         "Lee wants to create a new opportunity in your CRM.",
     ),
-    "create_reminder": (
-        "Set reminder",
-        "Lee wants to set a reminder for this opportunity.",
+    "create_todo": (
+        "Set todo",
+        "Lee wants to set a todo for this opportunity.",
     ),
-    "update_reminder": (
-        "Update reminder",
-        "Lee wants to update an existing reminder.",
+    "update_todo": (
+        "Update todo",
+        "Lee wants to update an existing todo.",
     ),
 }
 
@@ -55,7 +55,7 @@ def _build_reminder_description(args: dict) -> str:
         except Exception:
             parts.append(f"📅 {reminder_date}")
 
-    return " — ".join(parts) if parts else "Lee wants to set a reminder for this opportunity."
+    return " — ".join(parts) if parts else "Lee wants to set a todo for this opportunity."
 
 
 def _build_opportunity_description(args: dict) -> str:
@@ -86,7 +86,7 @@ def _build_description(tool_name: str, args_json: str | None) -> str:
     except Exception:
         return default_desc
 
-    if tool_name in ["create_reminder", "update_reminder"]:
+    if tool_name in ["create_todo", "update_todo"]:
         return _build_reminder_description(args)
     if tool_name == "create_opportunity":
         return _build_opportunity_description(args)
