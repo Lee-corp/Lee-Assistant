@@ -216,6 +216,11 @@ export function ReminderCard({
               {reminder.opportunity.name}
             </span>
           </div>
+          {reminder.opportunity.amount != null && (
+            <span className={`text-[10px] font-bold uppercase tracking-tight ${dismissed ? "text-brand-gray/40" : "text-brand-emerald"}`}>
+              {new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(reminder.opportunity.amount)}
+            </span>
+          )}
           <div className="flex items-center gap-1 text-brand-indigo opacity-0 group-hover:opacity-100 transition-opacity ml-auto">
             <span className="text-[10px] font-bold uppercase tracking-tight">Open Chat</span>
             <Icons.ChevronRight className="w-3 h-3" />

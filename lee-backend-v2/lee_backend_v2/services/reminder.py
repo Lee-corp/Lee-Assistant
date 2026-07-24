@@ -97,12 +97,13 @@ async def get_reminders_for_user(
         .options(selectinload(Reminder.opportunity))
         .outerjoin(Reminder.opportunity)
         .where(Reminder.user_id == user_id)
+        .order_by(Reminder.is_dismissed.asc())
     )
 
     if sort_by:
         for field in sort_by:
             if field == "date":
-                stmt = stmt.order_by(Reminder.reminder_date.desc())
+                stmt = stmt.order_by(nullslast(Reminder.reminder_date.desc()))
             elif field == "value":
                 stmt = stmt.order_by(nullslast(OpportunityModel.amount.desc()))
             elif field == "probability":

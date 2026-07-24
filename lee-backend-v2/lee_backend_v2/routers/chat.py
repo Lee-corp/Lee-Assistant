@@ -40,6 +40,7 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 class ChatRequest(BaseModel):
     query: str
+    mode: str = "discuss"
 
 
 class ChatTextResponse(BaseModel):
@@ -96,6 +97,7 @@ _chat_deferred: dict[tuple[str, str], DeferredToolRequests] = {}
 class ChatResolutionRequest(BaseModel):
     """Request body for resolving a pending confirmation in opportunity chat."""
     decisions: dict[str, bool]
+    mode: str = "discuss"
 
 
 def _is_tool_call_part(part: Any) -> bool:
@@ -278,6 +280,7 @@ async def resolve_confirmation(
             user_id=user_id,
             opportunity_id=opportunity_id,
             can_create=False,
+            todo_mode=(body.mode == "todo"),
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text="",
@@ -664,9 +667,9 @@ async def send_message(
             session=session,
             settings=settings,
             user_id=user_id,
-
             opportunity_id=opportunity_id,
             can_create=False,
+            todo_mode=(body.mode == "todo"),
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text=body.query,

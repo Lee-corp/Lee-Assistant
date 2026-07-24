@@ -27,10 +27,12 @@ export const getMessages = async (
 
 export const sendMessage = async (
   opportunityId: string,
-  query: string
+  query: string,
+  mode?: string
 ): Promise<CreateOppResponse> => {
   const response = await clientV2.post(`/v2/chat/messages/${opportunityId}`, {
-    query
+    query,
+    mode: mode || "discuss"
   })
   return response.data as CreateOppResponse
 }
@@ -79,12 +81,14 @@ export const sendCreateOppMessage = async (
 
 export const resolveConfirmation = async (
   opportunityId: string,
-  decisions: Record<string, boolean>
+  decisions: Record<string, boolean>,
+  mode?: string
 ): Promise<CreateOppResponse> => {
   const response = await clientV2.post(
     `/v2/chat/messages/${opportunityId}/resolve`,
     {
-      decisions
+      decisions,
+      mode: mode || "discuss"
     }
   )
   return response.data as CreateOppResponse

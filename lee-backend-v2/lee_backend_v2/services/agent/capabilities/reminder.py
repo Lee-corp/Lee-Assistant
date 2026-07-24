@@ -1,6 +1,7 @@
 from datetime import datetime
 from pydantic import BaseModel
 from sqlalchemy import select
+from pydantic_ai import FunctionToolset
 
 from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
@@ -33,6 +34,15 @@ class ReminderCapability(BaseCapability):
     @staticmethod
     def is_used(deps: AgentDeps) -> bool:
         return deps.opportunity_id is not None
+
+    def get_toolset(self):
+        def _get_toolset(ctx: AgentContext) -> FunctionToolset:
+            if not self.is_used(ctx.deps):
+                return FunctionToolset()
+            if not ctx.deps.todo_mode:
+                return FunctionToolset()
+            return self.toolset
+        return _get_toolset
 
     @BaseCapability.instructions
     async def get_reminder_context(self, ctx: AgentContext) -> str:
@@ -70,6 +80,14 @@ class ReminderCapability(BaseCapability):
                 + "\n".join(lines)
             )
 
+        mode_label = "TODO MODE" if ctx.deps.todo_mode else "DISCUSS MODE"
+        mode_instruction = (
+            "You are in TODO MODE. You can create, update, and dismiss todos when the user asks."
+            if ctx.deps.todo_mode else
+            "You are in DISCUSS MODE. You can only view existing todos. "
+            "Tell the user to switch to Todo mode if they want to create or manage todos."
+        )
+
         if reminders:
             reminder_lines = []
             for r in reminders:
@@ -80,6 +98,8 @@ class ReminderCapability(BaseCapability):
                 )
             active_context = "\n".join(reminder_lines)
             return f"""
+[{mode_label}] {mode_instruction}
+
 There are active todos set for this opportunity:
 {active_context}
 
@@ -90,6 +110,8 @@ You can create new todos for different purposes.
 {recent_context}"""
         else:
             return f"""
+[{mode_label}] {mode_instruction}
+
 {time_context}
 
 This opportunity does not have any non-completed todos yet.

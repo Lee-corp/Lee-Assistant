@@ -10,13 +10,16 @@ import {
   RecordingControls
 } from './ChatInputComponents';
 
+type Mode = 'discuss' | 'todo';
+
 interface ChatInputProps {
   onSendMessage: (message: string) => Promise<void>;
   disabled: boolean;
   allowAttachments?: boolean;
+  mode?: Mode;
 }
 
-export const ChatInput = ({ onSendMessage, disabled, allowAttachments = false }: ChatInputProps) => {
+export const ChatInput = ({ onSendMessage, disabled, allowAttachments = false, mode = 'discuss' }: ChatInputProps) => {
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [inputHeight, setInputHeight] = useState(120);
@@ -78,9 +81,16 @@ export const ChatInput = ({ onSendMessage, disabled, allowAttachments = false }:
               value={input}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder={isTranscribing ? "" : isRecording ? "Recording voice..." : "Ask me anything about this opportunity..."}
+              placeholder={
+                isTranscribing ? "" : isRecording ? "Recording voice..." :
+                mode === 'todo' ? "Ask me about todos or reminders..." : "Ask me anything about this opportunity..."
+              }
               disabled={disabled || isTranscribing || isRecording}
-              className={`w-full px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:ring-2 focus:ring-brand-indigo/50 focus:border-brand-indigo focus:outline-none transition-all duration-300 placeholder-gray-400 text-gray-800 pr-14 text-sm resize-none block font-sans ${isTranscribing || isRecording ? 'opacity-50' : ''}`}
+              className={`w-full px-4 py-2.5 rounded-xl border focus:outline-none transition-all duration-300 placeholder-gray-400 text-gray-800 pr-14 text-sm resize-none block font-sans ${
+                mode === 'todo'
+                  ? 'bg-orange-50 border-orange-300 focus:bg-white focus:ring-2 focus:ring-orange-400/50 focus:border-orange-400'
+                  : 'bg-gray-50 border-gray-200 focus:bg-white focus:ring-2 focus:ring-brand-indigo/50 focus:border-brand-indigo'
+              } ${isTranscribing || isRecording ? 'opacity-50' : ''}`}
               style={{ height: `${inputHeight}px`, minHeight: '56px' }}
             />
 

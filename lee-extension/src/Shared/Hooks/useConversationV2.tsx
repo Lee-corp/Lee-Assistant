@@ -1,5 +1,5 @@
 import { type MutateOptions, useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import type { ChatMessage, Opportunity } from "~Shared/Types";
 import { getMessages, sendMessage as sendMessageApi } from "~Shared/Api";
 import type { ConfirmationRequest, CreateOppResponse } from "~Shared/Api/chat.api";
@@ -19,6 +19,11 @@ export function useConversationV2(options: ConversationV2Options = {}) {
   if (!opportunity) {
     throw "Creating a conversation without having an opportunity state or opportunity in options is not allowed.";
   }
+
+  const [mode, setMode] = useState<'discuss' | 'todo'>('discuss');
+  const toggleMode = useCallback(() => {
+    setMode(prev => prev === 'discuss' ? 'todo' : 'discuss');
+  }, []);
 
   // Track a pending confirmation for deferred tool approval
   const [pendingConfirmation, setPendingConfirmation] = useState<{
@@ -87,7 +92,7 @@ export function useConversationV2(options: ConversationV2Options = {}) {
         content: messageText,
       } as ChatMessage);
 
-      const response: CreateOppResponse = await sendMessageApi(id, messageText);
+      const response: CreateOppResponse = await sendMessageApi(id, messageText, mode);
 
       if (response.type === 'confirmation') {
         // Add a confirmation message to the chat
@@ -158,7 +163,7 @@ export function useConversationV2(options: ConversationV2Options = {}) {
 
       // Call the dedicated resolve endpoint
       const { resolveConfirmation: resolveApi } = await import("~Shared/Api/chat.api");
-      const response = await resolveApi(opportunity.id, decisions);
+      const response = await resolveApi(opportunity.id, decisions, mode);
 
       setPendingConfirmation(null);
 
@@ -251,6 +256,9 @@ export function useConversationV2(options: ConversationV2Options = {}) {
     isResolvingConfirmation: resolveConfirmationMutation.isPending,
     resolveConfirmationError: resolveConfirmationMutation.error?.message ?? null,
     ignoreConfirmation,
+    mode,
+    setMode,
+    toggleMode,
   };
 }
 
