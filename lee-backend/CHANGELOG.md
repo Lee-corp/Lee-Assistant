@@ -1,5 +1,11 @@
 # lee-backend
 
+## 2.3.1
+
+### Patch Changes
+
+- 869953b: Fix migrations order
+
 ## 2.3.0
 
 ### Minor Changes
