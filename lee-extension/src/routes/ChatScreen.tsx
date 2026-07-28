@@ -7,7 +7,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { OpportunityChatHeader } from './ChatScreen/OpportunityChatHeader';
 import { MessagesList } from './ChatScreen/MessagesList';
 import { ChatInput } from './ChatScreen/ChatInput';
-import { ModeSwitcher } from './ChatScreen/ModeSwitcher';
 
 export const ChatScreen = ({
   isWidget = false,
