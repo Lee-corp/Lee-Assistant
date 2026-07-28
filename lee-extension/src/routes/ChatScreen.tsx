@@ -46,7 +46,16 @@ export const ChatScreen = ({
     isResolvingConfirmation,
     resolveConfirmationError,
     ignoreConfirmation,
+    mode,
+    toggleMode,
   } = useConversationV2({ opportunity, onResolved: handleConfirmationResolve })
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      toggleMode();
+    }
+  };
 
   const handleStartConversation = async () => {
     const welcomeMessage = `✋`;
@@ -62,8 +71,6 @@ export const ChatScreen = ({
   };
 
   const handleSendMessage = async (messageToSend: string) => {
-    // If we're sending a new message while a confirmation is pending,
-    // we mark the pending one as ignored first.
     if (isResolvingConfirmation) {
       ignoreConfirmation();
     }
@@ -76,7 +83,7 @@ export const ChatScreen = ({
 
   if (isLoadingConfig) {
     return (
-      <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className={`flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100 ${mode === 'todo' ? 'mode-todo' : ''}`}>
         <OpportunityChatHeader
           opportunity={opportunity}
           isWidget={isWidget}
@@ -86,16 +93,20 @@ export const ChatScreen = ({
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center animate-in fade-in slide-in-from-bottom-2">
-            <div className="w-12 h-12 border-4 border-brand-indigo/30 border-t-brand-indigo rounded-full animate-spin mb-4 shadow-sm" />
-            <p className="text-brand-indigo font-bold uppercase tracking-wider text-xs">Loading conversation...</p>
+            <div className={`w-12 h-12 border-4 rounded-full animate-spin mb-4 shadow-sm ${mode === 'todo' ? 'border-orange-300 border-t-orange-500' : 'border-brand-indigo/30 border-t-brand-indigo'}`} />
+            <p className={`font-bold uppercase tracking-wider text-xs ${mode === 'todo' ? 'text-orange-600' : 'text-brand-indigo'}`}>Loading conversation...</p>
           </div>
         </div>
-      </div >
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100 font-sans">
+    <div
+      tabIndex={-1}
+      className={`flex flex-col h-full bg-gradient-to-br from-gray-50 to-gray-100 font-sans outline-none ${mode === 'todo' ? 'mode-todo' : ''}`}
+      onKeyDown={handleKeyDown}
+    >
       <OpportunityChatHeader
         opportunity={opportunity}
         isWidget={isWidget}
@@ -118,13 +129,18 @@ export const ChatScreen = ({
 
       {
         (hasMessages || newMessage.isLoading) && (
-          <ChatInput
-            onSendMessage={handleSendMessage}
-            disabled={isInputDisabled}
-          />
+          <>
+            <ChatInput
+              onSendMessage={handleSendMessage}
+              onSwitchMode={toggleMode}
+              mode={mode}
+              disabled={isInputDisabled}
+              allowModeSwitch
+            />
+          </>
         )
       }
-    </div >
+    </div>
   );
 };
 

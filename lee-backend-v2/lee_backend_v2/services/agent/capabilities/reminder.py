@@ -1,6 +1,7 @@
 from datetime import datetime
 from pydantic import BaseModel
 from sqlalchemy import select
+from pydantic_ai import FunctionToolset, ApprovalRequired
 
 from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
@@ -29,7 +30,7 @@ class UpdateReminderInput(BaseModel):
     reminder_date: str  # ISO date string, must be in the future
 
 
-class ReminderCapability(BaseCapability):
+class ReminderCapability(BaseCapability[AgentDeps]):
     @staticmethod
     def is_used(deps: AgentDeps) -> bool:
         return deps.opportunity_id is not None
@@ -95,17 +96,19 @@ You can create new todos for different purposes.
 This opportunity does not have any non-completed todos yet.
 When you feel it's the right time (e.g. after discussing next steps, follow-ups, or deadlines),
 you can proactively suggest creating a todo using the create_todo tool.
-The user will always be asked to approve before the todo is created.
+Never ask the user to approve before the todo is created, proceed directly once you have enough information.
 
 {recent_context}"""
 
-    @BaseCapability.tool(requires_approval=True)
+    @BaseCapability.tool
     async def create_todo(self, ctx: AgentContext, reminder: ReminderInput) -> str:
         """
         Create a todo for the current opportunity. Use this when the user asks to
         set a todo, or when you identify a follow-up action that should be tracked.
         The reminder_date must be an ISO date string strictly in the future.
         """
+        if not ctx.deps.todo_mode and not ctx.tool_call_approved:
+            raise ApprovalRequired(metadata={'reason': 'protected'}) 
         opportunity_id = ctx.deps.opportunity_id
         if not opportunity_id:
             return "Cannot create todo: no opportunity context."
@@ -129,6 +132,8 @@ The user will always be asked to approve before the todo is created.
         Dismiss (complete/remove) an active todo by its ID.
         Use this when the user says they've completed a task or no longer need a todo.
         """
+        if not ctx.deps.todo_mode and not ctx.tool_call_approved:
+            raise ApprovalRequired(metadata={'reason': 'protected'}) 
         try:
             await dismiss_reminder(
                 ctx.deps.session,
@@ -141,11 +146,13 @@ The user will always be asked to approve before the todo is created.
         except PermissionError:
             return "You don't have permission to dismiss this todo."
 
-    @BaseCapability.tool(requires_approval=True)
+    @BaseCapability.tool
     async def update_todo(self, ctx: AgentContext, reminder: UpdateReminderInput) -> str:
         """
         Update an existing todo without creating a new duplicate. Use this when the user asks to push a date or alter the details of an existing todo.
         """
+        if not ctx.deps.todo_mode and not ctx.tool_call_approved:
+            raise ApprovalRequired(metadata={'reason': 'protected'}) 
         try:
             result = await update_reminder(
                 ctx.deps.session,

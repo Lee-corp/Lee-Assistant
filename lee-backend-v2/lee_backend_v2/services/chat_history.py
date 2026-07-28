@@ -142,7 +142,7 @@ async def _save_agent_run(
     duration_ms: int,
 ) -> AgentRun:
     """Persist an agent run and its message log."""
-    usage = result.usage()
+    usage = result.usage
 
     run = AgentRun(
         id=uuid.uuid4(),

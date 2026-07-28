@@ -20,6 +20,7 @@ class AgentDeps:
     can_create: bool = False
     opportunity_id: str | None = None
     meddic_mode: bool = False
+    todo_mode: bool = False
 
 
 AgentContext = RunContext[AgentDeps]

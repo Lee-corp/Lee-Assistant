@@ -5,7 +5,7 @@ from lee_shared.models import Opportunity
 from lee_shared.services.opportunity import get_opportunity
 import json
 
-class MeddicCapability(BaseCapability):
+class MeddicCapability(BaseCapability[AgentDeps]):
     def __init__(self, prompt_id: str | None = None):
         super().__init__(prompt_id)
 

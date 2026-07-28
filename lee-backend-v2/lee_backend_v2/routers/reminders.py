@@ -68,9 +68,9 @@ async def dismiss_reminder(
         async with get_db_transaction_session() as session:
             await dismiss_reminder_service(session, reminder_id, user_id)
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reminder not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")
     except PermissionError:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your reminder")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your todo")
 
     return {"success": True}
 
@@ -87,8 +87,8 @@ async def undismiss_reminder(
         async with get_db_transaction_session() as session:
             await undismiss_reminder_service(session, reminder_id, user_id)
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reminder not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")
     except PermissionError:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your reminder")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your todo")
 
     return {"success": True}

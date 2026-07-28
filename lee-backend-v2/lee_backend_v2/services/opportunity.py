@@ -29,13 +29,13 @@ async def create_opportunity(
         description=data.description or "",
         stage=data.stage,
         client_name=data.client_name,
-        close_date=data.close_date,
+        close_date=data.close_date.replace(tzinfo=None),
         link=data.link,
         amount=data.amount,
         type=data.type,
         probability=data.probability,
         lead_source=data.lead_source,
-        creation_date=data.creation_date or datetime.now(timezone.utc).replace(tzinfo=None),
+        creation_date=(data.creation_date or datetime.now(timezone.utc)).replace(tzinfo=None),
         raw_data=OpportunityRawData(
             synced_at=datetime.now(timezone.utc).replace(tzinfo=None),
             raw_data=data.raw_data,
@@ -90,6 +90,8 @@ async def update_opportunity(
 
     update_data = dto.model_dump(exclude_unset=True)
     for field, value in update_data.items():
+        if isinstance(value, datetime):
+            value = value.replace(tzinfo=None)
         setattr(opp, field, value)
 
     session.add(opp)

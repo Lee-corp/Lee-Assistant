@@ -42,8 +42,12 @@ function mapReminder(raw: any): Reminder {
 }
 
 export const getReminders = async (sortBy?: string[]): Promise<Reminder[]> => {
-  const params = sortBy && sortBy.length > 0 ? { sort_by: sortBy } : undefined;
-  const response = await clientV2.get('/v2/reminders', { params });
+  const params = new URLSearchParams()
+  if (sortBy) {
+    sortBy.forEach((s) => params.append("sort_by", s))
+  }
+  const qs = params.toString()
+  const response = await clientV2.get(`/v2/reminders${qs ? `?${qs}` : ""}`)
   return (response.data as any[]).map(mapReminder);
 };
 

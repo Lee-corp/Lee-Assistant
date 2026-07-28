@@ -41,7 +41,7 @@ async def create_reminder(
     await session.refresh(reminder)
 
     logger.info(
-        "Created reminder '%s' for opportunity '%s' by user '%s': '%s' on %s",
+        "Created todo '%s' for opportunity '%s' by user '%s': '%s' on %s",
         reminder.id, opportunity_id, user_id, title, reminder_date,
     )
     return reminder
@@ -65,11 +65,11 @@ async def update_reminder(
     reminder = result.scalar_one_or_none()
 
     if not reminder:
-        raise ValueError("Reminder not found")
+        raise ValueError("Todo not found")
     if reminder.user_id != user_id:
-        raise PermissionError("Not your reminder")
+        raise PermissionError("Not your todo")
     if reminder.is_dismissed:
-        raise ValueError("Cannot update a dismissed reminder")
+        raise ValueError("Cannot update a dismissed todo")
 
     reminder.title = title
     reminder.description = description
@@ -78,7 +78,7 @@ async def update_reminder(
     await session.flush()
     await session.refresh(reminder)
 
-    logger.info("Updated reminder '%s' by user '%s'", reminder_id, user_id)
+    logger.info("Updated todo '%s' by user '%s'", reminder_id, user_id)
     return reminder
 
 
@@ -97,12 +97,13 @@ async def get_reminders_for_user(
         .options(selectinload(Reminder.opportunity))
         .outerjoin(Reminder.opportunity)
         .where(Reminder.user_id == user_id)
+        .order_by(Reminder.is_dismissed.asc())
     )
 
     if sort_by:
         for field in sort_by:
             if field == "date":
-                stmt = stmt.order_by(Reminder.reminder_date.desc())
+                stmt = stmt.order_by(nullslast(Reminder.reminder_date.desc()))
             elif field == "value":
                 stmt = stmt.order_by(nullslast(OpportunityModel.amount.desc()))
             elif field == "probability":
@@ -143,15 +144,15 @@ async def dismiss_reminder(
     reminder = result.scalar_one_or_none()
 
     if not reminder:
-        raise ValueError("Reminder not found")
+        raise ValueError("Todo not found")
     if reminder.user_id != user_id:
-        raise PermissionError("Not your reminder")
+        raise PermissionError("Not your todo")
 
     reminder.is_dismissed = True
     session.add(reminder)
     await session.flush()
 
-    logger.info("Dismissed reminder '%s' by user '%s'", reminder_id, user_id)
+    logger.info("Dismissed todo '%s' by user '%s'", reminder_id, user_id)
 
 
 async def undismiss_reminder(
@@ -165,15 +166,15 @@ async def undismiss_reminder(
     reminder = result.scalar_one_or_none()
 
     if not reminder:
-        raise ValueError("Reminder not found")
+        raise ValueError("Todo not found")
     if reminder.user_id != user_id:
-        raise PermissionError("Not your reminder")
+        raise PermissionError("Not your todo")
 
     reminder.is_dismissed = False
     session.add(reminder)
     await session.flush()
 
-    logger.info("Undismissed reminder '%s' by user '%s'", reminder_id, user_id)
+    logger.info("Undismissed todo '%s' by user '%s'", reminder_id, user_id)
 
 
 async def get_reminders_after_last_message(
