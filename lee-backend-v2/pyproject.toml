@@ -16,7 +16,7 @@ dependencies = [
 include = ["lee_backend_v2*"]
 
 [tool.setuptools.package-data]
-lee_backend_v2 = ["templates/**"]
+lee_backend_v2 = ["templates/**", "static/**"]
 
 [tool.uv.sources]
 lee-shared = { workspace = true }
