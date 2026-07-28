@@ -17,8 +17,12 @@ from sqlalchemy.orm import selectinload
 from lee_shared.core.database import get_db_read_session, get_db_transaction_session
 from lee_shared.core.config import get_settings
 from lee_shared.dependencies import get_current_user
-from lee_shared.models import Conversation, Message, UserOpportunity
-from lee_shared.schemas.message import MessageRead
+from lee_shared.models import Conversation, Message, User, Opportunity, UserOpportunity
+from lee_shared.schemas.message import EventMessageRead, MessageRead
+
+from lee_backend_v2.services.reminder import get_reminders_after_last_message
+
+from lee_backend_v2.services.modjo_sync import get_modjo_sync_service
 
 from lee_backend_v2.services.agent import handle_user_query, PipelineResult, AgentDeps
 from lee_backend_v2.services.agent.confirmations import ConfirmationRequest, build_confirmation
@@ -39,6 +43,7 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 class ChatRequest(BaseModel):
     query: str
+    mode: str = "discuss"
 
 
 class ChatTextResponse(BaseModel):
@@ -95,6 +100,7 @@ _chat_deferred: dict[tuple[str, str], DeferredToolRequests] = {}
 class ChatResolutionRequest(BaseModel):
     """Request body for resolving a pending confirmation in opportunity chat."""
     decisions: dict[str, bool]
+    mode: str = "discuss"
 
 
 def _is_tool_call_part(part: Any) -> bool:
@@ -277,6 +283,7 @@ async def resolve_confirmation(
             user_id=user_id,
             opportunity_id=opportunity_id,
             can_create=False,
+            todo_mode=(body.mode == "todo"),
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text="",
@@ -499,7 +506,7 @@ async def create_opp_message(
         return ChatTextResponse(content=output, conversation_id=conv_id)
 
 
-@router.get("/messages/{opportunity_id}", response_model=list[MessageRead])
+@router.get("/messages/{opportunity_id}", response_model=list[MessageRead | EventMessageRead])
 async def get_messages(
     opportunity_id: str,
     skip: int = 0,
@@ -539,8 +546,30 @@ async def get_messages(
         msg_result = await session.execute(msg_stmt)
         messages = msg_result.scalars().all()
 
-    role_priority = {"system": 0, "user": 1, "assistant": 2, "error": 3}
-    return sorted(messages, key=lambda m: (m.created_at, role_priority.get(m.role, 4)))
+        # Fetch reminders created/updated after the last message
+        event_messages: list[EventMessageRead] = []
+        reminders = await get_reminders_after_last_message(
+            session, user_id, opportunity_id
+        )
+        for reminder in reminders:
+            event_messages.append(
+                EventMessageRead(
+                    id=f"event-{reminder.id}",
+                    content=f"Todo: {reminder.title}",
+                    conversation_id=user_opp.conversation_id,
+                    created_at=reminder.updated_at,
+                    reminder_title=reminder.title,
+                    reminder_description=reminder.description,
+                    reminder_date=reminder.reminder_date,
+                    dismissed_at=reminder.updated_at if reminder.is_dismissed else None,
+                )
+            )
+
+    role_priority = {"event": 0, "system": 1, "user": 2, "assistant": 3, "error": 4}
+    result_list: list[MessageRead | EventMessageRead] = list(messages)
+    if event_messages and skip == 0:
+        result_list.extend(event_messages)
+    return sorted(result_list, key=lambda m: (m.created_at, role_priority.get(m.role, 5)))
 
 
 @router.post("/messages/{opportunity_id}", response_model=ChatResponse)
@@ -596,6 +625,21 @@ async def send_message(
             user_opp_row = result.scalar_one()
             user_opp_row.conversation_id = conversation_id
 
+        # Trigger Modjo JIT sync only if this opportunity is already linked to a Modjo deal
+        try:
+            async with get_db_read_session() as session:
+                user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+                opp = (await session.execute(select(Opportunity).where(Opportunity.id == opportunity_id))).scalar_one_or_none()
+
+            if opp and opp.modjo_deal_id:
+                logger.info(f"Triggering JIT Modjo sync for new chat on opportunity_id={opportunity_id} (modjo_deal_id={opp.modjo_deal_id})")
+                sync_service = get_modjo_sync_service(user.org_id if user else None)
+                await sync_service.sync_single_opportunity_jit(opportunity_id, opp.modjo_deal_id)
+            else:
+                logger.info(f"Skipping JIT Modjo sync: opportunity has no modjo_deal_id")
+        except Exception as e:
+            logger.error(f"Failed to run Modjo JIT sync: {e}")
+
     # 3. Load message history for multi-turn context
     message_history = None
     async with get_db_read_session() as session:
@@ -636,14 +680,14 @@ async def send_message(
         message_history = trimmed
 
     # 4. Run the agent pipeline
-    async with get_db_read_session() as session:
+    async with get_db_transaction_session() as session:
         deps = AgentDeps(
             session=session,
             settings=settings,
             user_id=user_id,
-
             opportunity_id=opportunity_id,
             can_create=False,
+            todo_mode=(body.mode == "todo"),
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text=body.query,

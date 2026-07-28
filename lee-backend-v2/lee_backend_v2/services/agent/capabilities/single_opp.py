@@ -1,13 +1,15 @@
 from datetime import timezone
 import re
 from datetime import datetime
+from sqlalchemy import select
 
 from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from lee_shared.core.config import get_settings
 from lee_shared.services.opportunity import get_opportunity
+from lee_shared.models import Document
 
-class SingleOppCapability(BaseCapability):
+class SingleOppCapability(BaseCapability[AgentDeps]):
     @staticmethod
     def is_used(deps: AgentDeps) -> bool:
         return deps.opportunity_id is not None
@@ -44,6 +46,17 @@ class SingleOppCapability(BaseCapability):
             formatted_raw_values.append(f'- {formatted_key} = {value}')
 
         raw_data_str = '\n'.join(formatted_raw_values)
+        
+        docs = (await ctx.deps.session.execute(
+            select(Document).where(Document.opportunity_id == opportunity_id)
+        )).scalars().all()
+        
+        docs_str = ""
+        if docs:
+            docs_str = "\n    Associated Documents (e.g. Call Summaries):\n"
+            for doc in docs:
+                docs_str += f"    --- Document: {doc.title} ---\n    {doc.content}\n\n"
+
         return f"""
     Use these as the starting information about the opportunity:
     - Opportunity name = {opp['name']}
@@ -59,6 +72,7 @@ class SingleOppCapability(BaseCapability):
     Additional Salesforce data (custom fields and extended information):
     The user's current local date and time is: {datetime.now(timezone.utc).isoformat()}.
     {raw_data_str}
+    {docs_str}
     """
 
 # TODO: its not the user timezone that is used, it is the server timezone we have to fix it later

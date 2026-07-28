@@ -28,6 +28,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   hoverIcon?: ReactNode
   label?: string
   loading?: boolean
+  isActive?: boolean
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -43,6 +44,7 @@ export const Button: React.FC<ButtonProps> = ({
   className = "",
   disabled,
   children,
+  isActive = false,
   ...props
 }) => {
   const variantClasses: Record<ButtonVariant, string> = {
@@ -74,6 +76,10 @@ export const Button: React.FC<ButtonProps> = ({
   const isLeft = expandDirection === "left"
   const baseClasses = `group flex flex-row items-center ${isLeft ? "justify-end" : "justify-start"} ${currentSize.base} ${currentSize.text} rounded-full font-semibold transition-all duration-200 linear overflow-hidden shadow-sm outline-none focus:ring-2 flex-shrink-0`
 
+  const activeClasses = isActive
+    ? `${variant === "danger" || variant === "danger-outline" ? "bg-brand-rose text-white ring-2 ring-brand-rose/20" : "bg-brand-indigo text-white ring-2 ring-brand-indigo/20"}`
+    : ""
+
   const isCollapsedInitially = expandOnHover || responsiveLabel
   const hasLabel = Boolean(label || children)
 
@@ -84,7 +90,7 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <button
       disabled={disabled || loading}
-      className={`${baseClasses} ${variantClasses[variant]} ${expansionClasses} ${disabled || loading ? "opacity-70 cursor-not-allowed" : ""} ${className}`}
+      className={`${baseClasses} ${variantClasses[variant]} ${activeClasses} ${expansionClasses} ${disabled || loading ? "opacity-70 cursor-not-allowed" : ""} ${className}`}
       {...props}
     >
 

@@ -53,6 +53,7 @@ export interface User {
   id: string;
 
   isConnectedToSF: boolean,
+  has_modjo_access?: boolean,
 
   opportunities: Opportunity[];
 
@@ -89,6 +90,8 @@ export interface Opportunity {
   probability?: number;
   leadSource?: string;
   meddic_analysis?: string;
+  modjo_deal_id?: string;
+  has_modjo_calls?: boolean;
   creationDate?: Date;
 
   user?: User;
@@ -145,6 +148,11 @@ export interface ChatMessage {
   content: string,
   created_at?: string,
   buttons?: FollowUpButton[],
+  // Event message fields
+  reminder_title?: string,
+  reminder_description?: string | null,
+  reminder_date?: string,
+  dismissed_at?: string,
   // visualization?: Visualization[]
 }
 

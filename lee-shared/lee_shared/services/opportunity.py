@@ -10,7 +10,7 @@ from typing import Literal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lee_shared.models import Conversation, Message, Opportunity, OpportunityRawData, UserOpportunity
+from lee_shared.models import Conversation, Message, Opportunity, OpportunityRawData, UserOpportunity, Document
 from lee_shared.schemas.opportunity import (
     OpportunitySortField,
     SortOrder,
@@ -58,7 +58,19 @@ def _message_count_subquery(user_id: str | None):
     return stmt.correlate(Opportunity).scalar_subquery().label("message_count")
 
 
-def _opp_row_to_dict(opp: Opportunity, msg_ct: int) -> dict:
+def _modjo_calls_count_subquery():
+    return (
+        select(func.count(Document.id))
+        .where(
+            Document.opportunity_id == Opportunity.id,
+            Document.document_type == 'modjo_summary'
+        )
+        .scalar_subquery()
+        .label("modjo_calls_count")
+    )
+
+
+def _opp_row_to_dict(opp: Opportunity, msg_ct: int, modjo_calls_ct: int = 0) -> dict:
     return {
         "id": opp.id,
         "source_id": opp.source_id,
@@ -77,6 +89,8 @@ def _opp_row_to_dict(opp: Opportunity, msg_ct: int) -> dict:
         "created_at": opp.created_at,
         "updated_at": opp.updated_at,
         "message_count": msg_ct,
+        "modjo_deal_id": opp.modjo_deal_id,
+        "has_modjo_calls": bool(modjo_calls_ct > 0),
     }
 
 
@@ -94,6 +108,8 @@ async def list_opportunities(
     only_open: bool | None = None,
     only_won: bool | None = None,
     only_discussed: bool | None = None,
+    only_modjo_synced: bool | None = None,
+    only_modjo_calls_available: bool | None = None,
     sort_by: OpportunitySortField | None = None,
     sort_order: SortOrder | None = None,
 ) -> dict:
@@ -113,8 +129,9 @@ async def list_opportunities(
 
     sort_col = SORT_FIELD_MAP[effective_sort_by]
     msg_count = _message_count_subquery(user_id)
+    modjo_calls_count = _modjo_calls_count_subquery()
 
-    stmt = select(Opportunity, msg_count)
+    stmt = select(Opportunity, msg_count, modjo_calls_count)
     count_stmt = select(func.count(Opportunity.id))
 
     if user_id is not None:
@@ -138,6 +155,14 @@ async def list_opportunities(
     if only_closed:
         stmt = stmt.where(func.lower(Opportunity.stage).like("%closed%"))
         count_stmt = count_stmt.where(func.lower(Opportunity.stage).like("%closed%"))
+
+    if only_modjo_synced:
+        stmt = stmt.where(Opportunity.modjo_deal_id.isnot(None))
+        count_stmt = count_stmt.where(Opportunity.modjo_deal_id.isnot(None))
+
+    if only_modjo_calls_available:
+        stmt = stmt.where(modjo_calls_count > 0)
+        count_stmt = count_stmt.where(modjo_calls_count > 0)
 
     if only_open:
         stmt = stmt.where(~func.lower(Opportunity.stage).like("%closed%"))
@@ -184,7 +209,7 @@ async def list_opportunities(
         rows = results.all()
         total = total_result.scalar_one()
 
-        data = [_opp_row_to_dict(row[0], row[1] or 0) for row in rows]
+        data = [_opp_row_to_dict(row[0], row[1] or 0, row[2] or 0) for row in rows]
         has_more = offset + len(data) < total
 
         return {
@@ -218,7 +243,7 @@ async def list_opportunities(
     rows = results.all()
     total = total_result.scalar_one()
 
-    opportunities = [_opp_row_to_dict(row[0], row[1] or 0) for row in rows]
+    opportunities = [_opp_row_to_dict(row[0], row[1] or 0, row[2] or 0) for row in rows]
 
     has_more = len(opportunities) > effective_limit
     data = opportunities[:effective_limit] if has_more else opportunities
@@ -255,9 +280,10 @@ async def get_opportunity(
     returned.
     """
     msg_count = _message_count_subquery(user_id)
+    modjo_calls_count = _modjo_calls_count_subquery()
 
     stmt = (
-        select(Opportunity, OpportunityRawData, msg_count)
+        select(Opportunity, OpportunityRawData, msg_count, modjo_calls_count)
         .outerjoin(OpportunityRawData, OpportunityRawData.opportunity_id == Opportunity.id)
         .where(Opportunity.id == opportunity_id)
     )
@@ -274,8 +300,8 @@ async def get_opportunity(
     if not row:
         return None
 
-    opp, raw, msg_ct = row
-    d = _opp_row_to_dict(opp, msg_ct or 0)
+    opp, raw, msg_ct, modjo_calls_ct = row
+    d = _opp_row_to_dict(opp, msg_ct or 0, modjo_calls_ct or 0)
     d["raw_data"] = raw.raw_data if raw else None
     return d
 
@@ -286,9 +312,10 @@ async def get_opportunity_by_salesforce_id(
     user_id: str,
 ) -> dict | None:
     msg_count = _message_count_subquery(user_id)
+    modjo_calls_count = _modjo_calls_count_subquery()
 
     stmt = (
-        select(Opportunity, OpportunityRawData, msg_count)
+        select(Opportunity, OpportunityRawData, msg_count, modjo_calls_count)
         .outerjoin(OpportunityRawData, OpportunityRawData.opportunity_id == Opportunity.id)
         .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
         .where(
@@ -303,8 +330,8 @@ async def get_opportunity_by_salesforce_id(
     if not row:
         return None
 
-    opp, raw, msg_ct = row
-    d = _opp_row_to_dict(opp, msg_ct or 0)
+    opp, raw, msg_ct, modjo_calls_ct = row
+    d = _opp_row_to_dict(opp, msg_ct or 0, modjo_calls_ct or 0)
     d["raw_data"] = raw.raw_data if raw else None
     return d
 

@@ -51,6 +51,7 @@ export class UsersController {
       id: user.id,
       isConnectedToSF: !!user.SFConnectionToken,
       SFInstanceUrl: user.SFInstanceUrl,
+      orgId: user.organization?.id,
       createdAt: user.createdAt,
     };
   }

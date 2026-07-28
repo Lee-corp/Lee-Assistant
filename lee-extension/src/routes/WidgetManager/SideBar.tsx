@@ -26,16 +26,16 @@ export const SideBar: React.FC = () => {
 
   const menuItems: MenuItem[] = [
     {
+      id: "reminders",
+      label: "Next Steps",
+      icon: <Icons.CircleCheck />,
+      path: "/reminders"
+    },
+    {
       id: "opportunities",
       label: "Opportunities",
       icon: <Icons.WidgetManager />,
       path: "/opportunities"
-    },
-    {
-      id: "reminders",
-      label: "Reminders",
-      icon: <Icons.Bell />,
-      path: "/reminders"
     },
     // {
     //   id: "settings",

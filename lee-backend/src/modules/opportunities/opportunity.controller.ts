@@ -159,6 +159,8 @@ export class OpportunityController {
     @Query('onlyOpen') onlyOpen?: string,
     @Query('onlyWon') onlyWon?: string,
     @Query('onlyDiscussed') onlyDiscussed?: string,
+    @Query('onlyModjoSynced') onlyModjoSynced?: string,
+    @Query('onlyModjoCallsAvailable') onlyModjoCallsAvailable?: string,
     @Query('sortBy') sortBy?: OpportunitySortField,
     @Query('sortOrder') sortOrder?: SortOrder,
     @Query('source') source?: OpportunitySource
@@ -174,6 +176,8 @@ export class OpportunityController {
       onlyOpen: onlyOpen === 'true',
       onlyWon: onlyWon === 'true',
       onlyDiscussed: onlyDiscussed === 'true',
+      onlyModjoSynced: onlyModjoSynced === 'true',
+      onlyModjoCallsAvailable: onlyModjoCallsAvailable === 'true',
       sortBy,
       sortOrder,
       source,

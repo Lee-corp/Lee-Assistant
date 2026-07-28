@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Icons } from '~Shared/UI';
-import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage, ConfirmationMessage } from '~Shared/UI/ChatMessages';
+import { UserMessage, AssistantMessage, ErrorMessage, SystemMessage, ConfirmationMessage, EventMessage } from '~Shared/UI/ChatMessages';
 
 interface MessagesListProps {
   messageHistory: any;
@@ -178,6 +178,16 @@ export const MessagesList = ({
                 return <ErrorMessage key={messageKey} message={message.content} retryAction={() => { }} />;
               } else if (message.role === 'system') {
                 return <SystemMessage key={messageKey} message={message.content} type={message.type} />;
+              } else if (message.role === 'event') {
+                return (
+                  <EventMessage
+                    key={messageKey}
+                    reminderTitle={message.reminder_title}
+                    reminderDescription={message.reminder_description}
+                    dismissedAt={message.dismissed_at}
+                    createdAt={message.created_at}
+                  />
+                );
               } else {
                 // DB-persisted confirmation message
                 const isDbConfirmation = message.content?.startsWith('[confirmation_requested:');

@@ -33,6 +33,8 @@ async def get_user_info(current_user: dict = Depends(get_current_user)):
         "id": user.id,
         "is_connected_to_sf": bool(user.sf_connection_token),
         "sf_instance_url": user.sf_instance_url,
+        "org_id": user.org_id,
+        "has_modjo_access": bool(user.modjo_account_id),
         "created_at": user.created_at,
     }
 

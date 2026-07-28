@@ -22,8 +22,8 @@ export const Routing = () => {
       <Route path="/" element={<Splash />} />
 
       <Route element={<WidgetManager />}>
-        <Route path="/opportunities" element={<Opportunities />} />
         <Route path="/reminders" element={<Reminders />} />
+        <Route path="/opportunities" element={<Opportunities />} />
       </Route>
 
       <Route path="/signin" element={<SignIn />} />

@@ -1,6 +1,6 @@
 from datetime import datetime
+from pydantic import BaseModel, Field
 
-from pydantic import BaseModel, HttpUrl
 
 
 class UserBase(BaseModel):
@@ -24,6 +24,9 @@ class UserRead(UserBase):
 
 class UserInfoResponse(BaseModel):
     id: str
-    is_connected_to_sf: bool
-    sf_instance_url: str | None = None
+    is_connected_to_sf: bool = Field(..., serialization_alias="isConnectedToSF")
+    sf_instance_url: str | None = Field(None, serialization_alias="SFInstanceUrl")
+    org_id: str | None = Field(None, serialization_alias="orgId")
+    has_modjo_access: bool = Field(False, serialization_alias="hasModjoAccess")
     created_at: datetime
+

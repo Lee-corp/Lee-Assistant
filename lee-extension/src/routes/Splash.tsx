@@ -13,7 +13,7 @@ export const Splash = () => {
         navigate("/connect")
       }
       else if (isAuthenticated) {
-        navigate("/opportunities");
+        navigate("/reminders");
       } else {
         navigate("/signin");
       }  

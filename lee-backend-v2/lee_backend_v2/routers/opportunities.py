@@ -45,6 +45,8 @@ async def list_opportunities(
     only_open: bool | None = Query(None, alias="onlyOpen"),
     only_won: bool | None = Query(None, alias="onlyWon"),
     only_discussed: bool | None = Query(None, alias="onlyDiscussed"),
+    only_modjo_synced: bool | None = Query(None, alias="onlyModjoSynced"),
+    only_modjo_calls_available: bool | None = Query(None, alias="onlyModjoCallsAvailable"),
     sort_by: OpportunitySortField | None = Query(None, alias="sortBy"),
     sort_order: SortOrder | None = Query(None, alias="sortOrder"),
     current_user: dict = Depends(get_current_user),
@@ -58,6 +60,8 @@ async def list_opportunities(
             only_mine=only_mine, only_closed=only_closed,
             only_open=only_open, only_won=only_won,
             only_discussed=only_discussed,
+            only_modjo_synced=only_modjo_synced,
+            only_modjo_calls_available=only_modjo_calls_available,
             sort_by=sort_by, sort_order=sort_order,
         )
 

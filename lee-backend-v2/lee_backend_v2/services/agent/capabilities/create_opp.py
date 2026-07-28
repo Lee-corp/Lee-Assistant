@@ -7,7 +7,7 @@ from lee_shared.schemas import OpportunityCreate
 
 logger = logging.getLogger(__name__)
 
-class CreateOppCapability(BaseCapability):
+class CreateOppCapability(BaseCapability[AgentDeps]):
     @staticmethod
     def is_used(deps: AgentDeps) -> bool:
         return deps.can_create

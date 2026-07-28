@@ -27,10 +27,12 @@ export const getMessages = async (
 
 export const sendMessage = async (
   opportunityId: string,
-  query: string
+  query: string,
+  mode?: string
 ): Promise<CreateOppResponse> => {
   const response = await clientV2.post(`/v2/chat/messages/${opportunityId}`, {
-    query
+    query,
+    mode: mode || "discuss"
   })
   return response.data as CreateOppResponse
 }
@@ -64,6 +66,14 @@ export type CreateOppResponse =
   | CreateOppTextResponse
   | CreateOppConfirmationResponse
 
+export interface ModjoSummaryDocument {
+  id: number
+  title: string
+  content: string
+  created_at: string | null
+  updated_at: string | null
+}
+
 export const sendCreateOppMessage = async (
   type: "request" | "resolution" | "finish",
   message?: string,
@@ -79,12 +89,14 @@ export const sendCreateOppMessage = async (
 
 export const resolveConfirmation = async (
   opportunityId: string,
-  decisions: Record<string, boolean>
+  decisions: Record<string, boolean>,
+  mode?: string
 ): Promise<CreateOppResponse> => {
   const response = await clientV2.post(
     `/v2/chat/messages/${opportunityId}/resolve`,
     {
-      decisions
+      decisions,
+      mode: mode || "discuss"
     }
   )
   return response.data as CreateOppResponse
@@ -97,4 +109,18 @@ export const transcribeAudio = async (audioBlob: Blob) => {
     headers: { "Content-Type": "multipart/form-data" }
   })
   return response.data as { transcript: string }
+}
+
+export const syncModjoContext = async (
+  opportunityId: string
+): Promise<{ status: string; detail: string }> => {
+  const response = await clientV2.post(`/v2/modjo/sync/${opportunityId}`)
+  return response.data
+}
+
+export const getModjoSummary = async (
+  opportunityId: string
+): Promise<ModjoSummaryDocument[]> => {
+  const response = await clientV2.get(`/v2/modjo/summary/${opportunityId}`)
+  return response.data
 }

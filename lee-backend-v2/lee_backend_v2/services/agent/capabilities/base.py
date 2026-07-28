@@ -1,6 +1,7 @@
 from typing import List, Callable, ParamSpec, Concatenate, Any, overload
 
 from pydantic_ai import RunContext, FunctionToolset
+from pydantic_ai.tools import AgentDepsT
 from pydantic_ai.capabilities import AbstractCapability
 
 from ..dependencies import AgentContext, AgentDeps
@@ -10,9 +11,9 @@ from lee_shared.services.prompting import get_active_prompt
 BaseToolParams = ParamSpec('BaseToolParams', default=...)
 
 
-class BaseCapability(AbstractCapability):
+class BaseCapability(AbstractCapability[AgentDepsT]):
 
-    prompt_id: str
+    prompt_id: str | None
     toolset: FunctionToolset
     instruction_fns: List[Callable] = []
 
@@ -35,7 +36,7 @@ class BaseCapability(AbstractCapability):
                 self.instruction_fns.append(method)
 
     @staticmethod
-    def is_used(deps: AgentDeps) -> bool:
+    def is_used(deps: AgentDepsT) -> bool:
         raise NotImplementedError("Implement is_used() abstract method of BaseToolset.")
 
     async def _get_instructions_by_prompt_id(self, ctx: AgentContext) -> str:
@@ -45,7 +46,7 @@ class BaseCapability(AbstractCapability):
         return prompt.content
 
     def get_instructions(self):
-        async def _get_instructions(ctx: AgentContext) -> str:
+        async def _get_instructions(ctx: RunContext[AgentDepsT]) -> str:
             if not self.is_used(ctx.deps):
                 return ""
 
@@ -58,7 +59,7 @@ class BaseCapability(AbstractCapability):
         return _get_instructions
 
     def get_toolset(self):
-        def _get_toolset(ctx: AgentContext) -> FunctionToolset:
+        def _get_toolset(ctx: RunContext[AgentDepsT]) -> FunctionToolset:
             if not self.is_used(ctx.deps):
                 return FunctionToolset()
 

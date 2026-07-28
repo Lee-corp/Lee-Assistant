@@ -69,6 +69,7 @@ class User(Base):
     sf_connection_refresh: Mapped[str | None] = mapped_column(String, nullable=True)
     sf_instance_url: Mapped[str | None] = mapped_column(String, nullable=True)
     refresh_token: Mapped[str | None] = mapped_column(String, nullable=True)
+    modjo_account_id: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -122,6 +123,7 @@ class Opportunity(Base):
     probability: Mapped[int | None] = mapped_column(Integer, nullable=True)
     lead_source: Mapped[str | None] = mapped_column(String, nullable=True)
     meddic_analysis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    modjo_deal_id: Mapped[str | None] = mapped_column(String, nullable=True)
     creation_date: Mapped[datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
