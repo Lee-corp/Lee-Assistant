@@ -73,6 +73,8 @@ class Settings(BaseSettings):
 
     app_url: str = "http://localhost:8000/v2"
 
+    modjo_secrets_path: str = "modjo_keys.json"
+
 
 default_settings = {
     "prompt": {

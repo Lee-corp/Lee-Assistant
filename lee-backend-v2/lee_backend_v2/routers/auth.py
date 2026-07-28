@@ -318,7 +318,7 @@ async def google_callback(request: Request, state: str = Query(...)):
         tokens = await auth_service.generate_tokens(account)
         redirect_url = (
             f"https://{ext_id}.chromiumapp.org/oauth-complete"
-            f"?access_token={tokens['access_jwt']}&refresh_token={tokens['refresh_jwt']}&is_new_user=false"
+            f"?access_token={tokens['access_token']}&refresh_token={tokens['refresh_token']}&is_new_user=false"
         )
         return RedirectResponse(url=redirect_url)
 
@@ -332,8 +332,8 @@ async def google_callback(request: Request, state: str = Query(...)):
     if not account:
         account = await auth_service.create_user(RegisterRequest(
             email=email,
-            first_name=first_name,
-            last_name=last_name,
+            firstName=first_name,
+            lastName=last_name,
             password=secrets.token_urlsafe()
         ))
 
@@ -357,8 +357,9 @@ async def google_callback(request: Request, state: str = Query(...)):
 
     redirect_url = (
         f"https://{ext_id}.chromiumapp.org/oauth-complete"
-        f"?access_token={tokens['access_jwt']}&refresh_token={tokens['refresh_jwt']}&is_new_user={str(is_new_user).lower()}"
+        f"?access_token={tokens['access_token']}&refresh_token={tokens['refresh_token']}&is_new_user={str(is_new_user).lower()}"
     )
+
     return RedirectResponse(url=redirect_url)
 
 

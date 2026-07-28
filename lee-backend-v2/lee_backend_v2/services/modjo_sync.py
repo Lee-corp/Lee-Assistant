@@ -3,7 +3,7 @@ import asyncio
 import logging
 from typing import List, Dict, Any, Optional
 
-from lee_backend_v2.services.modjo_config import modjo_config_service
+from lee_backend_v2.services.modjo_config import get_modjo_config_service
 from lee_shared.core.database import get_db_transaction_session
 from lee_shared.models import User, Opportunity, UserOpportunity, Document, Account
 from sqlalchemy import select
@@ -17,7 +17,7 @@ class ModjoSyncService:
 
     def __init__(self, org_id: str):
         self.org_id = org_id
-        self.api_key = modjo_config_service.get_api_key(org_id)
+        self.api_key = get_modjo_config_service().get_api_key(org_id)
 
     def _get_headers(self) -> Dict[str, str]:
         if not self.api_key:
