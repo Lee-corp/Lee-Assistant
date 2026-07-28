@@ -33,6 +33,15 @@ class UserRole(str, enum.Enum):
     admin = "admin"
 
 
+class OAuthProvider(str, enum.Enum):
+    google = "google"
+
+
+class TokenKind(str, enum.Enum):
+    email_verification = "email_verification"
+    password_reset = "password_reset"
+
+
 class SalesForceOpportunityType(str, enum.Enum):
     NewCustomer = "New Customer"
     ExistingCustomerUpgrade = "Existing Customer - Upgrade"
@@ -76,6 +85,7 @@ class Account(Base):
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
     username: Mapped[str] = mapped_column(String, unique=True)
     email: Mapped[str] = mapped_column(String, unique=True, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     hashed_password: Mapped[str] = mapped_column(String)
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=True)
     role: Mapped[UserRole] = mapped_column(
@@ -87,6 +97,8 @@ class Account(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
     user: Mapped["User"] = relationship(back_populates="account")
+    oauth_accounts: Mapped[list["OAuthAccount"]] = relationship(back_populates="account", cascade="all, delete-orphan")
+    verification_tokens: Mapped[list["VerificationToken"]] = relationship(back_populates="account", cascade="all, delete-orphan")
 
     @validates("email")
     def validate_email(self, key, value):
@@ -299,3 +311,43 @@ class Organization(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     users: Mapped[list["User"]] = relationship(back_populates="organization")
+
+
+class OAuthAccount(Base):
+    __tablename__ = "oauth_accounts"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    provider: Mapped[OAuthProvider] = mapped_column(
+        Enum(OAuthProvider, name="oauth_provider"),
+        nullable=False,
+    )
+    provider_account_id: Mapped[str] = mapped_column(String, nullable=False)
+    account_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    account: Mapped["Account"] = relationship(back_populates="oauth_accounts")
+
+    __table_args__ = (
+        Index("idx_oauth_provider_account", "provider", "provider_account_id", unique=True),
+    )
+
+
+class VerificationToken(Base):
+    __tablename__ = "verification_tokens"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    account_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String, nullable=False)
+    kind: Mapped[TokenKind] = mapped_column(
+        Enum(TokenKind, name="token_kind"),
+        nullable=False,
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    account: Mapped["Account"] = relationship(back_populates="verification_tokens")

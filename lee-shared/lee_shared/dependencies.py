@@ -37,7 +37,7 @@ def sign_tokens(username: str, user_id: str) -> tuple[str, str]:
 security = HTTPBearer(auto_error=False)
 
 
-def _decode_token(token: str) -> dict:
+def decode_token(token: str) -> dict:
     settings = get_settings()
     try:
         payload = jwt.decode(token, settings.session.secret, algorithms=["HS256"])
@@ -72,7 +72,7 @@ async def get_current_user(
             detail="Missing authentication token",
         )
 
-    return _decode_token(token)
+    return decode_token(token)
 
 
 def require_role(*allowed_roles: UserRole):

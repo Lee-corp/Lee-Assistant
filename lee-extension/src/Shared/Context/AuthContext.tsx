@@ -1,28 +1,25 @@
-import { createContext, useContext, type ReactNode, useState, useEffect, type SetStateAction, type Dispatch } from 'react';
+import { createContext, useContext, type ReactNode, useState, useEffect, type SetStateAction, type Dispatch, useCallback } from 'react';
 import { useStorage } from "@plasmohq/storage/hook";
 import { storage } from '~Shared/Config';
 import { TOKEN_KEY, REFRESH_TOKEN_KEY } from '~Shared/Constants';
-import { type AuthenticationPayload, type RegistrationPayload } from '~Shared/Types';
-import { login, register, validate } from '~Shared/Api';
+import { type AuthenticationPayload, type RegistrationPayload, type AuthTokensResponse } from '~Shared/Types';
+import { login, register, validate, verifyEmail, resendVerification, forgotPassword } from '~Shared/Api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouting } from './RoutingContext';
 
 export interface AuthContextData {
   token: string | undefined;
   refreshToken: string | undefined;
-  authenticate: (payload: AuthenticationPayload) => void;
-  register: (payload: RegistrationPayload) => void;
+  authenticate: (payload: AuthenticationPayload) => Promise<AuthTokensResponse>;
+  register: (payload: RegistrationPayload) => Promise<AuthTokensResponse>;
   logout: () => Promise<void>;
   authError: Error | null;
   isAuthenticated: boolean;
   isValidating: boolean;
   setIsAuthenticated: Dispatch<SetStateAction<boolean>>;
   isLoading: boolean;
-}
-
-interface AccessToken {
-  access_token: string,
-  refresh_token: string,
+  verifyEmail: (otp_code: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
+  forgotPassword: (email: string) => Promise<void>;
 }
 
 export const useAuthState = (): AuthContextData => {
@@ -31,9 +28,8 @@ export const useAuthState = (): AuthContextData => {
   const [refreshToken, setRefreshToken] = useStorage<string>(REFRESH_TOKEN_KEY);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isValidating, setIsValidating] = useState(true)
-  const { navigate } = useRouting();
 
-  const handleLoginSuccess = async (authData: AccessToken) => {
+  const handleLoginSuccess = async (authData: AuthTokensResponse) => {
     await setToken(authData.access_token);
     await setRefreshToken(authData.refresh_token);
     setIsAuthenticated(true);
@@ -49,17 +45,28 @@ export const useAuthState = (): AuthContextData => {
   const loginQuery = useMutation({
     mutationKey: ['login'],
     mutationFn: login,
-    onSuccess: handleLoginSuccess,
   })
 
   const registerQuery = useMutation({
     mutationKey: ['register'],
     mutationFn: register,
-    onSuccess: handleLoginSuccess,
   })
+
+  const doAuthenticate = useCallback(async (payload: AuthenticationPayload) => {
+    const result = await loginQuery.mutateAsync(payload);
+    await handleLoginSuccess(result);
+    return result;
+  }, [loginQuery]);
+
+  const doRegister = useCallback(async (payload: RegistrationPayload) => {
+    const result = await registerQuery.mutateAsync(payload);
+    await handleLoginSuccess(result);
+    return result;
+  }, [registerQuery]);
 
   const logout = async () => {
     loginQuery.reset();
+    registerQuery.reset();
     setIsAuthenticated(false);
     await storage.remove(TOKEN_KEY);
     await storage.remove(REFRESH_TOKEN_KEY);
@@ -73,38 +80,42 @@ export const useAuthState = (): AuthContextData => {
     } else if (isError) {
       setIsAuthenticated(false);
       setIsValidating(false);
-      navigate('/');
     }
   }, [isTokenLoading, isValidationPending, isError])
-
 
   const authError = loginQuery.error ?? registerQuery.error ?? null;
 
   return {
     token,
     refreshToken,
-    authenticate: loginQuery.mutate,
-    register: registerQuery.mutate,
+    authenticate: doAuthenticate,
+    register: doRegister,
     logout,
     authError,
     isAuthenticated,
     setIsAuthenticated,
     isValidating,
     isLoading: loginQuery.isPending,
+    verifyEmail: verifyEmail,
+    resendVerification: resendVerification,
+    forgotPassword: forgotPassword,
   };
 };
 
 const defaultAuthContext: AuthContextData = {
   token: undefined,
   refreshToken: undefined,
-  authenticate: () => { },
-  register: () => { },
+  authenticate: async () => { throw new Error("Auth provider not ready") },
+  register: async () => { throw new Error("Auth provider not ready") },
   logout: () => Promise.resolve(),
   authError: null,
   isAuthenticated: false,
   isValidating: true,
   setIsAuthenticated: () => { },
   isLoading: false,
+  verifyEmail: async () => {},
+  resendVerification: async () => {},
+  forgotPassword: async () => {},
 };
 
 const AuthContext = createContext<AuthContextData>(defaultAuthContext);

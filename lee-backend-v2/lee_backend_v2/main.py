@@ -1,16 +1,19 @@
 import logging
+import os
+from pathlib import Path
 
 import logfire
 from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.concurrency import asynccontextmanager
+from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from lee_shared.core.config import load_settings
 from lee_shared.core.database import connect_db, disconnect_db
-from lee_backend_v2.routers.auth import router as auth_router
+from lee_backend_v2.routers.auth import router as auth_router, page_router
 from lee_backend_v2.routers.users import router as users_router
 from lee_backend_v2.routers.opportunities import router as opportunities_router
 from lee_backend_v2.routers.chat import router as chat_router
@@ -22,6 +25,10 @@ limiter = Limiter(key_func=get_remote_address)
 
 # Load settings early so logfire can be configured at module level
 _settings = load_settings()
+
+if _settings.app_env == "dev":
+    logger.warning("Enabling Insecure OAuth transport. Make sure this is a dev environment.")
+    os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
 # Configure logfire before app creation so instrumentation wraps all routes
 logfire.configure(
@@ -67,7 +74,15 @@ app = FastAPI(
 # Add GZip compression for responses larger than 1KB
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # type: ignore[invalid-argument-type]
 
+# Serve static assets (logos, etc.)
+app.mount(
+    "/static",
+    StaticFiles(directory=str(Path(__file__).resolve().parent / "static")),
+    name="static",
+)
+
 app.include_router(auth_router)
+app.include_router(page_router)
 app.include_router(users_router)
 app.include_router(opportunities_router)
 app.include_router(chat_router)

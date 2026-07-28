@@ -38,6 +38,15 @@ class SalesforceSettings(BaseModel):
     redirect_uri: str
 
 
+class EmailSettings(BaseModel):
+    token_path: str = "token.json"
+    from_address: str = "Lee Agent <noreply@lee-agent.com>"
+
+
+class GoogleOAuthSettings(BaseModel):
+    credentials_path: str = "google_oauth_credentials.json"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_nested_delimiter='_', env_nested_max_split=1
@@ -56,7 +65,13 @@ class Settings(BaseSettings):
 
     salesforce: SalesforceSettings
 
+    email: EmailSettings = EmailSettings()
+
+    google_oauth: GoogleOAuthSettings = GoogleOAuthSettings()
+
     logfire_token: Optional[str] = None
+
+    app_url: str = "http://localhost:8000/v2"
 
 
 default_settings = {

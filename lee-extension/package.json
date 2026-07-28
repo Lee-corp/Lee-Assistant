@@ -50,6 +50,7 @@
       "https://*.lightning.force.com/*"
     ],
     "permissions": [
+      "identity",
       "storage",
       "sidePanel",
       "tabs",

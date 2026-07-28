@@ -7,7 +7,7 @@ import { Button, Icons, WideButton, Input, Checkbox } from "~Shared/UI"
 
 export const SignUp = () => {
   const { navigate, goBack } = useRouting()
-  const { register: signUp, isLoading, isAuthenticated, authError } = useAuthContext();
+  const { register: signUp, isLoading, authError } = useAuthContext();
   const { register, handleSubmit, formState: { errors }, watch, setError, clearErrors, trigger } = useForm({
     mode: "onChange",
     defaultValues: {
@@ -25,7 +25,7 @@ export const SignUp = () => {
   const password = watch("password")
   const email = watch("email")
 
-  const handleSignUp = (data: { firstName: string, lastName: string, email: string, organizationWebsite?: string, password: string, confirmPassword: string }) => {
+  const handleSignUp = async (data: { firstName: string, lastName: string, email: string, organizationWebsite?: string, password: string, confirmPassword: string }) => {
     if (data.password !== data.confirmPassword) {
       setError("confirmPassword", {
         type: "manual",
@@ -35,7 +35,12 @@ export const SignUp = () => {
     }
 
     const { confirmPassword, ...signUpData } = data
-    signUp({...signUpData, username: signUpData.email})
+    try {
+      const result = await signUp({...signUpData});
+      navigate(result.requires_verification ? "/verify-email" : "/");
+    } catch {
+      // error handled reactively via authError
+    }
   }
 
   const passwordValidation = {
@@ -84,12 +89,6 @@ export const SignUp = () => {
       setCurrentStep(2)
     }
   }
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate("/");
-    }
-  }, [isAuthenticated])
 
   useEffect(() => {
     if (authError?.message?.toLowerCase().includes('email already exists')) {
