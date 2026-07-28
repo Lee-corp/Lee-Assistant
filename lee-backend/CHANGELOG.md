@@ -1,5 +1,12 @@
 # lee-backend
 
+## 2.3.2
+
+### Patch Changes
+
+- 75b56eb: Including static folder when building backend-v2
+- 75b56eb: Fix migrations order
+
 ## 2.3.1
 
 ### Patch Changes

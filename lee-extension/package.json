@@ -1,7 +1,7 @@
 {
   "name": "lee-extension",
   "displayName": "Lee extension",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "description": "Ai agent for your opportunities",
   "author": "Lee Corp",
   "scripts": {
