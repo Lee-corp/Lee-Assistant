@@ -23,7 +23,6 @@ export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { data: reminders = [], isLoading, error, refetch } = useQuery({
     queryKey: ["reminders", sortBy],
     queryFn: () => getReminders(sortBy),
-    refetchInterval: 60000,
   })
 
   const { mutate: dismiss } = useMutation({

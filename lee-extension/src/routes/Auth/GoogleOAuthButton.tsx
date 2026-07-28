@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useAuthContext } from "~Shared/Context";
+import { useNavigate } from "react-router-dom";
 import { storage } from "~Shared/Config"
 import { WideButton, Icons } from "~Shared/UI";
 import { BASE_URL } from "~Shared/Api";
@@ -8,6 +9,7 @@ import { REFRESH_TOKEN_KEY, TOKEN_KEY } from "~Shared/Constants";
 
 export function GoogleOAuthButton() {
   const { setIsAuthenticated } = useAuthContext();
+  const navigate = useNavigate();
   const [oauthError, setOauthError] = useState<string | null>(null)
   const [isOauthLoading, setIsOauthLoading] = useState(false)
 
@@ -27,6 +29,7 @@ export function GoogleOAuthButton() {
       await storage.set(TOKEN_KEY, accessToken)
       await storage.set(REFRESH_TOKEN_KEY, refreshToken)
       setIsAuthenticated(true)
+      navigate("/")
     } catch (err: any) {
       setOauthError(err?.message ?? "Google sign-in failed")
     } finally {

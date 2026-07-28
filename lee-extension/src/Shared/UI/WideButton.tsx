@@ -69,7 +69,7 @@ export const WideButton: React.FC<WideButtonProps> = ({
       label: "truncate"
     },
     float: {
-      wrapper: "relative flex items-center justify-center",
+      wrapper: "relative flex items-center justify-center w-full",
       icon: "flex-shrink-0 flex items-center justify-center absolute left-4",
       label: "truncate mx-auto"
     }

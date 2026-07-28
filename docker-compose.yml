@@ -59,12 +59,14 @@ services:
     secrets:
       - token_json
       - google_oauth_credentials
+      - modjo_keys
     env_file:
       - .env
     environment:
       - DB_HOST=postgres17
       - EMAIL_TOKEN_PATH=/run/secrets/token_json
       - GOOGLE_OAUTH_CREDENTIALS_PATH=/run/secrets/google_oauth_credentials
+      - MODJO_SECRETS_PATH=/run/secrets/modjo_keys
       - APP_URL=https://api.lee-agent.com/v2
     build:
       dockerfile: Dockerfile
@@ -148,3 +150,5 @@ secrets:
     file: ./secrets/token.json
   google_oauth_credentials:
     file: ./secrets/google_oauth_credentials.json
+  modjo_keys:
+    file: ./secrets/modjo_keys.json
