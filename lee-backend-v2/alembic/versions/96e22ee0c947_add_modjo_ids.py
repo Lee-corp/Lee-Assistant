@@ -1,7 +1,7 @@
 """Add Modjo IDs
 
 Revision ID: 96e22ee0c947
-Revises: c4d8e1a2f3b9
+Revises: 86ea3f054056
 Create Date: 2026-06-15 21:27:34.639095
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = '96e22ee0c947'
-down_revision: Union[str, Sequence[str], None] = 'c4d8e1a2f3b9'
+down_revision: Union[str, Sequence[str], None] = '86ea3f054056'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
