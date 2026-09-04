@@ -8,11 +8,13 @@
     "dev": "plasmo dev",
     "dev:firefox": "plasmo dev --target=firefox-mv2",
     "build": "plasmo build",
+    "build:prod": "plasmo build --env=.env.prod",
     "build:firefox": "plasmo build --target=firefox-mv2",
     "package": "plasmo package --env=.env.prod",
     "package:store": "plasmo package --env=.env.prod",
     "package:firefox": "plasmo package --target=firefox-mv2 --env=.env.prod",
     "package:crx": "crx3 ./build/chrome-mv3-prod -o ./build/chrome-mv3-prod.crx -p ./build/chrome-mv3-prod.pem",
+    "generate-prod-crx": "./generate-prod-crx.sh",
     "format": "prettier --write ."
   },
   "dependencies": {
