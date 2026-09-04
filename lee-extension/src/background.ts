@@ -335,8 +335,17 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
     } catch {}
   }
 
-  if (message.type === "OAUTH_COMPLETE" && sender.tab?.id) {
-    chrome.tabs.remove(sender.tab.id).catch(() => {})
+  if (message.type === "OAUTH_COMPLETE") {
+    scheduleReminderAlarms()
+    if (sender.tab?.id) {
+      chrome.tabs.remove(sender.tab.id).catch(() => {})
+    }
+  }
+})
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (changes[TOKEN_KEY]?.newValue) {
+    scheduleReminderAlarms()
   }
 })
 

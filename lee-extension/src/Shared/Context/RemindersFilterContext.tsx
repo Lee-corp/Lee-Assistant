@@ -15,19 +15,14 @@ const SORT_ORDER: ReminderSortField[] = ["date", "value", "probability"]
 
 export const RemindersFilterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [sortBy, setSortBy] = useState<ReminderSortField[]>([])
-  const [hideCompleted, setHideCompleted] = useState(false)
+  const [hideCompleted, setHideCompleted] = useState(true)
 
   const toggleHideCompleted = useCallback(() => {
     setHideCompleted((prev) => !prev)
   }, [])
 
   const toggleSort = useCallback((field: ReminderSortField) => {
-    setSortBy((prev) => {
-      if (prev.includes(field)) {
-        return prev.filter((f) => f !== field)
-      }
-      return SORT_ORDER.filter((f) => prev.includes(f) || f === field)
-    })
+    setSortBy((prev) => (prev.includes(field) ? [] : [field]))
   }, [])
 
   const value: RemindersFilterContextValue = {

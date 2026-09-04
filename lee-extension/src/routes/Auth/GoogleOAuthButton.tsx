@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { useAuthContext } from "~Shared/Context";
 import { useNavigate } from "react-router-dom";
 import { storage } from "~Shared/Config"
@@ -8,6 +9,7 @@ import { REFRESH_TOKEN_KEY, TOKEN_KEY } from "~Shared/Constants";
 
 
 export function GoogleOAuthButton() {
+  const queryClient = useQueryClient();
   const { setIsAuthenticated } = useAuthContext();
   const navigate = useNavigate();
   const [oauthError, setOauthError] = useState<string | null>(null)
@@ -29,6 +31,8 @@ export function GoogleOAuthButton() {
       await storage.set(TOKEN_KEY, accessToken)
       await storage.set(REFRESH_TOKEN_KEY, refreshToken)
       setIsAuthenticated(true)
+      await queryClient.invalidateQueries()
+      chrome.runtime.sendMessage({ type: "SYNC_REMINDERS" }).catch(() => {})
       navigate("/")
     } catch (err: any) {
       setOauthError(err?.message ?? "Google sign-in failed")

@@ -184,7 +184,15 @@ export function ReminderCard({
           <h4 className={`${s.title.base} ${s.title.size[variantKey]} ${s.title.state[dismissedKey]}`} title={reminder.title}>
             {reminder.title}
           </h4>
-          <div className="flex items-center gap-2 mt-0.5">
+          {reminder.description && (
+            <p className={`mt-1 ${s.description.text.base} ${s.description.text.size[variantKey]} ${s.description.text.state[dismissedKey]}`}>
+              {reminder.description}
+            </p>
+          )}
+        </div>
+
+        {reminder.reminderDate && (
+          <div className="flex flex-col items-end gap-1 flex-shrink-0 ml-auto">
             <span className={`${s.date.base} ${s.date.size[variantKey]} ${s.date.state[dismissedKey]}`}>
               {formatDate(reminder.reminderDate)}
             </span>
@@ -195,25 +203,15 @@ export function ReminderCard({
               </span>
             )}
           </div>
-        </div>
+        )}
       </div>
-
-      {/* Description */}
-      {reminder.description && (
-        <div className={s.description.pad[variantKey]}>
-          <p className={`${s.description.text.base} ${s.description.text.size[variantKey]} ${s.description.text.state[dismissedKey]}`}>
-            {reminder.description}
-          </p>
-        </div>
-      )}
 
       {/* Opportunity Info (Normal variant only) */}
       {variant === "normal" && reminder.opportunity && (
         <div className={`${s.description.pad.normal} pt-1 flex items-center gap-2 mt-auto`}>
           <div className={`${s.opportunity.badge.base} ${s.opportunity.badge.state[dismissedKey]}`}>
-            <Icons.WidgetManager className={`w-3 h-3 ${s.opportunity.iconState[dismissedKey]}`} />
-            <span className="text-[10px] font-bold uppercase tracking-tight truncate max-w-[150px]">
-              {reminder.opportunity.name}
+            <span className="text-[10px] font-bold tracking-tight truncate max-w-[200px]">
+              Opportunity : {reminder.opportunity.name}
             </span>
           </div>
           {reminder.opportunity.amount != null && (

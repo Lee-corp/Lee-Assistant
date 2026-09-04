@@ -110,6 +110,9 @@ export const useRoutingState = <State = unknown>(
       }
     }
 
+    setState(options.state);
+    navigate(finalTo, { state: options.state });
+
     const { historyStack = [] } = await chrome.storage.sync.get(['historyStack']);
     const newStack = [...historyStack, finalTo];
 

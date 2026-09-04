@@ -99,7 +99,7 @@ export const ChatInput = ({
                 mode === 'todo' ? "Ask me about todos or reminders..." : "Ask me anything about this opportunity..."
               }
               disabled={disabled || isTranscribing || isRecording}
-              className={`w-full px-4 py-2.5 rounded-xl border focus:outline-none transition-all duration-300 placeholder-gray-400 text-gray-800 pr-14 text-sm resize-none block font-sans ${
+              className={`w-full px-4 py-2.5 rounded-xl border focus:outline-none transition-all duration-300 placeholder-gray-400 text-gray-800 pr-14 text-sm resize-none block font-sans whitespace-pre-wrap break-words ${
                 mode === 'todo'
                   ? 'bg-orange-50 border-orange-300 focus:bg-white focus:ring-2 focus:ring-orange-400/50 focus:border-orange-400'
                   : 'bg-gray-50 border-gray-200 focus:bg-white focus:ring-2 focus:ring-brand-indigo/50 focus:border-brand-indigo'

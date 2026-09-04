@@ -28,7 +28,7 @@ export const UserMessage = ({
               <span className="text-sm font-medium">Voice Message</span>
             </div>
           )}
-          {content && <p className="text-sm leading-relaxed font-sans text-left">{content}</p>}
+          {content && <p className="text-sm leading-relaxed font-sans text-left whitespace-pre-wrap break-words">{content}</p>}
       </div>
     </div>
   );

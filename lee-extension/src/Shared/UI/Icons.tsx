@@ -136,6 +136,16 @@ export const Icons = {
     </svg>
   ),
 
+  TriangleDown: ({ className = "w-3.5 h-3.5", ...props }: IconProps) => (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      {...props}>
+      <path d="M7 10l5 6 5-6H7z" />
+    </svg>
+  ),
+
   ChevronLeft: ({ className = "w-3.5 h-3.5", ...props }: IconProps) => (
     <svg
       className={className}
