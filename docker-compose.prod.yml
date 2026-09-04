@@ -1,0 +1,64 @@
+services:
+  lee_backend:
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - BACKEND_V2_URL=http://lee_backend_v2:8000
+      - CI=true
+      - PNPM_CONFIG_ONLY_BUILT_DEPENDENCIES_ALL=true
+    build:
+      dockerfile: Dockerfile
+      target: backend
+      args:
+        PORT: ${PORT}
+    image: lee_backend_image
+    container_name: lee_backend_container
+    restart: unless-stopped
+    ports:
+      - ${PORT}:${PORT}
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${PORT}/"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+
+  lee_backend_v2:
+    secrets:
+      - token_json
+      - google_oauth_credentials
+      - modjo_keys
+    env_file:
+      - .env
+    environment:
+      - EMAIL_TOKEN_PATH=/run/secrets/token_json
+      - GOOGLE_OAUTH_CREDENTIALS_PATH=/run/secrets/google_oauth_credentials
+      - MODJO_SECRETS_PATH=/run/secrets/modjo_keys
+      - APP_URL=https://api.lee-agent.com/v2
+    build:
+      dockerfile: Dockerfile
+      target: backend-v2
+    image: lee_backend_v2_image
+    container_name: lee_backend_v2_container
+    restart: unless-stopped
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 120s
+      timeout: 5s
+      retries: 3
+
+networks:
+  app_network:
+    driver: bridge
+
+secrets:
+  token_json:
+    file: ./secrets/token.json
+  google_oauth_credentials:
+    file: ./secrets/google_oauth_credentials.json
+  modjo_keys:
+    file: ./secrets/modjo_keys.json

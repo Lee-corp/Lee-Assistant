@@ -26,7 +26,7 @@ This is the Python-based backend (v2) for the Lee Assistant extension.
 To launch the backend on port 8001 (to avoid conflict with the original backend):
 
 ```bash
-uv run uvicorn app.main:app --port 8001 --reload
+uv run uvicorn lee_backend_v2.main:app --port 8001 --reload
 ```
 
 ## API Endpoints
