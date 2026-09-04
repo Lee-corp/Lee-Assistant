@@ -200,7 +200,7 @@ export const MessagesList = ({
                   if (isResolved || isIgnored) {
                     return (
                       <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
-                        {isResolved ? "Action confirmed." : "Action ignored."}
+                        {isResolved ? "Todo has been created" : "Cancelled"}
                       </p>
                     );
                   }
@@ -228,7 +228,7 @@ export const MessagesList = ({
                   if (message.resolved) {
                     return (
                       <p key={messageKey} className="ml-11 mb-3 text-xs italic text-slate-400 animate-in fade-in duration-300">
-                        Action confirmed.
+                        Todo has been created
                       </p>
                     );
                   }

@@ -33,6 +33,7 @@ export const useAuthState = (): AuthContextData => {
     await setToken(authData.access_token);
     await setRefreshToken(authData.refresh_token);
     setIsAuthenticated(true);
+    await queryClient.invalidateQueries();
   }
 
   const { isPending: isValidationPending, isError } = useQuery({

@@ -10,15 +10,26 @@ interface ConfirmationMessageProps {
   error?: string | null;
 }
 
-/** Render simple **bold** markdown in a description string. */
+/** Render simple **bold** markdown in a description string, formatting dates on a new line. */
 const RichDescription: React.FC<{ text: string }> = ({ text }) => {
-  const parts = text.split(/\*\*(.+?)\*\*/g);
+  if (!text) return null;
+  // Ensure date phrase (e.g. "on **...") breaks onto a separate line
+  const formattedText = text.replace(/(\s+on\s+\*\*)/gi, '\non **');
+  const lines = formattedText.split('\n');
+
   return (
-    <span>
-      {parts.map((part, i) =>
-        i % 2 === 1 ? <strong key={i} className="font-bold text-gray-900">{part}</strong> : part
-      )}
-    </span>
+    <div className="space-y-1">
+      {lines.map((line, lineIdx) => {
+        const parts = line.split(/\*\*(.+?)\*\*/g);
+        return (
+          <div key={lineIdx} className={lineIdx > 0 ? "text-slate-500 font-medium text-xs pt-0.5" : ""}>
+            {parts.map((part, i) =>
+              i % 2 === 1 ? <strong key={i} className="font-bold text-gray-900">{part}</strong> : part
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 };
 
@@ -35,6 +46,12 @@ export const ConfirmationMessage = ({
   // Multi-action state: track decisions before submitting
   const [decisions, setDecisions] = useState<Record<string, boolean>>({});
   const allDecided = options.every((opt) => opt.tool_call_id in decisions);
+
+  const formatTitle = (title: string) => {
+    if (!title) return "Create a Todo";
+    if (title === "Set Todo" || title === "Set Reminder") return "Create a Todo";
+    return title;
+  };
 
   const handleSingleAction = (approved: boolean) => {
     if (isResolved || isLoading) return;
@@ -54,29 +71,25 @@ export const ConfirmationMessage = ({
       <div className="w-full max-w-[85%] min-w-0">
         <div className="pt-1.5 animate-reveal-top">
           {/* Header */}
-          <div className="flex items-center justify-between mb-3 px-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-indigo">Action Required</span>
-              <div className="h-1.5 w-1.5 rounded-full bg-brand-rose/80 shadow-[0_0_8px_rgba(244,63,94,0.4)]" />
-            </div>
-            {isResolved && (
+          {isResolved && (
+            <div className="flex items-center justify-end mb-2 px-1">
               <div className="flex items-center gap-1.5">
                 <Icons.Check className="w-3 h-3 text-brand-emerald" />
                 <span className="text-[10px] font-bold uppercase tracking-wider text-brand-emerald">Resolved</span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {isSingle ? (
             // ─── Single action: 2-button immediate flow ───────────────
             <div className="bg-white/60 backdrop-blur-sm rounded-2xl border border-gray-100/80 p-4 space-y-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-brand-indigo mb-1.5">
-                  {options[0].title}
+                  {formatTitle(options[0].title)}
                 </p>
-                <p className="text-sm font-medium text-slate-600 leading-relaxed">
+                <div className="text-sm font-medium text-slate-600 leading-relaxed">
                   <RichDescription text={options[0].description} />
-                </p>
+                </div>
               </div>
 
               {!isResolved && (
@@ -84,7 +97,7 @@ export const ConfirmationMessage = ({
                   <WideButton
                     size="sm"
                     variant="success"
-                    label="Approve"
+                    label="Create"
                     icon={<Icons.Check className="w-3.5 h-3.5" />}
                     onClick={() => handleSingleAction(true)}
                     loading={isLoading}
@@ -94,7 +107,7 @@ export const ConfirmationMessage = ({
                   <WideButton
                     size="sm"
                     variant="danger-outline"
-                    label="Reject"
+                    label="Cancel"
                     icon={<Icons.Close className="w-3.5 h-3.5" />}
                     onClick={() => handleSingleAction(false)}
                     disabled={isLoading}
@@ -118,12 +131,12 @@ export const ConfirmationMessage = ({
                   {resolved![options[0].tool_call_id] ? (
                     <>
                       <Icons.Check className="w-3.5 h-3.5 text-brand-emerald" />
-                      <span className="text-xs font-bold text-brand-emerald">Approved</span>
+                      <span className="text-xs font-bold text-brand-emerald">Created</span>
                     </>
                   ) : (
                     <>
-                      <Icons.Close className="w-3.5 h-3.5 text-brand-rose" />
-                      <span className="text-xs font-bold text-brand-rose">Rejected</span>
+                      <Icons.Close className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-xs font-bold text-slate-400">Cancelled</span>
                     </>
                   )}
                 </div>
@@ -145,18 +158,18 @@ export const ConfirmationMessage = ({
                     animate-in fade-in slide-in-from-bottom-2 duration-300">
                     <div>
                       <p className="text-xs font-black uppercase tracking-widest text-brand-indigo mb-1">
-                        {option.title}
+                        {formatTitle(option.title)}
                       </p>
-                      <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                      <div className="text-xs font-medium text-slate-600 leading-relaxed">
                         <RichDescription text={option.description} />
-                      </p>
+                      </div>
                     </div>
                     {!isResolved && (
                       <div className="flex gap-2">
                         <WideButton
                           size="xs"
                           variant={decisions[option.tool_call_id] === true ? 'success' : 'success-outline'}
-                          label="Approve"
+                          label="Create"
                           icon={<Icons.Check className="w-3 h-3" />}
                           onClick={() => handleMultiDecision(option.tool_call_id, true)}
                           className="flex-1 min-w-[80px]"
@@ -164,7 +177,7 @@ export const ConfirmationMessage = ({
                         <WideButton
                           size="xs"
                           variant={decisions[option.tool_call_id] === false ? 'danger' : 'danger-outline'}
-                          label="Reject"
+                          label="Cancel"
                           icon={<Icons.Close className="w-3 h-3" />}
                           onClick={() => handleMultiDecision(option.tool_call_id, false)}
                           className="flex-1 min-w-[80px]"
@@ -174,9 +187,9 @@ export const ConfirmationMessage = ({
                     {hasDecision && isResolved && (
                       <div className="flex items-center gap-1.5">
                         {decision ? (
-                          <><Icons.Check className="w-3 h-3 text-brand-emerald" /><span className="text-xs font-bold text-brand-emerald">Approved</span></>
+                          <><Icons.Check className="w-3 h-3 text-brand-emerald" /><span className="text-xs font-bold text-brand-emerald">Created</span></>
                         ) : (
-                          <><Icons.Close className="w-3 h-3 text-brand-rose" /><span className="text-xs font-bold text-brand-rose">Rejected</span></>
+                          <><Icons.Close className="w-3 h-3 text-slate-400" /><span className="text-xs font-bold text-slate-400">Cancelled</span></>
                         )}
                       </div>
                     )}
