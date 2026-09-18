@@ -30,7 +30,6 @@ services:
     env_file:
       - .env
     environment:
-      - DB_HOST=postgres17
       - NODE_ENV=production
       - BACKEND_V2_URL=http://lee_backend_v2:8000
       - CI=true
@@ -45,8 +44,6 @@ services:
     restart: unless-stopped
     ports:
       - ${PORT}:${PORT}
-    depends_on:
-      - lee_db
     networks:
       - app_network
     healthcheck:
@@ -63,7 +60,6 @@ services:
     env_file:
       - .env
     environment:
-      - DB_HOST=postgres17
       - EMAIL_TOKEN_PATH=/run/secrets/token_json
       - GOOGLE_OAUTH_CREDENTIALS_PATH=/run/secrets/google_oauth_credentials
       - MODJO_SECRETS_PATH=/run/secrets/modjo_keys
@@ -74,8 +70,6 @@ services:
     image: lee_backend_v2_image
     container_name: lee_backend_v2_container
     restart: unless-stopped
-    depends_on:
-      - lee_db
     networks:
       - app_network
     healthcheck:
@@ -105,7 +99,6 @@ services:
     env_file:
       - .env
     environment:
-      - DB_HOST=postgres17
       - GOOGLE_OAUTH_CREDENTIALS_PATH=/run/secrets/google_oauth_credentials
       - APP_URL=${ADMIN_APP_URL:-http://localhost:8002}
       - ADMIN_FRONTEND_URL=${ADMIN_FRONTEND_URL:-http://localhost:3003}
@@ -118,8 +111,6 @@ services:
     restart: unless-stopped
     ports:
       - 8002:8000
-    depends_on:
-      - lee_db
     networks:
       - app_network
     healthcheck:
