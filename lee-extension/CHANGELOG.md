@@ -1,5 +1,11 @@
 # lee-extension
 
+## 2.4.0
+
+### Patch Changes
+
+- 2588393: fix: UI fixes and bug fixes for release
+
 ## 2.3.2
 
 ## 2.3.1

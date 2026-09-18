@@ -1,5 +1,11 @@
 # lee-admin-frontend
 
+## 2.4.0
+
+### Minor Changes
+
+- e8ed69f: Added google login to admin app
+
 ## 2.3.2
 
 ## 2.3.1
