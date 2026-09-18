@@ -152,14 +152,6 @@ export const zAdminUserUpdate = z.object({
 });
 
 /**
- * AuthTokensResponse
- */
-export const zAuthTokensResponse = z.object({
-    access_token: z.string(),
-    refresh_token: z.string()
-});
-
-/**
  * CostByDay
  */
 export const zCostByDay = z.object({
@@ -250,14 +242,6 @@ export const zAdminListResponseDocumentRead = z.object({
 });
 
 /**
- * LoginRequest
- */
-export const zLoginRequest = z.object({
-    username: z.string(),
-    password: z.string().min(6).max(100)
-});
-
-/**
  * MessageRole
  */
 export const zMessageRole = z.enum(['user', 'assistant']);
@@ -309,6 +293,8 @@ export const zAdminOpportunityRead = z.object({
     probability: z.int().nullish(),
     lead_source: z.string().nullish(),
     meddic_analysis: z.string().nullish(),
+    modjo_deal_id: z.string().nullish(),
+    has_modjo_calls: z.boolean().optional().default(false),
     creation_date: z.iso.datetime({ local: true }).nullish(),
     id: z.string(),
     created_at: z.iso.datetime({ local: true }),
@@ -495,12 +481,9 @@ export const zHttpValidationError = z.object({
     detail: z.array(zValidationError).optional()
 });
 
-export const zLoginAuthLoginPostBody = zLoginRequest;
-
-/**
- * Successful Response
- */
-export const zLoginAuthLoginPostResponse = zAuthTokensResponse;
+export const zGoogleCallbackAuthGoogleCallbackGetQuery = z.object({
+    state: z.string()
+});
 
 export const zGetCostDashboardDashboardCostsGetQuery = z.object({
     date_from: z.iso.date().nullish(),

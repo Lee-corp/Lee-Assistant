@@ -972,6 +972,22 @@ export const AdminOpportunityReadSchema = {
             ],
             title: 'Meddic Analysis'
         },
+        modjo_deal_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Modjo Deal Id'
+        },
+        has_modjo_calls: {
+            type: 'boolean',
+            title: 'Has Modjo Calls',
+            default: false
+        },
         creation_date: {
             anyOf: [
                 {
@@ -1138,25 +1154,6 @@ export const AdminUserUpdateSchema = {
     },
     type: 'object',
     title: 'AdminUserUpdate'
-} as const;
-
-export const AuthTokensResponseSchema = {
-    properties: {
-        access_token: {
-            type: 'string',
-            title: 'Access Token'
-        },
-        refresh_token: {
-            type: 'string',
-            title: 'Refresh Token'
-        }
-    },
-    type: 'object',
-    required: [
-        'access_token',
-        'refresh_token'
-    ],
-    title: 'AuthTokensResponse'
 } as const;
 
 export const CostByDaySchema = {
@@ -1449,27 +1446,6 @@ export const HTTPValidationErrorSchema = {
     },
     type: 'object',
     title: 'HTTPValidationError'
-} as const;
-
-export const LoginRequestSchema = {
-    properties: {
-        username: {
-            type: 'string',
-            title: 'Username'
-        },
-        password: {
-            type: 'string',
-            maxLength: 100,
-            minLength: 6,
-            title: 'Password'
-        }
-    },
-    type: 'object',
-    required: [
-        'username',
-        'password'
-    ],
-    title: 'LoginRequest'
 } as const;
 
 export const MessageReadSchema = {

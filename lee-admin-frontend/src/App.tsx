@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import AuthGuard from '@/components/auth/AuthGuard';
 import LoginPage from '@/pages/login/LoginPage';
+import AuthCallbackPage from '@/pages/auth-callback/AuthCallbackPage';
 import AdminLayout from '@/components/layout/AdminLayout';
 import DataSection from '@/components/layout/DataSection';
 import AiSection from '@/components/layout/AiSection';
@@ -20,6 +21,7 @@ import SyncStatusDetailPage from '@/pages/sync-status/SyncStatusDetailPage';
 
 const router = createBrowserRouter([
   { path: '/login', Component: LoginPage },
+  { path: '/auth/callback', Component: AuthCallbackPage },
   {
     path: '/',
     Component: AuthGuard,

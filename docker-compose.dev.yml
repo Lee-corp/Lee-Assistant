@@ -151,10 +151,15 @@ services:
       - app_network
 
   lee_admin_backend:
+    secrets:
+      - google_oauth_credentials
     env_file:
       - .env
     environment:
       - DB_HOST=postgres17
+      - GOOGLE_OAUTH_CREDENTIALS_PATH=/run/secrets/google_oauth_credentials
+      - APP_URL=${ADMIN_APP_URL:-http://localhost:8002}
+      - ADMIN_FRONTEND_URL=${ADMIN_FRONTEND_URL:-http://localhost:3003}
     build:
       dockerfile: dev.Dockerfile
       target: admin-backend
@@ -212,6 +217,10 @@ services:
 networks:
   app_network:
     driver: bridge
+
+secrets:
+  google_oauth_credentials:
+    file: ./secrets/google_oauth_credentials.json
 
 volumes:
   pg_data:

@@ -73,6 +73,8 @@ class Settings(BaseSettings):
 
     app_url: str = "http://localhost:8000/v2"
 
+    admin_frontend_url: str = "http://localhost:3003"
+
     modjo_secrets_path: str = "modjo_keys.json"
 
 
