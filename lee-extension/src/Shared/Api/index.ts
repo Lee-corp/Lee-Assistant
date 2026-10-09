@@ -4,3 +4,4 @@ export * from './opportunities.api';
 export * from './user.api';
 export * from './chat.api';
 export * from './reminders.api';
+export * from './integrations.api';

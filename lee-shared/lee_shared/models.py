@@ -18,6 +18,7 @@ from sqlalchemy import (
     Float,
     Uuid,
     func, ARRAY,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
@@ -70,6 +71,7 @@ class User(Base):
     sf_instance_url: Mapped[str | None] = mapped_column(String, nullable=True)
     refresh_token: Mapped[str | None] = mapped_column(String, nullable=True)
     modjo_account_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -77,6 +79,7 @@ class User(Base):
     opportunities: Mapped[list["UserOpportunity"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     account: Mapped["Account"] = relationship(back_populates="user")
     reminders: Mapped[list["Reminder"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    integration_settings: Mapped[list["UserIntegration"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class Account(Base):
@@ -298,6 +301,12 @@ class OrgFeatures(enum.Enum):
     Modjo = "modjo"
 
 
+class IntegrationKey(str, enum.Enum):
+    modjo = "modjo"
+    ringover = "ringover"
+    email = "email"
+
+
 class Organization(Base):
     __tablename__ = "organizations"
 
@@ -311,6 +320,49 @@ class Organization(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     users: Mapped[list["User"]] = relationship(back_populates="organization")
+
+
+class UserIntegration(Base):
+    """Per-user enable/disable switch for an integration (e.g. Modjo).
+
+    Absence of a row means the integration's registry default applies
+    (enabled), so existing users keep today's behavior until they opt out.
+    """
+
+    __tablename__ = "user_integrations"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    integration_key: Mapped[str] = mapped_column(String, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    user: Mapped["User"] = relationship(back_populates="integration_settings")
+
+    __table_args__ = (
+        Index("uq_user_integrations_user_key", "user_id", "integration_key", unique=True),
+    )
+
+
+class IntegrationFlag(Base):
+    """Global runtime switch for an integration, managed from the admin app.
+
+    Absence of a row means the integration is enabled (fail-open), so the
+    kill switch only writes when toggled and an empty table is harmless.
+    """
+
+    __tablename__ = "integration_flags"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    integration_key: Mapped[str] = mapped_column(String, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    updated_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        Index("uq_integration_flags_key", "integration_key", unique=True),
+    )
 
 
 class OAuthAccount(Base):

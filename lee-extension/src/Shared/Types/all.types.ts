@@ -49,11 +49,22 @@ export interface Conversation {
   lastMessageTimestamp?: Date;
 }
 
+export interface IntegrationInfo {
+  key: string;
+  isEnabled: boolean;
+  isAvailable: boolean;
+  comingSoon: boolean;
+}
+
 export interface User {
   id: string;
 
   isConnectedToSF: boolean,
   has_modjo_access?: boolean,
+
+  integrations?: IntegrationInfo[];
+  hasCompletedOnboarding?: boolean;
+  orgId?: string | null;
 
   opportunities: Opportunity[];
 

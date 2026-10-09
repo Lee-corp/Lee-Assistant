@@ -19,6 +19,7 @@ from lee_shared.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Conversation, Message, User, Opportunity, UserOpportunity
 from lee_shared.schemas.message import EventMessageRead, MessageRead
+from lee_shared.services.integrations import get_enabled_integrations
 
 from lee_backend_v2.services.reminder import get_reminders_after_last_message
 
@@ -251,6 +252,7 @@ async def resolve_confirmation(
     # ── Load message history ───────────────────────────────────────────────
     message_history: list | None = None
     async with get_db_read_session() as session:
+        enabled_integrations = await get_enabled_integrations(session, user_id)
         raw_agent_msgs = await get_response_agent_messages(session, conversation_id)
         if raw_agent_msgs:
             message_history = list(deserialize_message_history(raw_agent_msgs))
@@ -284,6 +286,7 @@ async def resolve_confirmation(
             opportunity_id=opportunity_id,
             can_create=False,
             todo_mode=(body.mode == "todo"),
+            enabled_integrations=enabled_integrations,
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text="",
@@ -407,12 +410,16 @@ async def create_opp_message(
         conv_id = next(iter(user_sessions))
         session_data = user_sessions[conv_id]
 
+        async with get_db_read_session() as session:
+            enabled_integrations = await get_enabled_integrations(session, user_id)
+
         async with get_db_transaction_session() as session:
             deps = AgentDeps(
                 session=session,
                 settings=settings,
                 user_id=user_id,
                 can_create=True,
+                enabled_integrations=enabled_integrations,
             )
             pipeline_result: PipelineResult = await handle_user_query(
                 user_text=body.message,
@@ -474,12 +481,16 @@ async def create_opp_message(
             approvals=cast(dict[str, bool | ToolApproved | ToolDenied], body.decisions),
         )
 
+        async with get_db_read_session() as session:
+            enabled_integrations = await get_enabled_integrations(session, user_id)
+
         async with get_db_transaction_session() as session:
             deps = AgentDeps(
                 session=session,
                 settings=settings,
                 user_id=user_id,
                 can_create=True,
+                enabled_integrations=enabled_integrations,
             )
             pipeline_result = await handle_user_query(
                 user_text=body.message or "",
@@ -594,6 +605,8 @@ async def send_message(
         result = await session.execute(stmt)
         user_opp = result.scalar_one_or_none()
 
+        enabled_integrations = await get_enabled_integrations(session, user_id)
+
     if not user_opp:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -631,12 +644,12 @@ async def send_message(
                 user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
                 opp = (await session.execute(select(Opportunity).where(Opportunity.id == opportunity_id))).scalar_one_or_none()
 
-            if opp and opp.modjo_deal_id:
+            if opp and opp.modjo_deal_id and "modjo" in enabled_integrations:
                 logger.info(f"Triggering JIT Modjo sync for new chat on opportunity_id={opportunity_id} (modjo_deal_id={opp.modjo_deal_id})")
                 sync_service = get_modjo_sync_service(user.org_id if user else None)
                 await sync_service.sync_single_opportunity_jit(opportunity_id, opp.modjo_deal_id)
             else:
-                logger.info(f"Skipping JIT Modjo sync: opportunity has no modjo_deal_id")
+                logger.info(f"Skipping JIT Modjo sync: opportunity has no modjo_deal_id or Modjo is disabled")
         except Exception as e:
             logger.error(f"Failed to run Modjo JIT sync: {e}")
 
@@ -688,6 +701,7 @@ async def send_message(
             opportunity_id=opportunity_id,
             can_create=False,
             todo_mode=(body.mode == "todo"),
+            enabled_integrations=enabled_integrations,
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text=body.query,
