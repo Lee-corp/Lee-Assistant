@@ -1,7 +1,10 @@
 import { type MutateOptions, useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import type { ChatMessage, Opportunity } from "~Shared/Types";
 import { getMessages, sendMessage as sendMessageApi } from "~Shared/Api";
+import { getConversationAttachments, sendMessageWithAttachments } from "~Shared/Api/chat.attachments.api";
+import { CHAT_ATTACHMENTS_ENABLED } from "~Shared/Attachments/config";
+import type { PendingAttachment } from "~Shared/Attachments/types";
 import type { ConfirmationRequest, CreateOppResponse } from "~Shared/Api/chat.api";
 import { useRouting } from "~Shared/Context/RoutingContext";
 
@@ -52,6 +55,24 @@ export function useConversationV2(options: ConversationV2Options = {}) {
 
   const flatMessages = messageHistoryQuery.data?.pages?.slice().reverse().flat() || [];
 
+  // ── Chat attachments (feature-flagged, default off) ─────────────────────
+  // Persisted attachment rows for this conversation, joined client-side with
+  // the message history for rendering chips on user messages.
+  const conversationAttachmentsQuery = useQuery({
+    queryKey: ["conversation-attachments", opportunity.id],
+    queryFn: () => getConversationAttachments(opportunity.id),
+    enabled: CHAT_ATTACHMENTS_ENABLED,
+  });
+
+  const attachmentsByMessageId = useMemo(() => {
+    const map: Record<string, { name: string }[]> = {};
+    for (const att of conversationAttachmentsQuery.data ?? []) {
+      if (!map[att.message_id]) map[att.message_id] = [];
+      map[att.message_id].push({ name: att.filename });
+    }
+    return map;
+  }, [conversationAttachmentsQuery.data]);
+
   const addMessageToCache = (newMessage: ChatMessage) => {
     queryClient.setQueryData(["messages", opportunity.id], (data: any) => {
 
@@ -79,10 +100,11 @@ export function useConversationV2(options: ConversationV2Options = {}) {
   };
 
   const messageMutation = useMutation({
-    mutationFn: async (vars: { input: string }) => {
-      const { input } = vars;
+    mutationFn: async (vars: { input: string; attachments?: PendingAttachment[] }) => {
+      const { input, attachments } = vars;
       const id = opportunity.id;
-      if (!input.trim() || !id || !currentConversationQuery.isSuccess) return;
+      const hasAttachments = Boolean(attachments && attachments.length > 0);
+      if ((!input.trim() && !hasAttachments) || !id || !currentConversationQuery.isSuccess) return;
 
       const messageText = input.trim();
 
@@ -90,9 +112,19 @@ export function useConversationV2(options: ConversationV2Options = {}) {
         role: "user",
         id: "user-" + Date.now(),
         content: messageText,
+        attachments: attachments?.map((att) => ({ name: att.name, size: att.size, type: att.type })),
       } as ChatMessage);
 
-      const response: CreateOppResponse = await sendMessageApi(id, messageText, mode);
+      // Attachments ride along a dedicated multipart endpoint (chat.attachments.api);
+      // the plain-text path is completely untouched.
+      const response: CreateOppResponse = hasAttachments
+        ? await sendMessageWithAttachments(id, messageText, mode, attachments!.map((att) => att.file))
+        : await sendMessageApi(id, messageText, mode);
+
+      if (hasAttachments) {
+        // Re-sync persisted attachment rows for history rendering
+        queryClient.invalidateQueries({ queryKey: ["conversation-attachments", id] });
+      }
 
       if (response.type === 'confirmation') {
         // Add a confirmation message to the chat
@@ -208,9 +240,10 @@ export function useConversationV2(options: ConversationV2Options = {}) {
 
   const sendMessage = async function (
     input: string,
-    options?: MutateOptions<void, Error, { input: string }, unknown>,
+    extra?: { attachments?: PendingAttachment[] },
+    options?: MutateOptions<void, Error, { input: string; attachments?: PendingAttachment[] }, unknown>,
   ) {
-    await messageMutation.mutateAsync({ input }, options);
+    await messageMutation.mutateAsync({ input, attachments: extra?.attachments }, options);
   };
 
   const ignoreConfirmation = () => {
@@ -259,6 +292,7 @@ export function useConversationV2(options: ConversationV2Options = {}) {
     mode,
     setMode,
     toggleMode,
+    attachmentsByMessageId,
   };
 }
 

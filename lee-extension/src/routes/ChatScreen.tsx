@@ -3,6 +3,8 @@ import { useConversationV2 } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { useToast } from '~Shared/Context/ToastContext';
 import { useQueryClient } from '@tanstack/react-query';
+import { CHAT_ATTACHMENTS_ENABLED } from '~Shared/Attachments/config';
+import type { PendingAttachment } from '~Shared/Attachments/types';
 
 import { OpportunityChatHeader } from './ChatScreen/OpportunityChatHeader';
 import { MessagesList } from './ChatScreen/MessagesList';
@@ -48,6 +50,7 @@ export const ChatScreen = ({
     ignoreConfirmation,
     mode,
     toggleMode,
+    attachmentsByMessageId,
   } = useConversationV2({ opportunity, onResolved: handleConfirmationResolve })
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -70,11 +73,11 @@ export const ChatScreen = ({
     }
   };
 
-  const handleSendMessage = async (messageToSend: string) => {
+  const handleSendMessage = async (messageToSend: string, attachments?: PendingAttachment[]) => {
     if (isResolvingConfirmation) {
       ignoreConfirmation();
     }
-    await newMessage.send(messageToSend);
+    await newMessage.send(messageToSend, { attachments });
   };
 
   const hasMessages = Boolean(messageHistory.data && messageHistory.data.length > 0);
@@ -125,6 +128,7 @@ export const ChatScreen = ({
         onResolveConfirmation={resolveConfirmation}
         isResolvingConfirmation={isResolvingConfirmation}
         resolveConfirmationError={resolveConfirmationError}
+        attachmentsByMessageId={attachmentsByMessageId}
       />
 
       {
@@ -135,6 +139,7 @@ export const ChatScreen = ({
               onSwitchMode={toggleMode}
               mode={mode}
               disabled={isInputDisabled}
+              allowAttachments={CHAT_ATTACHMENTS_ENABLED}
               allowModeSwitch
             />
           </>
