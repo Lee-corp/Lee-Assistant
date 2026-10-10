@@ -7,6 +7,7 @@ import { CHAT_ATTACHMENTS_ENABLED } from "~Shared/Attachments/config";
 import type { PendingAttachment } from "~Shared/Attachments/types";
 import type { ConfirmationRequest, CreateOppResponse } from "~Shared/Api/chat.api";
 import { useRouting } from "~Shared/Context/RoutingContext";
+import { useIntegrations } from "./useIntegrations";
 
 interface ConversationV2Options {
   postProcessing?: boolean;
@@ -17,6 +18,7 @@ interface ConversationV2Options {
 export function useConversationV2(options: ConversationV2Options = {}) {
   const { state: routingState } = useRouting<{ opportunity: Opportunity }>();
   const queryClient = useQueryClient();
+  const { isIntegrationActive } = useIntegrations();
   const opportunity: Opportunity | undefined = options.opportunity || routingState?.opportunity;
 
   if (!opportunity) {
@@ -61,7 +63,7 @@ export function useConversationV2(options: ConversationV2Options = {}) {
   const conversationAttachmentsQuery = useQuery({
     queryKey: ["conversation-attachments", opportunity.id],
     queryFn: () => getConversationAttachments(opportunity.id),
-    enabled: CHAT_ATTACHMENTS_ENABLED,
+    enabled: CHAT_ATTACHMENTS_ENABLED && isIntegrationActive('attachments'),
   });
 
   const attachmentsByMessageId = useMemo(() => {

@@ -8,6 +8,7 @@ from lee_shared.core.database import get_db_read_session, get_db_transaction_ses
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Opportunity, User, UserOpportunity, Document
 from lee_shared.schemas.modjo import ModjoWebhookPayload
+from lee_shared.services.integrations import get_enabled_integrations
 from sqlalchemy import select
 from lee_backend_v2.services.modjo_sync import get_modjo_sync_service
 
@@ -17,6 +18,16 @@ router = APIRouter(
     prefix="/modjo",
     tags=["Modjo Integration"],
 )
+
+
+async def _ensure_modjo_enabled(session, user_id: str) -> None:
+    """Block Modjo endpoints when the user has it disabled (or unavailable)."""
+    enabled = await get_enabled_integrations(session, user_id)
+    if "modjo" not in enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="Modjo is disabled in your settings.",
+        )
 
 
 @router.post("/sync/{opportunity_id}")
@@ -46,6 +57,8 @@ async def sync_modjo_context(
                 status_code=404,
                 detail="Opportunity not found or not assigned to the current user.",
             )
+
+        await _ensure_modjo_enabled(session, user_id)
 
         # Load opportunity and user for org_id
         opp = (
@@ -97,6 +110,8 @@ async def get_modjo_summary(
                 status_code=404,
                 detail="Opportunity not found or not assigned to the current user.",
             )
+
+        await _ensure_modjo_enabled(session, user_id)
 
         docs_result = await session.execute(
             select(Document).where(

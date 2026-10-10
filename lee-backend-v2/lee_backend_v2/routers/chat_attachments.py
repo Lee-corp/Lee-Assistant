@@ -29,6 +29,7 @@ from lee_shared.models import (
     User,
     UserOpportunity,
 )
+from lee_shared.services.integrations import get_enabled_integrations
 
 from lee_backend_v2.services.agent import handle_user_query, PipelineResult, AgentDeps
 from lee_backend_v2.services.agent.confirmations import build_confirmation
@@ -164,6 +165,17 @@ async def send_message_with_attachments(
             detail="The current opportunity is not assigned to the current user.",
         )
 
+    # Per-user integration gate: file attachments may be enabled platform-wide
+    # but disabled by this specific user in their settings.
+    async with get_db_read_session() as session:
+        enabled_integrations = await get_enabled_integrations(session, user_id)
+
+    if "attachments" not in enabled_integrations:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="File attachments are disabled in your settings.",
+        )
+
     conversation_id: str | None = user_opp.conversation_id
 
     # 2. If no conversation exists, create one and link it to the user-opportunity
@@ -196,7 +208,7 @@ async def send_message_with_attachments(
                 user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
                 opp = (await session.execute(select(Opportunity).where(Opportunity.id == opportunity_id))).scalar_one_or_none()
 
-            if opp and opp.modjo_deal_id:
+            if opp and opp.modjo_deal_id and "modjo" in enabled_integrations:
                 logger.info(
                     f"Triggering JIT Modjo sync for new chat on opportunity_id={opportunity_id} "
                     f"(modjo_deal_id={opp.modjo_deal_id})"
@@ -204,7 +216,7 @@ async def send_message_with_attachments(
                 sync_service = get_modjo_sync_service(user.org_id if user else None)
                 await sync_service.sync_single_opportunity_jit(opportunity_id, opp.modjo_deal_id)
             else:
-                logger.info("Skipping JIT Modjo sync: opportunity has no modjo_deal_id")
+                logger.info("Skipping JIT Modjo sync: opportunity has no modjo_deal_id or Modjo is disabled")
         except Exception as e:
             logger.error(f"Failed to run Modjo JIT sync: {e}")
 
@@ -251,6 +263,7 @@ async def send_message_with_attachments(
             opportunity_id=opportunity_id,
             can_create=False,
             todo_mode=(mode == "todo"),
+            enabled_integrations=enabled_integrations,
         )
         pipeline_result: PipelineResult = await handle_user_query(
             user_text=agent_text,

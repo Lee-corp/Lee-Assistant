@@ -37,13 +37,13 @@ export const SideBar: React.FC = () => {
       icon: <Icons.WidgetManager />,
       path: "/opportunities"
     },
-    // {
-    //   id: "settings",
-    //   label: "Settings",
-    //   icon: <Icons.Settings />,
-    //   path: "/settings",
-    //   bottom: true
-    // },
+    {
+      id: "settings",
+      label: "Settings",
+      icon: <Icons.Settings />,
+      path: "/settings",
+      bottom: true
+    },
     // {
     //   id: "account",
     //   label: "Account",

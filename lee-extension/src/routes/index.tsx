@@ -9,6 +9,8 @@ import { Opportunities } from "./Opportunities"
 import { Reminders } from "./Reminders"
 import { ConnectToSF } from "./ConnectToSF"
 import { ConnectingSF } from "./ConnectingSF"
+import { SetupIntegrations } from "./SetupIntegrations"
+import { Settings } from "./Settings"
 import { Splash } from "./Splash"
 import ChatScreen from "./ChatScreen"
 import OpportunityDetails from "./OpportunityDetails"
@@ -24,6 +26,7 @@ export const Routing = () => {
       <Route element={<WidgetManager />}>
         <Route path="/reminders" element={<Reminders />} />
         <Route path="/opportunities" element={<Opportunities />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
 
       <Route path="/signin" element={<SignIn />} />
@@ -32,6 +35,7 @@ export const Routing = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/connect" element={<ConnectToSF />} />
       <Route path="/connecting" element={<ConnectingSF />} />
+      <Route path="/setup-integrations" element={<SetupIntegrations />} />
       <Route path="/chat" element={<ChatScreen />} />
       <Route path="/opportunity-details" element={<OpportunityDetails />} />
       <Route path="/resolve-opportunity" element={<SFOpportunityResolver />} />

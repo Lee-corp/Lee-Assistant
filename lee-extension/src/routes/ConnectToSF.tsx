@@ -51,7 +51,7 @@ export const ConnectToSF = () => {
           />
 
           <WideButton
-            onClick={() => navigate("/opportunities")}
+            onClick={() => navigate("/setup-integrations")}
             size="lg"
             variant="transparent"
             label="Skip for Now"

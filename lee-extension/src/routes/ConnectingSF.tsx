@@ -60,17 +60,17 @@ export const ConnectingSF = () => {
   }
 
   const handleFinished = () => {
-    navigate("/opportunities")
+    navigate("/setup-integrations")
   }
 
   const handleViewEarly = () => {
-    navigate("/opportunities")
+    navigate("/setup-integrations")
   }
 
   const handleSkipImport = () => {
     setError(null)
     resetSync()
-    navigate("/opportunities")
+    navigate("/setup-integrations")
   }
 
   useEffect(() => {

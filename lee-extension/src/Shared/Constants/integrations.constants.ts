@@ -1,0 +1,38 @@
+/**
+ * Display metadata for integrations managed by the user (Settings + onboarding).
+ *
+ * The source of truth for which integrations exist and whether they are
+ * available is the backend registry; this only provides presentation copy and
+ * a fallback for unknown keys.
+ */
+export interface IntegrationDisplayInfo {
+  label: string
+  description: string
+}
+
+export const INTEGRATION_DISPLAY: Record<string, IntegrationDisplayInfo> = {
+  modjo: {
+    label: "Modjo",
+    description:
+      "Enrich Lee with call recordings and AI-generated deal summaries."
+  },
+  attachments: {
+    label: "File Attachments",
+    description:
+      "Attach files to your messages so Lee can use them as context."
+  },
+  ringover: {
+    label: "Ringover",
+    description:
+      "Add calling context from Ringover to your conversations with Lee."
+  },
+  email: {
+    label: "Email",
+    description: "Add email context to your conversations with Lee."
+  }
+}
+
+export const getIntegrationDisplay = (
+  key: string
+): IntegrationDisplayInfo =>
+  INTEGRATION_DISPLAY[key] ?? { label: key, description: "" }

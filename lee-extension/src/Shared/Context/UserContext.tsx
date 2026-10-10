@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { getUserInfo } from '~Shared/Api';
+import { getUserInfo, normalizeIntegration } from '~Shared/Api';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthContext } from './AuthContext';
-import type { User } from '~Shared/Types';
+import type { IntegrationInfo, User } from '~Shared/Types';
 
 export const useUserInfoState = () => {
   const { isAuthenticated } = useAuthContext();
@@ -26,11 +26,22 @@ export const useUserInfoState = () => {
     return data?.orgId ?? data?.org_id ?? null;
   }, [data]);
 
+  const integrations: IntegrationInfo[] = useMemo(() => {
+    const raw = data?.integrations ?? [];
+    return raw.map(normalizeIntegration);
+  }, [data]);
+
+  const hasCompletedOnboarding = useMemo(() => {
+    return data?.hasCompletedOnboarding ?? data?.has_completed_onboarding ?? false;
+  }, [data]);
+
   return {
     user: data,
     isConnectedToSF,
     SFInstanceUrl,
     orgId,
+    integrations,
+    hasCompletedOnboarding,
     isLoading,
     isFetching,
     error,
@@ -42,6 +53,8 @@ type UserContextData = {
   isConnectedToSF: boolean;
   SFInstanceUrl: string | null;
   orgId: string | null;
+  integrations: IntegrationInfo[];
+  hasCompletedOnboarding: boolean;
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
@@ -52,6 +65,8 @@ const defaultUserContext: UserContextData = {
   isConnectedToSF: false,
   SFInstanceUrl: null,
   orgId: null,
+  integrations: [],
+  hasCompletedOnboarding: false,
   isLoading: false,
   isFetching: false,
   error: null,

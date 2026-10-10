@@ -19,6 +19,7 @@ from lee_backend_v2.routers.opportunities import router as opportunities_router
 from lee_backend_v2.routers.chat import router as chat_router
 from lee_backend_v2.routers.reminders import router as reminders_router
 from lee_backend_v2.routers.modjo import router as modjo_router
+from lee_backend_v2.routers.integrations import router as integrations_router
 
 logger = logging.getLogger(__name__)
 limiter = Limiter(key_func=get_remote_address)
@@ -88,6 +89,7 @@ app.include_router(opportunities_router)
 app.include_router(chat_router)
 app.include_router(reminders_router)
 app.include_router(modjo_router)
+app.include_router(integrations_router)
 
 # Chat attachments (feature-flagged, default OFF — endpoints also 404 on their own)
 if _settings.chat_attachments.enabled:

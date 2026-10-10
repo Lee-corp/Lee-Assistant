@@ -5,12 +5,15 @@ import { useRouting } from '~Shared/Context/RoutingContext';
 export const Splash = () => {
   const { navigate } = useRouting();
   const { isAuthenticated, isValidating } = useAuthContext();
-  const { user, isLoading: isUserLoading } = useUserContext();
+  const { user, isLoading: isUserLoading, hasCompletedOnboarding } = useUserContext();
   
   useEffect(() => {
     if(!isValidating && !isUserLoading){
       if(user && !user.isConnectedToSF){
         navigate("/connect")
+      }
+      else if (isAuthenticated && user && !hasCompletedOnboarding) {
+        navigate("/setup-integrations");
       }
       else if (isAuthenticated) {
         navigate("/reminders");
@@ -18,7 +21,7 @@ export const Splash = () => {
         navigate("/signin");
       }  
     }
-  }, [isValidating, isUserLoading, isAuthenticated, user, navigate]);
+  }, [isValidating, isUserLoading, isAuthenticated, user, hasCompletedOnboarding, navigate]);
 
   return (
     <div className="flex justify-center items-center h-full max-w-full">

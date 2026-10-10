@@ -1,6 +1,7 @@
 import type { Opportunity } from "~Shared/Types"
 import { Icons, Avatar, Tag } from "~Shared/UI"
 import { logoResolver } from "~Shared/utils"
+import { useIntegrations } from "~Shared/Hooks"
 
 
 interface Props {
@@ -10,7 +11,8 @@ interface Props {
 
 export const OpportunityCard = ({ opportunity, onNavigate }: Props) => {
 
-  const hasModjoSynced = !!opportunity.modjo_deal_id;
+  const { isIntegrationActive } = useIntegrations();
+  const hasModjoSynced = !!opportunity.modjo_deal_id && isIntegrationActive('modjo');
 
   return (
     <div
