@@ -16,6 +16,11 @@ export const INTEGRATION_DISPLAY: Record<string, IntegrationDisplayInfo> = {
     description:
       "Enrich Lee with call recordings and AI-generated deal summaries."
   },
+  attachments: {
+    label: "File Attachments",
+    description:
+      "Attach files to your messages so Lee can use them as context."
+  },
   ringover: {
     label: "Ringover",
     description:

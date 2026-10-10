@@ -1,7 +1,7 @@
 """add user integrations, integration flags and onboarding completion
 
 Revision ID: b3f7c1a9d4e2
-Revises: 96e22ee0c947
+Revises: f3b8d5a2c7e9
 Create Date: 2026-10-09 12:00:00.000000
 
 """
@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import UUID
 
 # revision identifiers, used by Alembic.
 revision: str = 'b3f7c1a9d4e2'
-down_revision: Union[str, Sequence[str], None] = '96e22ee0c947'
+down_revision: Union[str, Sequence[str], None] = 'f3b8d5a2c7e9'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

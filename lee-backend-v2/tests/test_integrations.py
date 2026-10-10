@@ -1,4 +1,5 @@
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from lee_backend_v2.routers.integrations import router as integrations_router
 from lee_backend_v2.routers.modjo import router as modjo_router
+from lee_backend_v2.routers.chat_attachments import router as attachments_router
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import IntegrationFlag, IntegrationKey
 from lee_shared.services.integrations import (
@@ -36,6 +38,20 @@ def _authenticated_client(router) -> TestClient:
     return TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def _stub_settings(monkeypatch):
+    """Provide a settings stub so availability checks don't need load_settings().
+
+    Individual tests can re-patch ``get_settings`` to exercise other flag values.
+    """
+    from lee_shared.services import integrations as svc
+
+    monkeypatch.setattr(
+        svc, "get_settings",
+        lambda: SimpleNamespace(chat_attachments=SimpleNamespace(enabled=True)),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Registry / pure logic
 # ---------------------------------------------------------------------------
@@ -44,8 +60,9 @@ def test_registry_covers_all_integration_keys():
     assert set(INTEGRATIONS.keys()) == set(IntegrationKey)
 
 
-def test_modjo_available_ringover_and_email_coming_soon():
+def test_registry_availability_flags():
     assert INTEGRATIONS[IntegrationKey.modjo].coming_soon is False
+    assert INTEGRATIONS[IntegrationKey.attachments].coming_soon is False
     assert INTEGRATIONS[IntegrationKey.ringover].coming_soon is True
     assert INTEGRATIONS[IntegrationKey.email].coming_soon is True
 
@@ -68,6 +85,30 @@ def test_build_view_coming_soon_is_never_available():
     ringover = next(item for item in view if item["key"] == "ringover")
     assert ringover["is_available"] is False
     assert ringover["coming_soon"] is True
+
+
+def test_attachments_unavailable_when_platform_flag_off(monkeypatch):
+    from lee_shared.services import integrations as svc
+
+    monkeypatch.setattr(
+        svc, "get_settings",
+        lambda: SimpleNamespace(chat_attachments=SimpleNamespace(enabled=False)),
+    )
+    view = _build_view({}, {}, set(), None)
+    attachments = next(item for item in view if item["key"] == "attachments")
+    assert attachments["is_available"] is False
+
+
+def test_attachments_available_when_platform_flag_on(monkeypatch):
+    from lee_shared.services import integrations as svc
+
+    monkeypatch.setattr(
+        svc, "get_settings",
+        lambda: SimpleNamespace(chat_attachments=SimpleNamespace(enabled=True)),
+    )
+    view = _build_view({}, {}, set(), None)
+    attachments = next(item for item in view if item["key"] == "attachments")
+    assert attachments["is_available"] is True
 
 
 def test_set_integration_enabled_rejects_unknown_key():
@@ -225,3 +266,32 @@ def test_modjo_sync_forbidden_when_disabled(mock_read, mock_enabled):
     response = _authenticated_client(modjo_router).post("/modjo/sync/opp-1")
 
     assert response.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# Chat attachments endpoint gating
+# ---------------------------------------------------------------------------
+
+@patch(
+    "lee_backend_v2.routers.chat_attachments.get_enabled_integrations",
+    new_callable=AsyncMock,
+)
+@patch("lee_backend_v2.routers.chat_attachments.get_db_read_session")
+@patch("lee_backend_v2.routers.chat_attachments.get_settings")
+def test_attachments_forbidden_when_user_disabled(mock_settings, mock_read, mock_enabled):
+    from lee_shared.core.settings import ChatAttachmentsSettings
+
+    mock_settings.return_value = SimpleNamespace(
+        chat_attachments=ChatAttachmentsSettings(enabled=True)
+    )
+    mock_enabled.return_value = frozenset({"modjo"})  # attachments disabled for user
+    mock_read.return_value = _mock_ctx(AsyncMock())
+
+    response = _authenticated_client(attachments_router).post(
+        "/chat/messages/opp-1/attachments",
+        data={"query": "hello"},
+        files={"files": ("note.txt", b"hello world", "text/plain")},
+    )
+
+    assert response.status_code == 403
+    assert "disabled" in response.json()["detail"].lower()

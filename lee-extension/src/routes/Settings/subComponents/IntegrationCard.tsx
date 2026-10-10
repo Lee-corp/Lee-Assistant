@@ -6,6 +6,7 @@ import type { IntegrationInfo } from "~Shared/Types"
 
 const INTEGRATION_ICONS: Record<string, React.ReactNode> = {
   modjo: <Icons.Modjo className="w-5 h-5" />,
+  attachments: <Icons.Paperclip className="w-5 h-5" />,
   ringover: <Icons.Phone className="w-5 h-5" />,
   email: <Icons.Email className="w-5 h-5" />
 }

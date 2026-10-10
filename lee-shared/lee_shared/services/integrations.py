@@ -1,8 +1,9 @@
 """Integration registry and per-user/global integration settings.
 
-Single source of truth for which integrations exist (Modjo today, Ringover
-and email coming later), whether they are available for a user, and whether
-the user (or an admin, globally) has them enabled.
+Single source of truth for which integrations exist (Modjo and chat file
+attachments today; Ringover and email coming later), whether they are
+available for a user, and whether the user (or an admin, globally) has them
+enabled.
 
 The effective state of an integration for a user is:
 
@@ -10,8 +11,9 @@ The effective state of an integration for a user is:
 
 - ``global_flag``  : runtime kill switch managed from the admin app
                      (``integration_flags`` rows; absent row = enabled).
-- ``org_available``: entitlement check — org feature flag or org-scoped
-                     credentials (e.g. Modjo API key).
+- ``org_available``: entitlement check — org feature flag, org-scoped
+                     credentials (e.g. Modjo API key) or a platform deploy
+                     flag (e.g. chat attachments).
 - ``user_enabled`` : the user's own preference (``user_integrations`` rows;
                      absent row = registry default, enabled).
 
@@ -73,6 +75,9 @@ class IntegrationDefinition:
     default_enabled: bool = True
     coming_soon: bool = False
     org_feature: OrgFeatures | None = None
+    # When set, the integration is only available if the matching platform
+    # deploy flag is enabled (e.g. CHAT_ATTACHMENTS_ENABLED).
+    requires_chat_attachments: bool = False
 
 
 INTEGRATIONS: dict[IntegrationKey, IntegrationDefinition] = {
@@ -81,6 +86,12 @@ INTEGRATIONS: dict[IntegrationKey, IntegrationDefinition] = {
         label="Modjo",
         description="Enrich Lee with call recordings and AI-generated deal summaries.",
         org_feature=OrgFeatures.Modjo,
+    ),
+    IntegrationKey.attachments: IntegrationDefinition(
+        key=IntegrationKey.attachments,
+        label="File Attachments",
+        description="Attach files to your messages so Lee can use them as context.",
+        requires_chat_attachments=True,
     ),
     IntegrationKey.ringover: IntegrationDefinition(
         key=IntegrationKey.ringover,
@@ -139,6 +150,9 @@ def _is_org_available(
 ) -> bool:
     """Is the integration usable by this org (entitlements/credentials)?"""
     if definition.coming_soon:
+        return False
+
+    if definition.requires_chat_attachments and not get_settings().chat_attachments.enabled:
         return False
 
     if definition.org_feature is None:

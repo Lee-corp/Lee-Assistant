@@ -39,9 +39,10 @@ def test_list_integrations_defaults_to_enabled(mock_read, mock_flags):
     assert response.status_code == 200
     body = response.json()
     by_key = {item["key"]: item for item in body}
-    assert set(by_key) == {"modjo", "ringover", "email"}
+    assert set(by_key) == {"modjo", "attachments", "ringover", "email"}
     assert by_key["modjo"]["is_enabled"] is True
     assert by_key["modjo"]["coming_soon"] is False
+    assert by_key["attachments"]["coming_soon"] is False
     assert by_key["ringover"]["coming_soon"] is True
 
 

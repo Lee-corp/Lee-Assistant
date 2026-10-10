@@ -91,6 +91,11 @@ app.include_router(reminders_router)
 app.include_router(modjo_router)
 app.include_router(integrations_router)
 
+# Chat attachments (feature-flagged, default OFF — endpoints also 404 on their own)
+if _settings.chat_attachments.enabled:
+    from lee_backend_v2.routers.chat_attachments import router as chat_attachments_router
+    app.include_router(chat_attachments_router)
+
 
 @limiter.limit("10/minute")
 @app.get("/health")
