@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useState } from "react"
 
 import { BASE_URL } from "~Shared/Api"
-import { useAuthContext, useSync } from "~Shared/Context"
+import { useAuthContext, useSync, useUserContext } from "~Shared/Context"
 import { useRouting } from "~Shared/Context/RoutingContext"
 import { useSalesforceConnect } from "~Shared/Hooks"
 import { Icons, WideButton } from "~Shared/UI"
@@ -13,6 +13,7 @@ type SyncSteps = "authorizing" | "syncing" | "readyEarly" | "finished" | "error"
 export const ConnectingSF = () => {
   const { navigate, goBack } = useRouting()
   const { token } = useAuthContext()
+  const { hasCompletedOnboarding } = useUserContext()
   const {
     startSync,
     isSyncing,
@@ -24,6 +25,10 @@ export const ConnectingSF = () => {
     error: syncError,
     resetSync
   } = useSync()
+
+  // Existing users are already onboarded — don't route them through the
+  // integrations step again; only new users need to see it.
+  const nextRoute = hasCompletedOnboarding ? "/opportunities" : "/setup-integrations"
 
   const [error, setError] = useState<string | null>(null)
   const [syncStep, setSyncStep] = useState<SyncSteps>("authorizing")
@@ -60,17 +65,17 @@ export const ConnectingSF = () => {
   }
 
   const handleFinished = () => {
-    navigate("/setup-integrations")
+    navigate(nextRoute)
   }
 
   const handleViewEarly = () => {
-    navigate("/setup-integrations")
+    navigate(nextRoute)
   }
 
   const handleSkipImport = () => {
     setError(null)
     resetSync()
-    navigate("/setup-integrations")
+    navigate(nextRoute)
   }
 
   useEffect(() => {

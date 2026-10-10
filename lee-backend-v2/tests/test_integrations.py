@@ -295,3 +295,43 @@ def test_attachments_forbidden_when_user_disabled(mock_settings, mock_read, mock
 
     assert response.status_code == 403
     assert "disabled" in response.json()["detail"].lower()
+
+
+# ---------------------------------------------------------------------------
+# MEDDIC endpoint passes the integration gate
+# ---------------------------------------------------------------------------
+
+@patch("lee_backend_v2.routers.opportunities.handle_user_query", new_callable=AsyncMock)
+@patch(
+    "lee_backend_v2.routers.opportunities.get_enabled_integrations",
+    new_callable=AsyncMock,
+)
+@patch("lee_backend_v2.routers.opportunities.get_settings")
+@patch("lee_backend_v2.routers.opportunities.get_db_transaction_session")
+def test_meddic_passes_enabled_integrations(
+    mock_tx, mock_settings, mock_enabled, mock_handle
+):
+    from lee_backend_v2.routers.opportunities import router as opportunities_router
+
+    session = MagicMock()
+    result_row = MagicMock()
+    result_row.scalar_one.return_value = MagicMock()
+    session.execute = AsyncMock(return_value=result_row)
+    mock_tx.return_value = _mock_ctx(session)
+
+    mock_settings.return_value = SimpleNamespace()
+    mock_enabled.return_value = frozenset({"modjo"})  # e.g. attachments disabled
+
+    result = MagicMock()
+    result.output = "analysis"
+    mock_handle.return_value = result
+
+    response = _authenticated_client(opportunities_router).post(
+        "/opportunities/opp-1/meddic"
+    )
+
+    assert response.status_code == 200
+    # handle_user_query(prompt, deps) — the deps must carry the user's gate.
+    deps = mock_handle.await_args.args[1]
+    assert deps.enabled_integrations == frozenset({"modjo"})
+    assert deps.meddic_mode is True

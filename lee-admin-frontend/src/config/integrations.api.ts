@@ -1,14 +1,13 @@
-import axios, { type AxiosInstance } from 'axios';
-
-import { getAccessToken } from '@/hooks/use-auth';
+import { client } from '@/config/api/client.gen';
 
 /**
  * Admin integration feature flags API.
  *
- * These are the global runtime switches managed from the admin app. This
- * module mirrors the generated client's auth/baseURL setup; once the admin
- * backend is running it can be replaced by generated SDK calls via
- * `pnpm openapi`.
+ * Uses the shared client configured in `src/config/axios.config.ts` (base URL,
+ * auth token injection and 401 → clear tokens → /login handling) instead of a
+ * standalone axios instance, so session-expiry behaviour matches the rest of
+ * the admin app. Once the admin backend is running these calls can be replaced
+ * by generated SDK calls via `pnpm openapi`.
  */
 export interface AdminIntegration {
   key: string;
@@ -20,20 +19,8 @@ export interface AdminIntegration {
   updated_at: string | null;
 }
 
-const instance: AxiosInstance = axios.create({
-  baseURL: import.meta.env.BACKEND_URL || '/api',
-});
-
-instance.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) {
-    config.headers.set('Authorization', `Bearer ${token}`);
-  }
-  return config;
-});
-
 export async function listIntegrations(): Promise<AdminIntegration[]> {
-  const { data } = await instance.get<AdminIntegration[]>('/integrations');
+  const { data } = await client.instance.get<AdminIntegration[]>('/integrations');
   return data;
 }
 
@@ -41,8 +28,9 @@ export async function setIntegrationFlag(
   key: string,
   enabled: boolean,
 ): Promise<AdminIntegration> {
-  const { data } = await instance.put<AdminIntegration>(`/integrations/${key}`, {
-    enabled,
-  });
+  const { data } = await client.instance.put<AdminIntegration>(
+    `/integrations/${key}`,
+    { enabled },
+  );
   return data;
 }

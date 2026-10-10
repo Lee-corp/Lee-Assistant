@@ -1,4 +1,4 @@
-import { useAuthContext, useSync } from "~Shared/Context"
+import { useAuthContext, useSync, useUserContext } from "~Shared/Context"
 import { useRouting } from "~Shared/Context/RoutingContext"
 import { Icons, WideButton, PopupAlert } from "~Shared/UI"
 
@@ -6,6 +6,11 @@ export const ConnectToSF = () => {
   const { navigate } = useRouting()
   const { token } = useAuthContext()
   const { resetSync } = useSync()
+  const { hasCompletedOnboarding } = useUserContext()
+
+  // Existing users are already onboarded — don't route them through the
+  // integrations step again; only new users need to see it.
+  const nextRoute = hasCompletedOnboarding ? "/opportunities" : "/setup-integrations"
 
   const handleConnectToSalesforce = async () => {
     if (!token) {
@@ -51,7 +56,7 @@ export const ConnectToSF = () => {
           />
 
           <WideButton
-            onClick={() => navigate("/setup-integrations")}
+            onClick={() => navigate(nextRoute)}
             size="lg"
             variant="transparent"
             label="Skip for Now"
