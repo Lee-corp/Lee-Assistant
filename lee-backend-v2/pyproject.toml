@@ -10,6 +10,7 @@ dependencies = [
     "google-auth-oauthlib>=1.4.0",
     "greenlet>=3.3.2",
     "lee-shared",
+    "pypdf>=6.0.0",
 ]
 
 [tool.setuptools.packages.find]

@@ -1,10 +1,14 @@
 import React, { useState, useRef } from 'react';
 import { useAudioRecorder } from '~Shared/Hooks';
 import { transcribeAudio } from '~Shared/Api';
+import { useToast } from '~Shared/Context/ToastContext';
 import { Resizer } from '~Shared/UI/Resizer';
+import { useChatAttachments } from '~Shared/Attachments/useChatAttachments';
+import type { PendingAttachment } from '~Shared/Attachments/types';
 
 import {
-  AttachmentButton,
+  AttachmentPicker,
+  AttachmentChips,
   SendButton,
   VoiceRecordButton,
   RecordingControls
@@ -14,7 +18,7 @@ import { ModeButton } from './ChatInputComponents/ModeButton';
 type Mode = 'discuss' | 'todo';
 
 interface ChatInputProps {
-  onSendMessage: (message: string) => Promise<void>;
+  onSendMessage: (message: string, attachments?: PendingAttachment[]) => Promise<void>;
   onSwitchMode?: () => void;
   disabled: boolean;
   allowAttachments?: boolean;
@@ -34,6 +38,8 @@ export const ChatInput = ({
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [inputHeight, setInputHeight] = useState(120);
   const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useAudioRecorder();
+  const { attachments, addFiles, removeAttachment, clearAttachments } = useChatAttachments();
+  const { toast } = useToast();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleStopAndTranscribe = async () => {
@@ -58,6 +64,16 @@ export const ChatInput = ({
     setInput(event.target.value);
   };
 
+  const handleFilesSelected = (files: FileList) => {
+    const { rejected } = addFiles(files);
+    if (rejected.length > 0) {
+      toast({
+        message: rejected.map((r) => `${r.name}: ${r.reason}`).join(' • '),
+        type: 'error',
+      });
+    }
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
@@ -67,10 +83,14 @@ export const ChatInput = ({
 
   const handleFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (input.trim() && !disabled) {
+    const hasText = input.trim().length > 0;
+    const hasPendingAttachments = allowAttachments && attachments.length > 0;
+    if ((hasText || hasPendingAttachments) && !disabled) {
       const messageToSend = input.trim();
+      const attachmentsToSend = hasPendingAttachments ? attachments : [];
       setInput('');
-      await onSendMessage(messageToSend);
+      clearAttachments();
+      await onSendMessage(messageToSend, attachmentsToSend);
     }
   };
 
@@ -82,10 +102,18 @@ export const ChatInput = ({
     <div className="bg-white/80 backdrop-blur-sm border-t border-gray-200/50 flex flex-col relative z-20">
       <Resizer orientation="vertical" onResize={handleResize} className="-mt-1 absolute top-0 left-0 hover:bg-brand-indigo/10" />
       <div className="p-3 max-w-3xl mx-auto w-full">
+        {allowAttachments && (
+          <AttachmentChips attachments={attachments} onRemove={removeAttachment} />
+        )}
         <form onSubmit={handleFormSubmit} className="flex items-end space-x-3 max-w-3xl mx-auto w-full">
           <div className="flex flex-col gap-2">
             {allowModeSwitch && <ModeButton disabled={disabled} onClick={onSwitchMode || (() => {})} mode={mode} />}
-            {allowAttachments && <AttachmentButton disabled={disabled || isTranscribing || isRecording} />}
+            {allowAttachments && (
+              <AttachmentPicker
+                disabled={disabled || isTranscribing || isRecording}
+                onFilesSelected={handleFilesSelected}
+              />
+            )}
           </div>
 
           <div className="flex-1 relative">
@@ -130,7 +158,7 @@ export const ChatInput = ({
                 onClick={isRecording ? handleStopAndTranscribe : startRecording}
               />
 
-              <div className={`flex items-center transition-all duration-300 ease-out overflow-hidden ${input.trim() ? 'w-9 opacity-100 ml-1.5' : 'w-0 opacity-0 ml-0'}`}>
+              <div className={`flex items-center transition-all duration-300 ease-out overflow-hidden ${input.trim() || (allowAttachments && attachments.length > 0) ? 'w-9 opacity-100 ml-1.5' : 'w-0 opacity-0 ml-0'}`}>
                 <SendButton
                   disabled={disabled || isTranscribing || isRecording}
                   isLoading={disabled && !isRecording}

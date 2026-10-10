@@ -148,6 +148,8 @@ export interface ChatMessage {
   content: string,
   created_at?: string,
   buttons?: FollowUpButton[],
+  // Chat attachment fields (feature-flagged, see ~Shared/Attachments)
+  attachments?: { name: string, size?: number, type?: string }[],
   // Event message fields
   reminder_title?: string,
   reminder_description?: string | null,

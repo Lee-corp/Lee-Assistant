@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -180,6 +181,33 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+
+
+class ChatAttachment(Base):
+    """A file attached to a chat message.
+
+    Kept in its own table (instead of touching the `message` table) so the
+    attachments feature stays fully decoupled and can be disabled without
+    affecting existing chat persistence.
+    """
+
+    __tablename__ = "chat_attachments"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    message_id: Mapped[str] = mapped_column(ForeignKey("message.id"), nullable=False, index=True)
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversation.id"), nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String)
+    mime_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    # Text extracted from the file (what the agent actually sees), capped.
+    extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Raw bytes (capped by max_file_size_mb) so files can be re-served later.
+    data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    message: Mapped["Message"] = relationship()
+    conversation: Mapped["Conversation"] = relationship()
+
 
 class AgentRun(Base):
     __tablename__ = 'agent_run'

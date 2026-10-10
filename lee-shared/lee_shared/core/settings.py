@@ -47,6 +47,22 @@ class GoogleOAuthSettings(BaseModel):
     credentials_path: str = "google_oauth_credentials.json"
 
 
+class ChatAttachmentsSettings(BaseModel):
+    """Feature flags and limits for chat file attachments.
+
+    Disabled by default — the whole attachments feature (routes + UI)
+    can be turned on/off independently on backend and frontend.
+    """
+    enabled: bool = False
+    max_files: int = 5
+    max_file_size_mb: int = 10
+    allowed_extensions: str = (
+        "txt,md,csv,json,log,xml,html,htm,py,js,ts,tsx,jsx,yaml,yml,sql,pdf"
+    )
+    max_extract_chars_per_file: int = 30_000
+    max_extract_chars_total: int = 80_000
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_nested_delimiter='_', env_nested_max_split=1
@@ -68,6 +84,8 @@ class Settings(BaseSettings):
     email: EmailSettings = EmailSettings()
 
     google_oauth: GoogleOAuthSettings = GoogleOAuthSettings()
+
+    chat_attachments: ChatAttachmentsSettings = ChatAttachmentsSettings()
 
     logfire_token: Optional[str] = None
 

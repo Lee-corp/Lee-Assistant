@@ -11,6 +11,7 @@ interface MessagesListProps {
   onResolveConfirmation?: (decisions: Record<string, boolean>) => void;
   isResolvingConfirmation?: boolean;
   resolveConfirmationError?: string | null;
+  attachmentsByMessageId?: Record<string, { name: string }[]>;
 }
 
 const NewChatFallback = ({ onStartConversation, opportunityName, isLoading }: { onStartConversation: () => void, opportunityName: string, isLoading: boolean }) => {
@@ -54,6 +55,7 @@ export const MessagesList = ({
   onResolveConfirmation,
   isResolvingConfirmation = false,
   resolveConfirmationError = null,
+  attachmentsByMessageId,
 }: MessagesListProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
@@ -173,7 +175,7 @@ export const MessagesList = ({
 
               if (message.role === 'user') {
                 if (message.content === '[confirmation_resolved]') return null;
-                return <UserMessage key={messageKey} content={message.content} isVocal={message.isVocal} attachments={message.attachments} />;
+                return <UserMessage key={messageKey} content={message.content} isVocal={message.isVocal} attachments={message.attachments || attachmentsByMessageId?.[message.id]} />;
               } else if (message.role === 'error') {
                 return <ErrorMessage key={messageKey} message={message.content} retryAction={() => { }} />;
               } else if (message.role === 'system') {
