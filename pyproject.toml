@@ -15,4 +15,10 @@ members = [
 [dependency-groups]
 dev = [
     "pyinstaller>=6.19.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["lee-backend-v2", "lee-admin-backend", "lee-shared"]
+asyncio_mode = "auto"

@@ -7,6 +7,7 @@ from .single_opp import SingleOppCapability
 from .create_opp import CreateOppCapability
 from .reminder import ReminderCapability
 from .meddic import MeddicCapability
+from .knowledge_base import KnowledgeBaseCapability
 from ..dependencies import AgentDeps
 from lee_shared.core.config import get_settings
 
@@ -17,6 +18,7 @@ def get_capabilities() -> List[AbstractCapability[AgentDeps]]:
         CreateOppCapability('create_opp'),
         ReminderCapability(),
         MeddicCapability('meddic_analyst'),
+        KnowledgeBaseCapability(),
     ]
 
 __all__ = ['get_capabilities']

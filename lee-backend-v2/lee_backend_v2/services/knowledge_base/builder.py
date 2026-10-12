@@ -1,0 +1,119 @@
+import logging
+import re
+from typing import Any
+
+from pydantic_ai import AbstractToolset, FunctionToolset, PrefixedToolset
+from sqlalchemy import select
+
+from lee_shared.models import Opportunity
+from lee_shared.services.knowledge_base import (
+    build_mcp_toolset,
+    get_knowledge_base_configs,
+    http_retrieve,
+    provider_type_value,
+)
+
+from .recording import RecordingToolset, record_retrieval
+
+logger = logging.getLogger(__name__)
+
+
+def _slug(name: str | None) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", (name or "kb").lower()).strip("_")
+    return slug or "kb"
+
+
+async def load_opportunity_context(session: Any, opportunity_id: str | None) -> dict[str, Any]:
+    """Load the opportunity fields that can be referenced from a prompt template."""
+    if not opportunity_id:
+        return {}
+    opp = (
+        await session.execute(select(Opportunity).where(Opportunity.id == opportunity_id))
+    ).scalar_one_or_none()
+    if not opp:
+        return {}
+    return {
+        "opportunity_name": opp.name,
+        "client_name": opp.client_name,
+        "stage": opp.stage,
+        "description": opp.description,
+        "amount": opp.amount,
+        "type": opp.type,
+    }
+
+
+def _build_http_toolset(
+    integration: Any,
+    session: Any,
+    opportunity_id: str | None,
+    opportunity_ctx: dict[str, Any],
+) -> FunctionToolset:
+    config = integration.config or {}
+    toolset: FunctionToolset = FunctionToolset()
+
+    async def query_knowledge_base(query: str) -> str:
+        """Query the organization's internal knowledge base for information relevant to the given query."""
+        try:
+            docs = await http_retrieve(config, query, opportunity_ctx)
+            await record_retrieval(
+                session, opportunity_id, integration.name, "query_knowledge_base", {"query": query}, docs
+            )
+            if not docs:
+                return "No knowledge base results found."
+            return "\n\n".join(f"[{doc.title}]\n{doc.content}" for doc in docs)
+        except Exception as e:  # noqa: BLE001 - tool failures must not break the run
+            logger.exception("Knowledge base HTTP query failed: %s", e)
+            return "The knowledge base query failed."
+
+    toolset.add_function(query_knowledge_base, name=f"kb_{_slug(integration.name)}", docstring_format="auto")
+    return toolset
+
+
+async def build_knowledge_base_toolsets(
+    session: Any,
+    org_id: str | None,
+    opportunity_id: str | None = None,
+) -> list[AbstractToolset]:
+    """Build the agent toolsets for an organization's knowledge base integrations.
+
+    - ``mcp`` integrations expose every tool the server advertises (prefixed so
+      multiple integrations don't collide and can be identified).
+    - ``http_prompt`` integrations expose a single generated query tool.
+
+    All toolsets are wrapped so their results are recorded for the details view.
+    """
+    configs = await get_knowledge_base_configs(session, org_id)
+    if not configs:
+        return []
+
+    opportunity_ctx = await load_opportunity_context(session, opportunity_id)
+    toolsets: list[AbstractToolset] = []
+
+    for integration in configs:
+        try:
+            provider_type = provider_type_value(integration)
+            if provider_type == "mcp":
+                base = build_mcp_toolset(integration.config or {})
+                prefixed = PrefixedToolset(
+                    wrapped=base, prefix=f"kb_{_slug(integration.name)}"
+                )
+                toolsets.append(
+                    RecordingToolset(
+                        wrapped=prefixed,
+                        session=session,
+                        opportunity_id=opportunity_id,
+                        integration_name=integration.name,
+                    )
+                )
+            elif provider_type == "http_prompt":
+                toolsets.append(
+                    _build_http_toolset(integration, session, opportunity_id, opportunity_ctx)
+                )
+            else:
+                logger.warning("Unknown knowledge base provider type: %s", provider_type)
+        except Exception as e:  # noqa: BLE001 - one bad integration must not break the others
+            logger.exception(
+                "Failed to build knowledge base toolset for %s: %s", integration.name, e
+            )
+
+    return toolsets

@@ -53,7 +53,7 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
         
         docs_str = ""
         if docs:
-            docs_str = "\n    Associated Documents (e.g. Call Summaries):\n"
+            docs_str = "\n    Associated Documents / Knowledge Base Context:\n"
             for doc in docs:
                 docs_str += f"    --- Document: {doc.title} ---\n    {doc.content}\n\n"
 
