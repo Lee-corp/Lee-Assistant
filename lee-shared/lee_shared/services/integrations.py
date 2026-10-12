@@ -275,8 +275,12 @@ async def set_integration_enabled(
     """
     definition = _definition_for(key)
 
+    # Always resolve the user first: a missing user must surface as
+    # UserNotFoundError (mapped to 404 by the API) on both the enable and the
+    # disable path, never as an FK violation from the upsert below.
+    user, flag_rows, _, org_features = await _load_state(session, user_id)
+
     if enabled:
-        user, flag_rows, _, org_features = await _load_state(session, user_id)
         is_available = is_globally_enabled(flag_rows, key) and _is_org_available(
             definition, org_features, user.org_id
         )

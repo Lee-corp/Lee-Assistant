@@ -15,6 +15,7 @@ from lee_shared.services.integrations import (
     INTEGRATIONS,
     IntegrationUnavailableError,
     UnknownIntegrationError,
+    UserNotFoundError,
     _build_view,
     is_globally_enabled,
     set_integration_enabled,
@@ -335,3 +336,63 @@ def test_meddic_passes_enabled_integrations(
     deps = mock_handle.await_args.args[1]
     assert deps.enabled_integrations == frozenset({"modjo"})
     assert deps.meddic_mode is True
+
+
+# ---------------------------------------------------------------------------
+# Missing-user handling (review points 1 & 2)
+# ---------------------------------------------------------------------------
+
+def test_set_integration_enabled_missing_user_raises_on_disable():
+    """The disable path must validate the user too (not just the enable path)."""
+    session = MagicMock()
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None  # User row missing
+    session.execute = AsyncMock(return_value=result)
+
+    with pytest.raises(UserNotFoundError):
+        asyncio.run(set_integration_enabled(session, "ghost", "modjo", False))
+
+
+@patch(
+    "lee_backend_v2.routers.integrations.set_integration_enabled",
+    new_callable=AsyncMock,
+)
+@patch("lee_backend_v2.routers.integrations.get_db_transaction_session")
+def test_toggle_disable_missing_user_returns_404(mock_tx, mock_set):
+    mock_tx.return_value = _mock_ctx(AsyncMock())
+    mock_set.side_effect = UserNotFoundError("ghost")
+
+    response = _authenticated_client(integrations_router).put(
+        "/integrations/modjo", json={"enabled": False}
+    )
+
+    assert response.status_code == 404
+
+
+def test_missing_user_maps_to_404():
+    """A gating call that hits a missing user returns 404, not 500."""
+    from lee_backend_v2.errors import user_not_found_handler
+    from lee_backend_v2.routers.opportunities import router as opportunities_router
+
+    app = FastAPI()
+    app.include_router(opportunities_router)
+    app.dependency_overrides[get_current_user] = lambda: {"user_id": "ghost"}
+    app.add_exception_handler(UserNotFoundError, user_not_found_handler)
+
+    with (
+        patch(
+            "lee_backend_v2.routers.opportunities.get_enabled_integrations",
+            new=AsyncMock(side_effect=UserNotFoundError("ghost")),
+        ),
+        patch(
+            "lee_backend_v2.routers.opportunities.get_db_transaction_session",
+            return_value=_mock_ctx(AsyncMock()),
+        ),
+        patch(
+            "lee_backend_v2.routers.opportunities.get_settings",
+            return_value=SimpleNamespace(),
+        ),
+    ):
+        response = TestClient(app).post("/opportunities/opp-1/meddic")
+
+    assert response.status_code == 404

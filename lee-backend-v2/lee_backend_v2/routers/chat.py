@@ -605,13 +605,13 @@ async def send_message(
         result = await session.execute(stmt)
         user_opp = result.scalar_one_or_none()
 
-        enabled_integrations = await get_enabled_integrations(session, user_id)
+        if not user_opp:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="The current opportunity is not assigned to the current user.",
+            )
 
-    if not user_opp:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="The current opportunity is not assigned to the current user.",
-        )
+        enabled_integrations = await get_enabled_integrations(session, user_id)
 
     conversation_id: str | None = user_opp.conversation_id
 
