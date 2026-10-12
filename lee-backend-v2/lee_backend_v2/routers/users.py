@@ -30,7 +30,7 @@ async def get_user_info(current_user: dict = Depends(get_current_user)):
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        integrations = await resolve_integration_view(session, user_id)
+        integrations = await resolve_integration_view(session, user_id, user=user)
 
     return {
         "id": user.id,

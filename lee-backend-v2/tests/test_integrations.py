@@ -286,7 +286,14 @@ def test_attachments_forbidden_when_user_disabled(mock_settings, mock_read, mock
         chat_attachments=ChatAttachmentsSettings(enabled=True)
     )
     mock_enabled.return_value = frozenset({"modjo"})  # attachments disabled for user
-    mock_read.return_value = _mock_ctx(AsyncMock())
+
+    # Explicit result mock (rather than a bare AsyncMock) so no unawaited
+    # coroutine is left behind when the request finishes.
+    session = MagicMock()
+    ownership = MagicMock()
+    ownership.scalar_one_or_none.return_value = MagicMock()
+    session.execute = AsyncMock(return_value=ownership)
+    mock_read.return_value = _mock_ctx(session)
 
     response = _authenticated_client(attachments_router).post(
         "/chat/messages/opp-1/attachments",
@@ -396,3 +403,42 @@ def test_missing_user_maps_to_404():
         response = TestClient(app).post("/opportunities/opp-1/meddic")
 
     assert response.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Modjo secrets file is cached (review finding 1)
+# ---------------------------------------------------------------------------
+
+def test_modjo_keys_file_is_read_once(monkeypatch, tmp_path):
+    import json as _json
+
+    from lee_shared.services import integrations as svc
+
+    secrets = tmp_path / "modjo_keys.json"
+    secrets.write_text(_json.dumps({"org-1": "secret"}))
+
+    monkeypatch.setattr(
+        svc, "get_settings", lambda: SimpleNamespace(modjo_secrets_path=str(secrets))
+    )
+    svc._modjo_keys_cache.clear()
+
+    reads = {"n": 0}
+    real_load = _json.load
+
+    def counting_load(f):
+        reads["n"] += 1
+        return real_load(f)
+
+    monkeypatch.setattr(svc.json, "load", counting_load)
+
+    assert svc._org_has_modjo_api_key("org-1") is True
+    assert svc._org_has_modjo_api_key("org-1") is True
+    assert reads["n"] == 1  # second call served from the mtime-keyed cache
+
+    # Unknown orgs and a missing file are handled without re-reading.
+    assert svc._org_has_modjo_api_key("org-unknown") is False
+    monkeypatch.setattr(
+        svc, "get_settings", lambda: SimpleNamespace(modjo_secrets_path=str(tmp_path / "nope.json"))
+    )
+    assert svc._org_has_modjo_api_key("org-1") is False
+    assert reads["n"] == 1

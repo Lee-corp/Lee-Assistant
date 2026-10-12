@@ -5,8 +5,13 @@ import {
   getIntegrations,
   setIntegrationEnabled
 } from "~Shared/Api"
-import { useAuthContext } from "~Shared/Context"
+import { INTEGRATION_DISPLAY } from "~Shared/Constants"
+import { useAuthContext, useUserContext } from "~Shared/Context"
 import type { IntegrationInfo } from "~Shared/Types"
+
+// Integrations the UI knows about. For these we fail closed while the server
+// state is still unknown, so a disabled integration can never briefly render.
+const KNOWN_INTEGRATION_KEYS = new Set(Object.keys(INTEGRATION_DISPLAY))
 
 export interface IntegrationsLogic {
   integrations: IntegrationInfo[]
@@ -26,9 +31,14 @@ export interface IntegrationsLogic {
 
 export const useIntegrations = (): IntegrationsLogic => {
   const { isAuthenticated } = useAuthContext()
+  const { integrations: contextIntegrations } = useUserContext()
   const queryClient = useQueryClient()
 
-  const { data, isLoading, isError } = useQuery({
+  const {
+    data,
+    isLoading: isQueryLoading,
+    isError: isQueryError
+  } = useQuery({
     queryKey: ["integrations"],
     queryFn: getIntegrations,
     enabled: isAuthenticated
@@ -51,21 +61,30 @@ export const useIntegrations = (): IntegrationsLogic => {
     }
   })
 
-  const integrations = data ?? []
+  // The dedicated query is authoritative; the integrations already fetched by
+  // /users/info (needed for auth anyway) are a fallback so gating stays correct
+  // without waiting on a second request.
+  const integrations = data && data.length > 0 ? data : contextIntegrations
+  const hasServerState = integrations.length > 0
 
   const find = (key: string) => integrations.find((item) => item.key === key)
 
-  // Fail-open defaults: unknown integrations are treated as enabled/available
-  // so the UI never hides something because settings failed to load.
-  const isIntegrationEnabled = (key: string) => find(key)?.isEnabled ?? true
-  const isIntegrationAvailable = (key: string) => find(key)?.isAvailable ?? true
+  // Unknown keys stay enabled (fail-open for future integrations); known keys
+  // fail closed until we have server state.
+  const isUnknownActive = (key: string) =>
+    !(KNOWN_INTEGRATION_KEYS.has(key) && !hasServerState)
+
+  const isIntegrationEnabled = (key: string) =>
+    find(key)?.isEnabled ?? isUnknownActive(key)
+  const isIntegrationAvailable = (key: string) =>
+    find(key)?.isAvailable ?? isUnknownActive(key)
   const isIntegrationActive = (key: string) =>
     isIntegrationEnabled(key) && isIntegrationAvailable(key)
 
   return {
     integrations,
-    isLoading,
-    isError,
+    isLoading: isQueryLoading && !hasServerState,
+    isError: isQueryError && !hasServerState,
     isIntegrationEnabled,
     isIntegrationAvailable,
     isIntegrationActive,

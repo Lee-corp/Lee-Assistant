@@ -28,6 +28,9 @@ export const SetupIntegrations = () => {
   const finish = async () => {
     try {
       await completeOnboarding()
+    } catch (error) {
+      // Non-fatal: the user still moves on; the step is re-offered on next login.
+      console.error("Failed to complete onboarding", error)
     } finally {
       navigate("/opportunities")
     }

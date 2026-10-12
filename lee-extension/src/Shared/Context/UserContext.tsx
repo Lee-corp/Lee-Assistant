@@ -32,7 +32,11 @@ export const useUserInfoState = () => {
   }, [data]);
 
   const hasCompletedOnboarding = useMemo(() => {
-    return data?.hasCompletedOnboarding ?? data?.has_completed_onboarding ?? false;
+    // Not loaded yet, or the field is absent (older backend / transient error):
+    // treat the user as already onboarded so they aren't funneled through the
+    // setup step. A real `false` from the backend still routes new users in.
+    if (!data) return true;
+    return data?.hasCompletedOnboarding ?? data?.has_completed_onboarding ?? true;
   }, [data]);
 
   return {

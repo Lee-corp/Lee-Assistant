@@ -132,17 +132,39 @@ def _org_has_modjo_api_key(org_id: str | None) -> bool:
     if not org_id:
         return False
 
+    return bool(_load_modjo_keys().get(org_id))
+
+
+# Cache the Modjo secrets file, keyed on path → (mtime, keys). The file only
+# changes when ops rotate keys, so this avoids a synchronous read + JSON parse
+# on every gating request (chat, MEDDIC, Modjo, /integrations, /users/info).
+_modjo_keys_cache: dict[str, tuple[float, dict]] = {}
+
+
+def _load_modjo_keys() -> dict:
     secrets_path = Path(get_settings().modjo_secrets_path)
-    if not secrets_path.exists():
-        return False
+    try:
+        mtime = secrets_path.stat().st_mtime
+    except OSError:
+        # A missing/unreadable file is the normal case for orgs without Modjo;
+        # don't log on every request.
+        _modjo_keys_cache.pop(str(secrets_path), None)
+        return {}
+
+    cache_key = str(secrets_path)
+    cached = _modjo_keys_cache.get(cache_key)
+    if cached is not None and cached[0] == mtime:
+        return cached[1]
 
     try:
         with open(secrets_path, "r") as f:
             keys = json.load(f)
-        return bool(keys.get(org_id))
     except Exception as e:
         logger.error(f"Error loading Modjo keys: {e}")
-        return False
+        keys = {}
+
+    _modjo_keys_cache[cache_key] = (mtime, keys)
+    return keys
 
 
 def _is_org_available(
@@ -192,11 +214,12 @@ async def get_user_integration_rows(
 
 
 async def _load_state(
-    session: AsyncSession, user_id: str
+    session: AsyncSession, user_id: str, user: User | None = None
 ) -> tuple[User, dict[str, IntegrationFlag], dict[str, bool], set[str]]:
-    user = (
-        await session.execute(select(User).where(User.id == user_id))
-    ).scalar_one_or_none()
+    if user is None:
+        user = (
+            await session.execute(select(User).where(User.id == user_id))
+        ).scalar_one_or_none()
 
     if user is None:
         raise UserNotFoundError(user_id)
@@ -243,14 +266,19 @@ def _build_view(
     return view
 
 
-async def resolve_integration_view(session: AsyncSession, user_id: str) -> list[dict]:
-    """Merged per-user view of every integration (used by GET /integrations)."""
-    user, flag_rows, user_rows, org_features = await _load_state(session, user_id)
+async def resolve_integration_view(
+    session: AsyncSession, user_id: str, user: User | None = None
+) -> list[dict]:
+    """Merged per-user view of every integration (used by GET /integrations).
+
+    Pass ``user`` when the caller already loaded the row to skip a redundant query.
+    """
+    user, flag_rows, user_rows, org_features = await _load_state(session, user_id, user)
     return _build_view(flag_rows, user_rows, org_features, user.org_id)
 
 
 async def get_enabled_integrations(
-    session: AsyncSession, user_id: str
+    session: AsyncSession, user_id: str, user: User | None = None
 ) -> frozenset[str]:
     """Integration keys that are active for this user right now.
 
@@ -258,7 +286,7 @@ async def get_enabled_integrations(
     user's own preference (default enabled when no row exists). Used to gate
     agent context and JIT syncs on every chat request.
     """
-    user, flag_rows, user_rows, org_features = await _load_state(session, user_id)
+    user, flag_rows, user_rows, org_features = await _load_state(session, user_id, user)
     view = _build_view(flag_rows, user_rows, org_features, user.org_id)
     return frozenset(
         item["key"] for item in view if item["is_enabled"] and item["is_available"]
@@ -275,17 +303,22 @@ async def set_integration_enabled(
     """
     definition = _definition_for(key)
 
-    # Always resolve the user first: a missing user must surface as
-    # UserNotFoundError (mapped to 404 by the API) on both the enable and the
-    # disable path, never as an FK violation from the upsert below.
-    user, flag_rows, _, org_features = await _load_state(session, user_id)
-
     if enabled:
+        user, flag_rows, _, org_features = await _load_state(session, user_id)
         is_available = is_globally_enabled(flag_rows, key) and _is_org_available(
             definition, org_features, user.org_id
         )
         if not is_available:
             raise IntegrationUnavailableError(key)
+    else:
+        # Disabling needs no availability data, but still confirm the user
+        # exists so a stale token surfaces as UserNotFoundError (→ 404)
+        # instead of an FK violation from the upsert below.
+        exists = (
+            await session.execute(select(User.id).where(User.id == user_id))
+        ).scalar_one_or_none()
+        if exists is None:
+            raise UserNotFoundError(user_id)
 
     stmt = (
         pg_insert(UserIntegration)
