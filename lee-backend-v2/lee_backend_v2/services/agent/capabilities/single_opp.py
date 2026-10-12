@@ -48,12 +48,17 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
         raw_data_str = '\n'.join(formatted_raw_values)
         
         docs = (await ctx.deps.session.execute(
-            select(Document).where(Document.opportunity_id == opportunity_id)
+            select(Document).where(
+                Document.opportunity_id == opportunity_id,
+                # Knowledge base context is retrieved on the fly by the agent's
+                # kb_* tools, so it is not replayed here on every turn.
+                Document.document_type != "knowledge_base",
+            )
         )).scalars().all()
         
         docs_str = ""
         if docs:
-            docs_str = "\n    Associated Documents / Knowledge Base Context:\n"
+            docs_str = "\n    Associated Documents (e.g. Call Summaries):\n"
             for doc in docs:
                 docs_str += f"    --- Document: {doc.title} ---\n    {doc.content}\n\n"
 

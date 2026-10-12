@@ -44,7 +44,6 @@ async def load_opportunity_context(session: Any, opportunity_id: str | None) -> 
 
 def _build_http_toolset(
     integration: Any,
-    session: Any,
     opportunity_id: str | None,
     opportunity_ctx: dict[str, Any],
 ) -> FunctionToolset:
@@ -56,7 +55,7 @@ def _build_http_toolset(
         try:
             docs = await http_retrieve(config, query, opportunity_ctx)
             await record_retrieval(
-                session, opportunity_id, integration.name, "query_knowledge_base", {"query": query}, docs
+                opportunity_id, integration.name, "query_knowledge_base", {"query": query}, docs
             )
             if not docs:
                 return "No knowledge base results found."
@@ -100,14 +99,13 @@ async def build_knowledge_base_toolsets(
                 toolsets.append(
                     RecordingToolset(
                         wrapped=prefixed,
-                        session=session,
                         opportunity_id=opportunity_id,
                         integration_name=integration.name,
                     )
                 )
             elif provider_type == "http_prompt":
                 toolsets.append(
-                    _build_http_toolset(integration, session, opportunity_id, opportunity_ctx)
+                    _build_http_toolset(integration, opportunity_id, opportunity_ctx)
                 )
             else:
                 logger.warning("Unknown knowledge base provider type: %s", provider_type)

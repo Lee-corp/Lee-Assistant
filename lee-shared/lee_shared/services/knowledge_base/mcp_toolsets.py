@@ -2,6 +2,7 @@ import logging
 from typing import Any
 
 from lee_shared.schemas import KnowledgeBaseToolInfo
+from lee_shared.services.knowledge_base.config import validate_http_url
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,7 @@ def _build_client(config: dict[str, Any]):
     url = config.get("url")
     if not url:
         raise ValueError("mcp knowledge base config requires a 'url'")
+    validate_http_url(url)
 
     transport = (config.get("transport") or "streamable_http").lower()
     headers = config.get("headers") or None

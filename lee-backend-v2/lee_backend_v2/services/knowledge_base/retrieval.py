@@ -39,7 +39,6 @@ async def retrieve_context(
         try:
             results = await http_retrieve(integration.config or {}, query, opportunity_ctx)
             await record_retrieval(
-                session,
                 opportunity_id,
                 integration.name,
                 "query_knowledge_base",

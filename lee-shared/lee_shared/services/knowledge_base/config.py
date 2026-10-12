@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlparse
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +23,18 @@ async def get_knowledge_base_configs(
         )
     )
     return list(result.scalars().all())
+
+
+def validate_http_url(url: str) -> str:
+    """Ensure a provider URL is an absolute http(s) URL.
+
+    The URLs are admin-configured, but this bounds the server-side fetch surface
+    to http(s) and rejects relative/scheme-relative targets.
+    """
+    parsed = urlparse(url or "")
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Knowledge base url must be an absolute http(s) URL")
+    return url
 
 
 def provider_type_value(integration: OrganizationKnowledgeBase) -> str:

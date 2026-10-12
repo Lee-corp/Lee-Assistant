@@ -21,7 +21,8 @@ export const KnowledgeBaseSection = ({
 
   if (integrations.length === 0) return null;
 
-  const title = integrations[0]?.name ?? 'Knowledge Base';
+  const title =
+    integrations.length === 1 ? integrations[0].name : 'Knowledge Base';
   const hasContext = documents.length > 0;
   const combinedContent = documents
     .map((doc) => `**${doc.title}**\n\n${doc.content}`)

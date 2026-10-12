@@ -19,8 +19,10 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+# create_type=False so that op.create_table() does not re-emit CREATE TYPE for
+# this column; the type is created explicitly below.
 provider_type_enum = postgresql.ENUM(
-    'mcp', 'http_prompt', name='knowledge_base_provider_type'
+    'mcp', 'http_prompt', name='knowledge_base_provider_type', create_type=False
 )
 
 

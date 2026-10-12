@@ -5,6 +5,7 @@ from typing import Any
 import httpx
 
 from lee_shared.schemas import KnowledgeBaseDocument
+from lee_shared.services.knowledge_base.config import validate_http_url
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,7 @@ async def retrieve(
     url = config.get("url")
     if not url:
         raise ValueError("http_prompt knowledge base config requires a 'url'")
+    validate_http_url(url)
 
     method = (config.get("method") or "POST").upper()
     headers = config.get("headers") or {}

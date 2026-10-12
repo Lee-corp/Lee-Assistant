@@ -18,6 +18,7 @@ class KnowledgeBaseConfigCreate(KnowledgeBaseConfigBase):
 
 
 class KnowledgeBaseConfigUpdate(BaseModel):
+    org_id: str | None = None
     name: str | None = None
     provider_type: str | None = None
     enabled: bool | None = None

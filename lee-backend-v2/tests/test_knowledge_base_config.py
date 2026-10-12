@@ -4,6 +4,7 @@ from lee_shared.models import KnowledgeBaseProviderType
 from lee_shared.services.knowledge_base.config import (
     get_knowledge_base_configs,
     provider_type_value,
+    validate_http_url,
 )
 
 
@@ -48,3 +49,17 @@ def test_provider_type_value_handles_enum_and_string():
         provider_type_value(SimpleNamespace(provider_type="http_prompt"))
         == "http_prompt"
     )
+
+
+def test_validate_http_url_accepts_absolute_http():
+    assert validate_http_url("https://kb.example.com/query") == "https://kb.example.com/query"
+    assert validate_http_url("http://localhost:8080/mcp") == "http://localhost:8080/mcp"
+
+
+def test_validate_http_url_rejects_other_schemes():
+    for bad in ("file:///etc/passwd", "ftp://host/x", "/relative/path", "//host/x", ""):
+        try:
+            validate_http_url(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"expected ValueError for {bad!r}")
