@@ -22,7 +22,7 @@ from lee_shared.services.opportunity import (
     get_opportunity_by_salesforce_id as get_opportunity_by_sf_service,
     delete_opportunity as delete_opportunity_service,
 )
-from lee_shared.services.integrations import get_enabled_integrations
+from lee_shared.services.integrations import get_enabled_integrations_with_org
 from lee_backend_v2.services.opportunity import (
     create_opportunity as create_opportunity_service,
     update_opportunity as update_opportunity_service,
@@ -182,7 +182,7 @@ async def generate_meddic_analysis(
     settings = get_settings()
 
     async with get_db_transaction_session() as session:
-        enabled_integrations = await get_enabled_integrations(session, user_id)
+        enabled_integrations, org_id = await get_enabled_integrations_with_org(session, user_id)
 
         deps = AgentDeps(
             session=session,
@@ -190,6 +190,7 @@ async def generate_meddic_analysis(
             user_id=user_id,
             opportunity_id=opportunity_id,
             meddic_mode=True,
+            org_id=org_id,
             enabled_integrations=enabled_integrations,
         )
 

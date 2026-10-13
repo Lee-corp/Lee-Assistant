@@ -327,6 +327,12 @@ class SyncStatus(Base):
 
 class OrgFeatures(enum.Enum):
     Modjo = "modjo"
+    KnowledgeBase = "knowledge_base"
+
+
+class KnowledgeBaseProviderType(str, enum.Enum):
+    mcp = "mcp"
+    http_prompt = "http_prompt"
 
 
 class IntegrationKey(str, enum.Enum):
@@ -334,6 +340,7 @@ class IntegrationKey(str, enum.Enum):
     ringover = "ringover"
     email = "email"
     attachments = "attachments"
+    knowledge_base = "knowledge_base"
 
 
 class Organization(Base):
@@ -349,6 +356,33 @@ class Organization(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     users: Mapped[list["User"]] = relationship(back_populates="organization")
+
+
+class OrganizationKnowledgeBase(Base):
+    """A per-organization knowledge base integration.
+
+    ``provider_type`` selects the adapter used to talk to the knowledge base:
+    ``mcp`` for Model Context Protocol servers (their tools are exposed to the
+    agent) or ``http_prompt`` for a plain HTTP endpoint driven by a prompt.
+    ``config`` is provider-specific and intentionally schemaless so new
+    providers can be added without migrations.
+    """
+
+    __tablename__ = "organization_knowledge_bases"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    org_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    provider_type: Mapped[KnowledgeBaseProviderType] = mapped_column(
+        Enum(KnowledgeBaseProviderType, name="knowledge_base_provider_type"),
+        nullable=False,
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    config: Mapped[dict] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
 class UserIntegration(Base):

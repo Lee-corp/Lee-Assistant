@@ -93,6 +93,12 @@ INTEGRATIONS: dict[IntegrationKey, IntegrationDefinition] = {
         description="Attach files to your messages so Lee can use them as context.",
         requires_chat_attachments=True,
     ),
+    IntegrationKey.knowledge_base: IntegrationDefinition(
+        key=IntegrationKey.knowledge_base,
+        label="Knowledge Base",
+        description="Let Lee consult your organization's internal knowledge base during conversations.",
+        org_feature=OrgFeatures.KnowledgeBase,
+    ),
     IntegrationKey.ringover: IntegrationDefinition(
         key=IntegrationKey.ringover,
         label="Ringover",
@@ -286,11 +292,24 @@ async def get_enabled_integrations(
     user's own preference (default enabled when no row exists). Used to gate
     agent context and JIT syncs on every chat request.
     """
+    enabled, _ = await get_enabled_integrations_with_org(session, user_id, user)
+    return enabled
+
+
+async def get_enabled_integrations_with_org(
+    session: AsyncSession, user_id: str, user: User | None = None
+) -> tuple[frozenset[str], str | None]:
+    """Like :func:`get_enabled_integrations` but also returns the user's org id.
+
+    Callers that build ``AgentDeps`` can pass the org id along so organization
+    scoped tools (e.g. the knowledge base) don't need a second user lookup.
+    """
     user, flag_rows, user_rows, org_features = await _load_state(session, user_id, user)
     view = _build_view(flag_rows, user_rows, org_features, user.org_id)
-    return frozenset(
+    enabled = frozenset(
         item["key"] for item in view if item["is_enabled"] and item["is_available"]
     )
+    return enabled, user.org_id
 
 
 async def set_integration_enabled(

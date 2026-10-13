@@ -1,12 +1,16 @@
 
 from dataclasses import dataclass, field
 from typing import List, Any, Sequence
+import logging
 import time
 
 from pydantic_ai import Agent, RunContext, AgentRunResult, DeferredToolRequests
 
 from .dependencies import AgentDeps, get_model, model_name
 from .capabilities import get_capabilities
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -31,6 +35,35 @@ agent: Agent[AgentDeps, str | DeferredToolRequests] = Agent(  # type: ignore[no-
 )
 
 
+async def _resolve_knowledge_base_toolsets(deps: AgentDeps) -> list[Any]:
+    """Resolve the organization's knowledge base toolsets for this run.
+
+    Best-effort: any failure falls back to no knowledge base tools so the
+    conversation is never blocked.
+    """
+    try:
+        # Only attach knowledge base tools when the user (and org, and the
+        # global kill switch) have the integration active.
+        if "knowledge_base" not in deps.enabled_integrations:
+            return []
+
+        # Callers populate org_id when they build AgentDeps, so no extra lookup
+        # is needed here.
+        org_id = deps.org_id
+        if not org_id:
+            logger.debug("Skipping knowledge base toolsets: no org_id on AgentDeps")
+            return []
+
+        from ..knowledge_base import build_knowledge_base_toolsets
+
+        return await build_knowledge_base_toolsets(
+            deps.session, org_id, deps.opportunity_id
+        )
+    except Exception:  # noqa: BLE001 - knowledge base must never break the run
+        logger.exception("Failed to resolve knowledge base toolsets")
+        return []
+
+
 async def handle_user_query(
     user_text: str,
     deps: AgentDeps,
@@ -53,12 +86,19 @@ async def handle_user_query(
     agent_runs: List[AgentRunInfo] = []
     t0 = time.perf_counter()
 
+    # Attach the organization's knowledge base tools (MCP tools / HTTP query
+    # tool) for this run only. Context is therefore retrieved on the fly while
+    # the conversation is happening, not up front.
+    knowledge_base_toolsets = await _resolve_knowledge_base_toolsets(deps)
+    deps.has_knowledge_base = bool(knowledge_base_toolsets)
+
     agent_result = await agent.run(  # type: ignore[invalid-argument-type]
         user_text,
         model=get_model(),
         deps=deps,
         message_history=message_history,
         deferred_tool_results=deferred_tool_results,
+        toolsets=knowledge_base_toolsets or None,
     )
     agent_ms = int((time.perf_counter() - t0) * 1000)
     agent_runs.append(AgentRunInfo(

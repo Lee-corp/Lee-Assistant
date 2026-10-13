@@ -21,6 +21,11 @@ export const INTEGRATION_DISPLAY: Record<string, IntegrationDisplayInfo> = {
     description:
       "Attach files to your messages so Lee can use them as context."
   },
+  knowledge_base: {
+    label: "Knowledge Base",
+    description:
+      "Let Lee consult your organization's internal knowledge base during conversations."
+  },
   ringover: {
     label: "Ringover",
     description:

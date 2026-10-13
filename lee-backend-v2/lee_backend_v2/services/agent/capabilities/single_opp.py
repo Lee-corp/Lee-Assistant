@@ -47,7 +47,12 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
 
         raw_data_str = '\n'.join(formatted_raw_values)
         
-        docs_stmt = select(Document).where(Document.opportunity_id == opportunity_id)
+        docs_stmt = select(Document).where(
+            Document.opportunity_id == opportunity_id,
+            # Knowledge base context is retrieved on the fly by the agent's
+            # kb_* tools, so it is not replayed here on every turn.
+            Document.document_type != "knowledge_base",
+        )
 
         # Hide Modjo call summaries when the user disabled the integration
         # (or it is unavailable globally / for the org).

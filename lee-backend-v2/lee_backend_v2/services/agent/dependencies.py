@@ -27,6 +27,11 @@ class AgentDeps:
     opportunity_id: str | None = None
     meddic_mode: bool = False
     todo_mode: bool = False
+    org_id: str | None = None
+    # Set at run time once the organization's knowledge base toolsets have been
+    # resolved, so the knowledge base capability only advertises itself when it
+    # is actually available.
+    has_knowledge_base: bool = False
     enabled_integrations: frozenset[str] = _DEFAULT_ENABLED_INTEGRATIONS
 
 

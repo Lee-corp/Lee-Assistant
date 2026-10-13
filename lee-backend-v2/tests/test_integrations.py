@@ -274,7 +274,7 @@ def test_modjo_sync_forbidden_when_disabled(mock_read, mock_enabled):
 # ---------------------------------------------------------------------------
 
 @patch(
-    "lee_backend_v2.routers.chat_attachments.get_enabled_integrations",
+    "lee_backend_v2.routers.chat_attachments.get_enabled_integrations_with_org",
     new_callable=AsyncMock,
 )
 @patch("lee_backend_v2.routers.chat_attachments.get_db_read_session")
@@ -285,7 +285,7 @@ def test_attachments_forbidden_when_user_disabled(mock_settings, mock_read, mock
     mock_settings.return_value = SimpleNamespace(
         chat_attachments=ChatAttachmentsSettings(enabled=True)
     )
-    mock_enabled.return_value = frozenset({"modjo"})  # attachments disabled for user
+    mock_enabled.return_value = (frozenset({"modjo"}), "org-1")  # attachments disabled for user
 
     # Explicit result mock (rather than a bare AsyncMock) so no unawaited
     # coroutine is left behind when the request finishes.
@@ -311,7 +311,7 @@ def test_attachments_forbidden_when_user_disabled(mock_settings, mock_read, mock
 
 @patch("lee_backend_v2.routers.opportunities.handle_user_query", new_callable=AsyncMock)
 @patch(
-    "lee_backend_v2.routers.opportunities.get_enabled_integrations",
+    "lee_backend_v2.routers.opportunities.get_enabled_integrations_with_org",
     new_callable=AsyncMock,
 )
 @patch("lee_backend_v2.routers.opportunities.get_settings")
@@ -328,7 +328,7 @@ def test_meddic_passes_enabled_integrations(
     mock_tx.return_value = _mock_ctx(session)
 
     mock_settings.return_value = SimpleNamespace()
-    mock_enabled.return_value = frozenset({"modjo"})  # e.g. attachments disabled
+    mock_enabled.return_value = (frozenset({"modjo"}), "org-1")  # e.g. attachments disabled
 
     result = MagicMock()
     result.output = "analysis"
@@ -342,6 +342,7 @@ def test_meddic_passes_enabled_integrations(
     # handle_user_query(prompt, deps) — the deps must carry the user's gate.
     deps = mock_handle.await_args.args[1]
     assert deps.enabled_integrations == frozenset({"modjo"})
+    assert deps.org_id == "org-1"
     assert deps.meddic_mode is True
 
 
@@ -388,7 +389,7 @@ def test_missing_user_maps_to_404():
 
     with (
         patch(
-            "lee_backend_v2.routers.opportunities.get_enabled_integrations",
+            "lee_backend_v2.routers.opportunities.get_enabled_integrations_with_org",
             new=AsyncMock(side_effect=UserNotFoundError("ghost")),
         ),
         patch(
