@@ -3,12 +3,14 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from lee_shared.models import KnowledgeBaseProviderType
+
 
 class KnowledgeBaseConfigBase(BaseModel):
     """Shared fields for a knowledge base integration configuration."""
 
     name: str
-    provider_type: str  # "mcp" | "http_prompt"
+    provider_type: KnowledgeBaseProviderType
     enabled: bool = True
     config: dict[str, Any] = Field(default_factory=dict)
 
@@ -20,7 +22,7 @@ class KnowledgeBaseConfigCreate(KnowledgeBaseConfigBase):
 class KnowledgeBaseConfigUpdate(BaseModel):
     org_id: str | None = None
     name: str | None = None
-    provider_type: str | None = None
+    provider_type: KnowledgeBaseProviderType | None = None
     enabled: bool | None = None
     config: dict[str, Any] | None = None
 

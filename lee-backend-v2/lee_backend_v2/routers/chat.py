@@ -19,7 +19,7 @@ from lee_shared.core.config import get_settings
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Conversation, Message, User, Opportunity, UserOpportunity
 from lee_shared.schemas.message import EventMessageRead, MessageRead
-from lee_shared.services.integrations import get_enabled_integrations
+from lee_shared.services.integrations import get_enabled_integrations_with_org
 
 from lee_backend_v2.services.reminder import get_reminders_after_last_message
 
@@ -252,7 +252,7 @@ async def resolve_confirmation(
     # ── Load message history ───────────────────────────────────────────────
     message_history: list | None = None
     async with get_db_read_session() as session:
-        enabled_integrations = await get_enabled_integrations(session, user_id)
+        enabled_integrations, org_id = await get_enabled_integrations_with_org(session, user_id)
         raw_agent_msgs = await get_response_agent_messages(session, conversation_id)
         if raw_agent_msgs:
             message_history = list(deserialize_message_history(raw_agent_msgs))
@@ -286,6 +286,7 @@ async def resolve_confirmation(
             opportunity_id=opportunity_id,
             can_create=False,
             todo_mode=(body.mode == "todo"),
+            org_id=org_id,
             enabled_integrations=enabled_integrations,
         )
         pipeline_result: PipelineResult = await handle_user_query(
@@ -411,7 +412,7 @@ async def create_opp_message(
         session_data = user_sessions[conv_id]
 
         async with get_db_read_session() as session:
-            enabled_integrations = await get_enabled_integrations(session, user_id)
+            enabled_integrations, org_id = await get_enabled_integrations_with_org(session, user_id)
 
         async with get_db_transaction_session() as session:
             deps = AgentDeps(
@@ -419,6 +420,7 @@ async def create_opp_message(
                 settings=settings,
                 user_id=user_id,
                 can_create=True,
+                org_id=org_id,
                 enabled_integrations=enabled_integrations,
             )
             pipeline_result: PipelineResult = await handle_user_query(
@@ -482,7 +484,7 @@ async def create_opp_message(
         )
 
         async with get_db_read_session() as session:
-            enabled_integrations = await get_enabled_integrations(session, user_id)
+            enabled_integrations, org_id = await get_enabled_integrations_with_org(session, user_id)
 
         async with get_db_transaction_session() as session:
             deps = AgentDeps(
@@ -490,6 +492,7 @@ async def create_opp_message(
                 settings=settings,
                 user_id=user_id,
                 can_create=True,
+                org_id=org_id,
                 enabled_integrations=enabled_integrations,
             )
             pipeline_result = await handle_user_query(
@@ -611,7 +614,7 @@ async def send_message(
                 detail="The current opportunity is not assigned to the current user.",
             )
 
-        enabled_integrations = await get_enabled_integrations(session, user_id)
+        enabled_integrations, org_id = await get_enabled_integrations_with_org(session, user_id)
 
     conversation_id: str | None = user_opp.conversation_id
 
@@ -701,6 +704,7 @@ async def send_message(
             opportunity_id=opportunity_id,
             can_create=False,
             todo_mode=(body.mode == "todo"),
+            org_id=org_id,
             enabled_integrations=enabled_integrations,
         )
         pipeline_result: PipelineResult = await handle_user_query(

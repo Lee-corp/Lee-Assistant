@@ -14,17 +14,20 @@ import type { Opportunity } from '~Shared/Types';
  * only reads what has already been recorded; it does not fetch anything up
  * front.
  */
-export const useKnowledgeBase = (opportunity: Opportunity) => {
+export const useKnowledgeBase = (opportunity: Opportunity, enabled = true) => {
   const opportunityId = opportunity.id;
+  const isEnabled = enabled && !!opportunityId;
 
   const contextQuery = useQuery({
     queryKey: ['knowledge-base', opportunityId],
     queryFn: () => getKnowledgeBaseContext(opportunityId),
+    enabled: isEnabled,
   });
 
   const integrationsQuery = useQuery({
     queryKey: ['knowledge-base-integrations', opportunityId],
     queryFn: () => getKnowledgeBaseIntegrations(opportunityId),
+    enabled: isEnabled,
   });
 
   return {

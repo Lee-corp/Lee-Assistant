@@ -17,10 +17,14 @@ export const KnowledgeBaseSection = ({
   opportunity,
 }: KnowledgeBaseSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { documents, isLoading, integrations } = useKnowledgeBase(opportunity);
   const { isIntegrationActive } = useIntegrations();
+  const isKnowledgeBaseActive = isIntegrationActive('knowledge_base');
+  const { documents, isLoading, integrations } = useKnowledgeBase(
+    opportunity,
+    isKnowledgeBaseActive
+  );
 
-  if (!isIntegrationActive('knowledge_base')) return null;
+  if (!isKnowledgeBaseActive) return null;
   if (integrations.length === 0) return null;
 
   const title =

@@ -29,7 +29,7 @@ from lee_shared.models import (
     User,
     UserOpportunity,
 )
-from lee_shared.services.integrations import get_enabled_integrations
+from lee_shared.services.integrations import get_enabled_integrations_with_org
 
 from lee_backend_v2.services.agent import handle_user_query, PipelineResult, AgentDeps
 from lee_backend_v2.services.agent.confirmations import build_confirmation
@@ -168,7 +168,7 @@ async def send_message_with_attachments(
     # Per-user integration gate: file attachments may be enabled platform-wide
     # but disabled by this specific user in their settings.
     async with get_db_read_session() as session:
-        enabled_integrations = await get_enabled_integrations(session, user_id)
+        enabled_integrations, org_id = await get_enabled_integrations_with_org(session, user_id)
 
     if "attachments" not in enabled_integrations:
         raise HTTPException(
@@ -263,6 +263,7 @@ async def send_message_with_attachments(
             opportunity_id=opportunity_id,
             can_create=False,
             todo_mode=(mode == "todo"),
+            org_id=org_id,
             enabled_integrations=enabled_integrations,
         )
         pipeline_result: PipelineResult = await handle_user_query(

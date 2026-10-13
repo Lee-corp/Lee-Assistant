@@ -113,6 +113,27 @@ def test_create_knowledge_base():
     assert response.json()["name"] == "Merlin"
 
 
+def test_create_rejects_invalid_provider_type():
+    response = client.post(
+        "/knowledge-base",
+        json={
+            "org_id": "org-1",
+            "name": "Bad",
+            "provider_type": "carrier_pigeon",
+            "enabled": True,
+            "config": {},
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_update_rejects_invalid_provider_type():
+    response = client.put("/knowledge-base/cfg-1", json={"provider_type": "bogus"})
+
+    assert response.status_code == 422
+
+
 def test_test_mcp_lists_tools():
     from lee_shared.schemas import KnowledgeBaseToolInfo
 

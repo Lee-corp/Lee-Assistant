@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 from dataclasses import dataclass
@@ -17,14 +18,50 @@ MAX_QUERY_SNIPPET = 60
 _QUERY_ARG_KEYS = ("query", "q", "question", "search", "prompt")
 
 
+def _as_document_text(value: Any) -> str | None:
+    """Render a ``KnowledgeBaseDocument``-like value (model or dict) as text.
+
+    Returns ``None`` when the value does not look like a document so callers can
+    fall back to JSON/str rendering.
+    """
+    if hasattr(value, "model_dump"):
+        data = value.model_dump()
+    elif isinstance(value, dict):
+        data = value
+    else:
+        return None
+
+    if "content" not in data and "title" not in data:
+        return None
+
+    title = data.get("title") or ""
+    content = data.get("content") or ""
+    if title:
+        return f"[{title}]\n{content}"
+    return str(content)
+
+
 def _stringify(value: Any) -> str:
     if value is None:
         return ""
     if isinstance(value, str):
         return value
-    if isinstance(value, (dict, list)):
+    if isinstance(value, (list, tuple)):
+        parts = [_stringify(item) for item in value]
+        return "\n\n".join(part for part in parts if part)
+
+    document_text = _as_document_text(value)
+    if document_text is not None:
+        return document_text
+
+    if isinstance(value, dict):
         try:
             return json.dumps(value, ensure_ascii=False)
+        except TypeError:
+            return str(value)
+    if hasattr(value, "model_dump"):
+        try:
+            return json.dumps(value.model_dump(), ensure_ascii=False)
         except TypeError:
             return str(value)
     return str(value)
@@ -40,12 +77,19 @@ def _query_from_args(args: Any) -> str:
 
 
 def _title(integration_name: str, tool_name: str, args: Any) -> str:
-    """Build a title that distinguishes different queries against the same tool."""
+    """Build a title that distinguishes different queries against the same tool.
+
+    Short queries are shown verbatim; longer ones are truncated but get a hash
+    suffix so two queries sharing a prefix never collide in the de-dupe key.
+    """
     base = f"{integration_name}: {tool_name}"
     query = _query_from_args(args)
-    if query:
-        return f"{base} — {query[:MAX_QUERY_SNIPPET]}"
-    return base
+    if not query:
+        return base
+    if len(query) <= MAX_QUERY_SNIPPET:
+        return f"{base} — {query}"
+    digest = hashlib.sha1(query.encode("utf-8")).hexdigest()[:8]
+    return f"{base} — {query[:MAX_QUERY_SNIPPET]}…{digest}"
 
 
 async def record_retrieval(

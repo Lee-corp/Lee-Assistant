@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { LoadingState } from '@/components/shared/loading-state';
 import { ErrorState } from '@/components/shared/error-state';
 import { EmptyState } from '@/components/shared/empty-state';
+import { DeleteDialog } from '@/components/shared/delete-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -107,6 +108,7 @@ export default function KnowledgeBasePage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<KnowledgeBaseConfig | null>(null);
 
   const configsQuery = useQuery({
     queryKey: ['knowledge-base', orgFilter],
@@ -173,6 +175,7 @@ export default function KnowledgeBasePage() {
     },
     onSuccess: () => {
       toast.success('Integration deleted');
+      setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['knowledge-base'] });
     },
     onError: (error: Error) => toast.error(`Failed to delete: ${error.message}`),
@@ -324,7 +327,7 @@ export default function KnowledgeBasePage() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    onClick={() => deleteMutation.mutate(config.id)}
+                    onClick={() => setDeleteTarget(config)}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -468,6 +471,19 @@ export default function KnowledgeBasePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <DeleteDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete integration"
+        description={`This will permanently delete "${deleteTarget?.name ?? ''}". This action cannot be undone.`}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+        }}
+        isPending={deleteMutation.isPending}
+      />
     </div>
   );
 }

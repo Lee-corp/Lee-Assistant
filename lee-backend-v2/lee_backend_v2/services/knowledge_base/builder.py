@@ -23,6 +23,18 @@ def _slug(name: str | None) -> str:
     return slug or "kb"
 
 
+def _tool_prefix(integration: Any) -> str:
+    """Unique tool-name prefix for an integration.
+
+    Two integrations can share a display name (or slug to the same value), so a
+    stable discriminator derived from the config id is appended to avoid tool
+    name collisions when several integrations are attached in one run.
+    """
+    slug = _slug(getattr(integration, "name", None))
+    discriminator = _slug(str(getattr(integration, "id", "") or ""))[:8]
+    return f"kb_{slug}_{discriminator}" if discriminator else f"kb_{slug}"
+
+
 async def load_opportunity_context(session: Any, opportunity_id: str | None) -> dict[str, Any]:
     """Load the opportunity fields that can be referenced from a prompt template."""
     if not opportunity_id:
@@ -64,7 +76,7 @@ def _build_http_toolset(
             logger.exception("Knowledge base HTTP query failed: %s", e)
             return "The knowledge base query failed."
 
-    toolset.add_function(query_knowledge_base, name=f"kb_{_slug(integration.name)}", docstring_format="auto")
+    toolset.add_function(query_knowledge_base, name=_tool_prefix(integration), docstring_format="auto")
     return toolset
 
 
@@ -94,7 +106,7 @@ async def build_knowledge_base_toolsets(
             if provider_type == "mcp":
                 base = build_mcp_toolset(integration.config or {})
                 prefixed = PrefixedToolset(
-                    wrapped=base, prefix=f"kb_{_slug(integration.name)}"
+                    wrapped=base, prefix=_tool_prefix(integration)
                 )
                 toolsets.append(
                     RecordingToolset(

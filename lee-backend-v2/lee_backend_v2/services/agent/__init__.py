@@ -5,7 +5,6 @@ import logging
 import time
 
 from pydantic_ai import Agent, RunContext, AgentRunResult, DeferredToolRequests
-from sqlalchemy import select
 
 from .dependencies import AgentDeps, get_model, model_name
 from .capabilities import get_capabilities
@@ -48,15 +47,11 @@ async def _resolve_knowledge_base_toolsets(deps: AgentDeps) -> list[Any]:
         if "knowledge_base" not in deps.enabled_integrations:
             return []
 
+        # Callers populate org_id when they build AgentDeps, so no extra lookup
+        # is needed here.
         org_id = deps.org_id
-        if not org_id and deps.user_id:
-            from lee_shared.models import User
-
-            org_id = (
-                await deps.session.execute(select(User.org_id).where(User.id == deps.user_id))
-            ).scalar_one_or_none()
-
         if not org_id:
+            logger.debug("Skipping knowledge base toolsets: no org_id on AgentDeps")
             return []
 
         from ..knowledge_base import build_knowledge_base_toolsets

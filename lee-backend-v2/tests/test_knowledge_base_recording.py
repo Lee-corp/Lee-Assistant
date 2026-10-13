@@ -77,6 +77,42 @@ async def test_record_retrieval_distinguishes_queries():
     assert first.added[0].title != second.added[0].title
 
 
+async def test_record_retrieval_distinguishes_long_queries_with_shared_prefix():
+    prefix = "a" * 80
+    first = _FakeSession()
+    second = _FakeSession()
+    with _patch_session(first):
+        await recording.record_retrieval(
+            "opp-1", "Wiki", "search", {"query": prefix + "-one"}, "a"
+        )
+    with _patch_session(second):
+        await recording.record_retrieval(
+            "opp-1", "Wiki", "search", {"query": prefix + "-two"}, "b"
+        )
+
+    assert first.added[0].title != second.added[0].title
+
+
+async def test_record_retrieval_renders_knowledge_base_documents():
+    from lee_shared.schemas import KnowledgeBaseDocument
+
+    session = _FakeSession(existing=None)
+    docs = [
+        KnowledgeBaseDocument(title="Pricing", content="Enterprise tier costs X."),
+        KnowledgeBaseDocument(title="Security", content="SOC2 certified."),
+    ]
+    with _patch_session(session):
+        await recording.record_retrieval(
+            "opp-1", "Wiki", "query_knowledge_base", {"query": "pricing"}, docs
+        )
+
+    content = session.added[0].content
+    # Readable text, not a Python repr of the Pydantic models.
+    assert "KnowledgeBaseDocument(" not in content
+    assert "Enterprise tier costs X." in content
+    assert "SOC2 certified." in content
+
+
 async def test_record_retrieval_updates_existing_document():
     existing = SimpleNamespace(content="old")
     session = _FakeSession(existing=existing)
