@@ -77,6 +77,7 @@ CMD ["pnpx", "http-server", "--cors", "-o", "."]
 
 # Python services
 FROM ghcr.io/astral-sh/uv:alpine3.23 AS python-base-prod
+COPY .python-version .
 
 FROM python-base-prod AS python-build-prod
 WORKDIR /usr/src/app
@@ -84,7 +85,6 @@ COPY uv.lock pyproject.toml .
 COPY lee-shared/ lee-shared/
 COPY lee-backend-v2/ lee-backend-v2/
 COPY lee-admin-backend/ lee-admin-backend/
-RUN uv sync --locked
 RUN uv build lee-shared --wheel --out-dir /dist && \
     uv build lee-backend-v2 --wheel --out-dir /dist && \
     uv build lee-admin-backend --wheel --out-dir /dist

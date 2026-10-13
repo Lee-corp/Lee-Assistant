@@ -3,7 +3,6 @@ import { useConversationV2, useIntegrations } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { useToast } from '~Shared/Context/ToastContext';
 import { useQueryClient } from '@tanstack/react-query';
-import { CHAT_ATTACHMENTS_ENABLED } from '~Shared/Attachments/config';
 import type { PendingAttachment } from '~Shared/Attachments/types';
 
 import { OpportunityChatHeader } from './ChatScreen/OpportunityChatHeader';
@@ -140,7 +139,7 @@ export const ChatScreen = ({
               onSwitchMode={toggleMode}
               mode={mode}
               disabled={isInputDisabled}
-              allowAttachments={CHAT_ATTACHMENTS_ENABLED && isIntegrationActive('attachments')}
+              allowAttachments={isIntegrationActive('attachments')}
               allowModeSwitch
             />
           </>

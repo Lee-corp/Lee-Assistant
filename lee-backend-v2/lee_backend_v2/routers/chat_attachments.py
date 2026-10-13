@@ -1,16 +1,13 @@
 """
-Chat file attachments router (feature-flagged, default OFF).
+Chat file attachments router.
 
 Deliberately duplicates the flow of `send_message` in routers/chat.py so the
-existing JSON chat endpoint stays untouched. The router is only mounted when
-`settings.chat_attachments.enabled` is true (see main.py); each endpoint also
-double-checks the flag so the feature stays disabled even if the router ends
-up mounted unconditionally.
+existing JSON chat endpoint stays untouched. Availability is governed by the
+`attachments` integration gate (global admin flag + the user's preference).
 """
 
 import logging
 from datetime import datetime, timezone
-from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import Response
@@ -82,15 +79,15 @@ class ChatAttachmentRead(BaseModel):
 # Helpers
 # ------------------------------------------------------------------
 
-def _ensure_enabled() -> Any:
-    """Raise 404 unless the attachments feature flag is enabled."""
-    settings = get_settings()
-    if not settings.chat_attachments.enabled:
+async def _ensure_attachments_enabled(user_id: str) -> None:
+    """Block attachment access when the user has the integration disabled."""
+    async with get_db_read_session() as session:
+        enabled, _ = await get_enabled_integrations_with_org(session, user_id)
+    if "attachments" not in enabled:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Attachments are disabled.",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="File attachments are disabled in your settings.",
         )
-    return settings
 
 
 # ------------------------------------------------------------------
@@ -112,7 +109,7 @@ async def send_message_with_attachments(
     text, while the persisted user message stays the clean query text plus
     `ChatAttachment` rows.
     """
-    settings = _ensure_enabled()
+    settings = get_settings()
     user_id = current_user["user_id"]
 
     query_text = (query or "").strip()
@@ -322,8 +319,8 @@ async def get_conversation_attachments(
     current_user: dict = Depends(get_current_user),
 ):
     """List all attachments for a conversation (joined client-side with messages)."""
-    _ensure_enabled()
     user_id = current_user["user_id"]
+    await _ensure_attachments_enabled(user_id)
 
     async with get_db_read_session() as session:
         stmt = (
@@ -362,8 +359,8 @@ async def download_attachment(
     current_user: dict = Depends(get_current_user),
 ):
     """Download the raw bytes of an attachment (ownership-checked)."""
-    _ensure_enabled()
     user_id = current_user["user_id"]
+    await _ensure_attachments_enabled(user_id)
 
     async with get_db_read_session() as session:
         stmt = (

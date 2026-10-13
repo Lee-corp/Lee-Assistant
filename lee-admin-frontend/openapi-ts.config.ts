@@ -18,7 +18,12 @@ export default defineConfig({
       transformer: true,
       validator: true,
     },
-    '@hey-api/client-axios',
+    {
+      // Don't bake the codegen input URL (http://localhost:8002) into the
+      // generated client; the runtime base URL comes from axios.config.ts.
+      baseUrl: false,
+      name: '@hey-api/client-axios',
+    },
     {
       name: 'zod',
       dates: {

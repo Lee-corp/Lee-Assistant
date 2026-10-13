@@ -12,7 +12,7 @@ class DBSettings(BaseModel):
 
     @property
     def sync_url(self) -> str:
-        return f"postgresql://{self.username}:{self.password}@{self.host}:{self.port}/{self.name}"
+        return f"postgresql+psycopg://{self.username}:{self.password}@{self.host}:{self.port}/{self.name}"
 
     def __str__(self) -> str:
         return f"postgresql+asyncpg://{self.username}:{self.password}@{self.host}:{self.port}/{self.name}"
@@ -48,12 +48,11 @@ class GoogleOAuthSettings(BaseModel):
 
 
 class ChatAttachmentsSettings(BaseModel):
-    """Feature flags and limits for chat file attachments.
+    """Limits for chat file attachments.
 
-    Disabled by default — the whole attachments feature (routes + UI)
-    can be turned on/off independently on backend and frontend.
+    Availability is governed by the ``attachments`` integration (global admin
+    flag + the user's own preference); only the file limits live here.
     """
-    enabled: bool = False
     max_files: int = 5
     max_file_size_mb: int = 10
     allowed_extensions: str = (

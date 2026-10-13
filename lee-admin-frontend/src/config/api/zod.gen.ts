@@ -73,6 +73,19 @@ export const zAdminDocumentUpdate = z.object({
 });
 
 /**
+ * AdminIntegrationStatus
+ */
+export const zAdminIntegrationStatus = z.object({
+    key: z.string(),
+    label: z.string(),
+    description: z.string(),
+    is_enabled: z.boolean(),
+    coming_soon: z.boolean(),
+    updated_by: z.string().nullish(),
+    updated_at: z.iso.datetime({ local: true }).nullish()
+});
+
+/**
  * AdminListResponse[AdminAgentRunRead]
  */
 export const zAdminListResponseAdminAgentRunRead = z.object({
@@ -239,6 +252,96 @@ export const zAdminListResponseDocumentRead = z.object({
     total: z.int(),
     limit: z.int(),
     offset: z.int()
+});
+
+/**
+ * IntegrationFlagUpdate
+ */
+export const zIntegrationFlagUpdate = z.object({
+    enabled: z.boolean()
+});
+
+/**
+ * KnowledgeBaseDocument
+ *
+ * A snippet retrieved from a knowledge base.
+ */
+export const zKnowledgeBaseDocument = z.object({
+    title: z.string(),
+    content: z.string(),
+    source: z.string().nullish()
+});
+
+/**
+ * KnowledgeBaseProviderType
+ */
+export const zKnowledgeBaseProviderType = z.enum(['mcp', 'http_prompt']);
+
+/**
+ * KnowledgeBaseConfigCreate
+ */
+export const zKnowledgeBaseConfigCreate = z.object({
+    name: z.string(),
+    provider_type: zKnowledgeBaseProviderType,
+    enabled: z.boolean().optional().default(true),
+    config: z.record(z.string(), z.unknown()).optional(),
+    org_id: z.string()
+});
+
+/**
+ * KnowledgeBaseConfigRead
+ */
+export const zKnowledgeBaseConfigRead = z.object({
+    name: z.string(),
+    provider_type: zKnowledgeBaseProviderType,
+    enabled: z.boolean().optional().default(true),
+    config: z.record(z.string(), z.unknown()).optional(),
+    id: z.string(),
+    org_id: z.string(),
+    created_at: z.iso.datetime({ local: true }),
+    updated_at: z.iso.datetime({ local: true })
+});
+
+/**
+ * AdminListResponse[KnowledgeBaseConfigRead]
+ */
+export const zAdminListResponseKnowledgeBaseConfigRead = z.object({
+    data: z.array(zKnowledgeBaseConfigRead),
+    total: z.int(),
+    limit: z.int(),
+    offset: z.int()
+});
+
+/**
+ * KnowledgeBaseConfigUpdate
+ */
+export const zKnowledgeBaseConfigUpdate = z.object({
+    org_id: z.string().nullish(),
+    name: z.string().nullish(),
+    provider_type: zKnowledgeBaseProviderType.nullish(),
+    enabled: z.boolean().nullish(),
+    config: z.record(z.string(), z.unknown()).nullish()
+});
+
+/**
+ * KnowledgeBaseToolInfo
+ *
+ * A single tool exposed by a knowledge base provider (e.g. an MCP server).
+ */
+export const zKnowledgeBaseToolInfo = z.object({
+    name: z.string(),
+    description: z.string().nullish()
+});
+
+/**
+ * KnowledgeBaseTestResult
+ */
+export const zKnowledgeBaseTestResult = z.object({
+    ok: z.boolean(),
+    provider_type: z.string(),
+    tools: z.array(zKnowledgeBaseToolInfo).optional(),
+    sample: z.array(zKnowledgeBaseDocument).optional(),
+    error: z.string().nullish()
 });
 
 /**
@@ -438,6 +541,39 @@ export const zAdminAccountUpdate = z.object({
  */
 export const zAdminListResponseAdminAccountRead = z.object({
     data: z.array(zAdminAccountRead),
+    total: z.int(),
+    limit: z.int(),
+    offset: z.int()
+});
+
+/**
+ * AdminOrganizationUserRead
+ *
+ * A user belonging to an organization (read-only membership view).
+ */
+export const zAdminOrganizationUserRead = z.object({
+    id: z.string(),
+    first_name: z.string().nullish(),
+    last_name: z.string().nullish(),
+    username: z.string().nullish(),
+    email: z.string().nullish(),
+    role: zUserRole.nullish()
+});
+
+/**
+ * AdminOrganizationRead
+ */
+export const zAdminOrganizationRead = z.object({
+    id: z.string(),
+    name: z.string(),
+    users: z.array(zAdminOrganizationUserRead).optional().default([])
+});
+
+/**
+ * AdminListResponse[AdminOrganizationRead]
+ */
+export const zAdminListResponseAdminOrganizationRead = z.object({
+    data: z.array(zAdminOrganizationRead),
     total: z.int(),
     limit: z.int(),
     offset: z.int()
@@ -942,6 +1078,120 @@ export const zGetAgentRunAgentRunsAgentRunIdGetQuery = z.object({
  * Successful Response
  */
 export const zGetAgentRunAgentRunsAgentRunIdGetResponse = zAdminAgentRunDetail;
+
+export const zListKnowledgeBasesKnowledgeBaseGetQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(20),
+    offset: z.int().gte(0).optional().default(0),
+    org_id: z.string().nullish(),
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListKnowledgeBasesKnowledgeBaseGetResponse = zAdminListResponseKnowledgeBaseConfigRead;
+
+export const zCreateKnowledgeBaseKnowledgeBasePostBody = zKnowledgeBaseConfigCreate;
+
+export const zCreateKnowledgeBaseKnowledgeBasePostQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateKnowledgeBaseKnowledgeBasePostResponse = zKnowledgeBaseConfigRead;
+
+export const zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeletePath = z.object({
+    config_id: z.string()
+});
+
+export const zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponse = z.void();
+
+export const zGetKnowledgeBaseKnowledgeBaseConfigIdGetPath = z.object({
+    config_id: z.string()
+});
+
+export const zGetKnowledgeBaseKnowledgeBaseConfigIdGetQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetKnowledgeBaseKnowledgeBaseConfigIdGetResponse = zKnowledgeBaseConfigRead;
+
+export const zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutBody = zKnowledgeBaseConfigUpdate;
+
+export const zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutPath = z.object({
+    config_id: z.string()
+});
+
+export const zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponse = zKnowledgeBaseConfigRead;
+
+export const zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostPath = z.object({
+    config_id: z.string()
+});
+
+export const zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponse = zKnowledgeBaseTestResult;
+
+export const zListOrganizationsOrganizationsGetQuery = z.object({
+    limit: z.int().gte(1).lte(500).optional().default(100),
+    offset: z.int().gte(0).optional().default(0),
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListOrganizationsOrganizationsGetResponse = zAdminListResponseAdminOrganizationRead;
+
+export const zListIntegrationsIntegrationsGetQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Response List Integrations Integrations Get
+ *
+ * Successful Response
+ */
+export const zListIntegrationsIntegrationsGetResponse = z.array(zAdminIntegrationStatus);
+
+export const zSetIntegrationFlagIntegrationsIntegrationKeyPutBody = zIntegrationFlagUpdate;
+
+export const zSetIntegrationFlagIntegrationsIntegrationKeyPutPath = z.object({
+    integration_key: z.string()
+});
+
+export const zSetIntegrationFlagIntegrationsIntegrationKeyPutQuery = z.object({
+    auth_token: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zSetIntegrationFlagIntegrationsIntegrationKeyPutResponse = zAdminIntegrationStatus;
 
 /**
  * Response Health Health Get

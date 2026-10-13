@@ -9,11 +9,11 @@ export const Splash = () => {
   
   useEffect(() => {
     if(!isValidating && !isUserLoading){
-      if(user && !user.isConnectedToSF){
-        navigate("/connect")
-      }
-      else if (isAuthenticated && user && !hasCompletedOnboarding) {
+      if (isAuthenticated && user && !hasCompletedOnboarding) {
         navigate("/setup-integrations");
+      }
+      else if(user && !user.isConnectedToSF){
+        navigate("/connect")
       }
       else if (isAuthenticated) {
         navigate("/reminders");

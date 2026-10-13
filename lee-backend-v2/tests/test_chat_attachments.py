@@ -1,5 +1,5 @@
 """
-Tests for the (flag-gated) chat attachments feature.
+Tests for the chat attachments feature.
 
 Service-level unit tests (validation / extraction / agent-text building) and
 router-level API tests using TestClient with mocked DB + agent dependencies,
@@ -31,13 +31,11 @@ from lee_backend_v2.services.chat_attachments import (
 # Test helpers
 # ------------------------------------------------------------------
 
-ATTACHMENTS_SETTINGS = ChatAttachmentsSettings(enabled=True)
+ATTACHMENTS_SETTINGS = ChatAttachmentsSettings()
 
 
-def make_settings(enabled: bool = True, **overrides) -> SimpleNamespace:
-    kwargs = {"enabled": enabled}
-    kwargs.update(overrides)
-    return SimpleNamespace(chat_attachments=ChatAttachmentsSettings(**kwargs))
+def make_settings(**overrides) -> SimpleNamespace:
+    return SimpleNamespace(chat_attachments=ChatAttachmentsSettings(**overrides))
 
 
 def make_upload(filename: str, content: bytes, content_type: str = "text/plain"):
@@ -224,24 +222,6 @@ def test_build_agent_text_truncates_to_total_budget():
 
 
 # ------------------------------------------------------------------
-# Router: feature flag
-# ------------------------------------------------------------------
-
-def test_attachments_disabled_returns_404():
-    with patch.object(chat_attachments, "get_settings", return_value=make_settings(enabled=False)):
-        response = client.post(
-            "/chat/messages/opp-1/attachments",
-            data={"query": "hi"},
-            files={"files": ("note.txt", b"hello", "text/plain")},
-        )
-        assert response.status_code == 404
-        assert "disabled" in response.json()["detail"].lower()
-
-        response = client.get("/chat/attachments/opp-1")
-        assert response.status_code == 404
-
-
-# ------------------------------------------------------------------
 # Router: validation happens before any DB access
 # ------------------------------------------------------------------
 
@@ -363,9 +343,10 @@ def test_send_message_not_assigned_opportunity(mock_db_read, mock_get_settings):
 # Router: listing attachments
 # ------------------------------------------------------------------
 
+@patch.object(chat_attachments, "get_enabled_integrations_with_org", new_callable=AsyncMock, return_value=(frozenset({"attachments"}), "org-1"))
 @patch.object(chat_attachments, "get_settings", return_value=make_settings())
 @patch.object(chat_attachments, "get_db_read_session")
-def test_get_attachments_returns_rows(mock_db_read, mock_get_settings):
+def test_get_attachments_returns_rows(mock_db_read, mock_get_settings, mock_enabled):
     user_opp = MagicMock()
     user_opp.conversation_id = "conv-1"
     attachment = SimpleNamespace(
@@ -402,9 +383,10 @@ def test_get_attachments_returns_rows(mock_db_read, mock_get_settings):
     ]
 
 
+@patch.object(chat_attachments, "get_enabled_integrations_with_org", new_callable=AsyncMock, return_value=(frozenset({"attachments"}), "org-1"))
 @patch.object(chat_attachments, "get_settings", return_value=make_settings())
 @patch.object(chat_attachments, "get_db_read_session")
-def test_get_attachments_empty_when_no_conversation(mock_db_read, mock_get_settings):
+def test_get_attachments_empty_when_no_conversation(mock_db_read, mock_get_settings, mock_enabled):
     user_opp = MagicMock()
     user_opp.conversation_id = None
     session = make_session(results=[make_result(scalar_one_or_none=user_opp)])
@@ -416,9 +398,10 @@ def test_get_attachments_empty_when_no_conversation(mock_db_read, mock_get_setti
     assert response.json() == []
 
 
+@patch.object(chat_attachments, "get_enabled_integrations_with_org", new_callable=AsyncMock, return_value=(frozenset({"attachments"}), "org-1"))
 @patch.object(chat_attachments, "get_settings", return_value=make_settings())
 @patch.object(chat_attachments, "get_db_read_session")
-def test_get_attachments_not_assigned(mock_db_read, mock_get_settings):
+def test_get_attachments_not_assigned(mock_db_read, mock_get_settings, mock_enabled):
     session = make_session(results=[make_result(scalar_one_or_none=None)])
     mock_db_read.return_value.__aenter__.return_value = session
     mock_db_read.return_value.__aexit__.return_value = False
@@ -427,13 +410,25 @@ def test_get_attachments_not_assigned(mock_db_read, mock_get_settings):
     assert response.status_code == 404
 
 
+@patch.object(chat_attachments, "get_enabled_integrations_with_org", new_callable=AsyncMock, return_value=(frozenset({"modjo"}), "org-1"))
+@patch.object(chat_attachments, "get_db_read_session")
+def test_get_attachments_forbidden_when_disabled(mock_db_read, mock_enabled):
+    mock_db_read.return_value.__aenter__.return_value = make_session()
+    mock_db_read.return_value.__aexit__.return_value = False
+
+    response = client.get("/chat/attachments/opp-1")
+    assert response.status_code == 403
+    assert "disabled" in response.json()["detail"].lower()
+
+
 # ------------------------------------------------------------------
 # Router: download
 # ------------------------------------------------------------------
 
+@patch.object(chat_attachments, "get_enabled_integrations_with_org", new_callable=AsyncMock, return_value=(frozenset({"attachments"}), "org-1"))
 @patch.object(chat_attachments, "get_settings", return_value=make_settings())
 @patch.object(chat_attachments, "get_db_read_session")
-def test_download_attachment_returns_bytes(mock_db_read, mock_get_settings):
+def test_download_attachment_returns_bytes(mock_db_read, mock_get_settings, mock_enabled):
     attachment = SimpleNamespace(
         id="att-1",
         data=b"raw-bytes",
@@ -451,9 +446,10 @@ def test_download_attachment_returns_bytes(mock_db_read, mock_get_settings):
     assert "notes.md" in response.headers["content-disposition"]
 
 
+@patch.object(chat_attachments, "get_enabled_integrations_with_org", new_callable=AsyncMock, return_value=(frozenset({"attachments"}), "org-1"))
 @patch.object(chat_attachments, "get_settings", return_value=make_settings())
 @patch.object(chat_attachments, "get_db_read_session")
-def test_download_attachment_not_found(mock_db_read, mock_get_settings):
+def test_download_attachment_not_found(mock_db_read, mock_get_settings, mock_enabled):
     session = make_session(results=[make_result(scalars_first=None)])
     mock_db_read.return_value.__aenter__.return_value = session
     mock_db_read.return_value.__aexit__.return_value = False

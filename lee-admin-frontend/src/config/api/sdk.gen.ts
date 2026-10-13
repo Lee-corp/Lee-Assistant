@@ -4,9 +4,9 @@ import * as z from 'zod';
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import { createAccountAccountsPostResponseTransformer, createDocumentDocumentsPostResponseTransformer, createPromptPromptsPostResponseTransformer, getAccountAccountsAccountIdGetResponseTransformer, getAgentRunAgentRunsAgentRunIdGetResponseTransformer, getConversationConversationsConversationIdGetResponseTransformer, getCostDashboardDashboardCostsGetResponseTransformer, getDocumentDocumentsDocumentIdGetResponseTransformer, getOpportunityOpportunitiesOpportunityIdGetResponseTransformer, getPromptPromptsPromptIdGetResponseTransformer, getSyncStatusSyncStatusSyncStatusIdGetResponseTransformer, getUserStatsUsersUserIdStatsGetResponseTransformer, getUserUsersUserIdGetResponseTransformer, listAccountsAccountsGetResponseTransformer, listAgentRunsAgentRunsGetResponseTransformer, listConversationMessagesConversationsConversationIdMessagesGetResponseTransformer, listConversationsConversationsGetResponseTransformer, listDocumentsDocumentsGetResponseTransformer, listOpportunitiesOpportunitiesGetResponseTransformer, listPromptsPromptsGetResponseTransformer, listSyncStatusesSyncStatusGetResponseTransformer, listUsersUsersGetResponseTransformer, setPromptActivePromptsNameActivePutResponseTransformer, updateAccountAccountsAccountIdPutResponseTransformer, updateDocumentDocumentsDocumentIdPutResponseTransformer, updateUserUsersUserIdPutResponseTransformer } from './transformers.gen';
-import type { CreateAccountAccountsPostData, CreateAccountAccountsPostErrors, CreateAccountAccountsPostResponses, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostErrors, CreateDocumentDocumentsPostResponses, CreatePromptPromptsPostData, CreatePromptPromptsPostErrors, CreatePromptPromptsPostResponses, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteErrors, DeleteAccountAccountsAccountIdDeleteResponses, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteErrors, DeleteConversationConversationsConversationIdDeleteResponses, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteErrors, DeleteDocumentDocumentsDocumentIdDeleteResponses, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteErrors, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponses, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteErrors, DeletePromptPromptsPromptIdDeleteResponses, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteErrors, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponses, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteErrors, DeleteUserUsersUserIdDeleteResponses, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetErrors, GetAccountAccountsAccountIdGetResponses, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetErrors, GetAgentRunAgentRunsAgentRunIdGetResponses, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetErrors, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponses, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetErrors, GetConversationConversationsConversationIdGetResponses, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetErrors, GetCostDashboardDashboardCostsGetResponses, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetErrors, GetDocumentDocumentsDocumentIdGetResponses, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetErrors, GetOpportunityOpportunitiesOpportunityIdGetResponses, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetErrors, GetPromptPromptsPromptIdGetResponses, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetErrors, GetSyncStatusSyncStatusSyncStatusIdGetResponses, GetUserStatsUsersUserIdStatsGetData, GetUserStatsUsersUserIdStatsGetErrors, GetUserStatsUsersUserIdStatsGetResponses, GetUserUsersUserIdGetData, GetUserUsersUserIdGetErrors, GetUserUsersUserIdGetResponses, GoogleCallbackAuthGoogleCallbackGetData, GoogleCallbackAuthGoogleCallbackGetErrors, GoogleCallbackAuthGoogleCallbackGetResponses, GoogleLoginAuthGoogleGetData, GoogleLoginAuthGoogleGetResponses, HealthHealthGetData, HealthHealthGetResponses, ListAccountsAccountsGetData, ListAccountsAccountsGetErrors, ListAccountsAccountsGetResponses, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetErrors, ListAgentRunsAgentRunsGetResponses, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetErrors, ListConversationMessagesConversationsConversationIdMessagesGetResponses, ListConversationsConversationsGetData, ListConversationsConversationsGetErrors, ListConversationsConversationsGetResponses, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetErrors, ListDocumentsDocumentsGetResponses, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetErrors, ListOpportunitiesOpportunitiesGetResponses, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetErrors, ListPromptNamesPromptsNamesGetResponses, ListPromptsPromptsGetData, ListPromptsPromptsGetErrors, ListPromptsPromptsGetResponses, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetErrors, ListSyncStatusesSyncStatusGetResponses, ListUsersUsersGetData, ListUsersUsersGetErrors, ListUsersUsersGetResponses, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutErrors, SetPromptActivePromptsNameActivePutResponses, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutErrors, UpdateAccountAccountsAccountIdPutResponses, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutErrors, UpdateDocumentDocumentsDocumentIdPutResponses, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutErrors, UpdateUserUsersUserIdPutResponses } from './types.gen';
-import { zCreateAccountAccountsPostBody, zCreateAccountAccountsPostQuery, zCreateAccountAccountsPostResponse, zCreateDocumentDocumentsPostBody, zCreateDocumentDocumentsPostQuery, zCreateDocumentDocumentsPostResponse, zCreatePromptPromptsPostBody, zCreatePromptPromptsPostQuery, zCreatePromptPromptsPostResponse, zDeleteAccountAccountsAccountIdDeletePath, zDeleteAccountAccountsAccountIdDeleteQuery, zDeleteAccountAccountsAccountIdDeleteResponse, zDeleteConversationConversationsConversationIdDeletePath, zDeleteConversationConversationsConversationIdDeleteQuery, zDeleteConversationConversationsConversationIdDeleteResponse, zDeleteDocumentDocumentsDocumentIdDeletePath, zDeleteDocumentDocumentsDocumentIdDeleteQuery, zDeleteDocumentDocumentsDocumentIdDeleteResponse, zDeleteOpportunityOpportunitiesOpportunityIdDeletePath, zDeleteOpportunityOpportunitiesOpportunityIdDeleteQuery, zDeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, zDeletePromptPromptsPromptIdDeletePath, zDeletePromptPromptsPromptIdDeleteQuery, zDeletePromptPromptsPromptIdDeleteResponse, zDeleteSyncStatusSyncStatusSyncStatusIdDeletePath, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteQuery, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, zDeleteUserUsersUserIdDeletePath, zDeleteUserUsersUserIdDeleteQuery, zDeleteUserUsersUserIdDeleteResponse, zGetAccountAccountsAccountIdGetPath, zGetAccountAccountsAccountIdGetQuery, zGetAccountAccountsAccountIdGetResponse, zGetAgentRunAgentRunsAgentRunIdGetPath, zGetAgentRunAgentRunsAgentRunIdGetQuery, zGetAgentRunAgentRunsAgentRunIdGetResponse, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetPath, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetQuery, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, zGetConversationConversationsConversationIdGetPath, zGetConversationConversationsConversationIdGetQuery, zGetConversationConversationsConversationIdGetResponse, zGetCostDashboardDashboardCostsGetQuery, zGetCostDashboardDashboardCostsGetResponse, zGetDocumentDocumentsDocumentIdGetPath, zGetDocumentDocumentsDocumentIdGetQuery, zGetDocumentDocumentsDocumentIdGetResponse, zGetOpportunityOpportunitiesOpportunityIdGetPath, zGetOpportunityOpportunitiesOpportunityIdGetQuery, zGetOpportunityOpportunitiesOpportunityIdGetResponse, zGetPromptPromptsPromptIdGetPath, zGetPromptPromptsPromptIdGetQuery, zGetPromptPromptsPromptIdGetResponse, zGetSyncStatusSyncStatusSyncStatusIdGetPath, zGetSyncStatusSyncStatusSyncStatusIdGetQuery, zGetSyncStatusSyncStatusSyncStatusIdGetResponse, zGetUserStatsUsersUserIdStatsGetPath, zGetUserStatsUsersUserIdStatsGetQuery, zGetUserStatsUsersUserIdStatsGetResponse, zGetUserUsersUserIdGetPath, zGetUserUsersUserIdGetQuery, zGetUserUsersUserIdGetResponse, zGoogleCallbackAuthGoogleCallbackGetQuery, zHealthHealthGetResponse, zListAccountsAccountsGetQuery, zListAccountsAccountsGetResponse, zListAgentRunsAgentRunsGetQuery, zListAgentRunsAgentRunsGetResponse, zListConversationMessagesConversationsConversationIdMessagesGetPath, zListConversationMessagesConversationsConversationIdMessagesGetQuery, zListConversationMessagesConversationsConversationIdMessagesGetResponse, zListConversationsConversationsGetQuery, zListConversationsConversationsGetResponse, zListDocumentsDocumentsGetQuery, zListDocumentsDocumentsGetResponse, zListOpportunitiesOpportunitiesGetQuery, zListOpportunitiesOpportunitiesGetResponse, zListPromptNamesPromptsNamesGetQuery, zListPromptNamesPromptsNamesGetResponse, zListPromptsPromptsGetQuery, zListPromptsPromptsGetResponse, zListSyncStatusesSyncStatusGetQuery, zListSyncStatusesSyncStatusGetResponse, zListUsersUsersGetQuery, zListUsersUsersGetResponse, zSetPromptActivePromptsNameActivePutPath, zSetPromptActivePromptsNameActivePutQuery, zSetPromptActivePromptsNameActivePutResponse, zUpdateAccountAccountsAccountIdPutBody, zUpdateAccountAccountsAccountIdPutPath, zUpdateAccountAccountsAccountIdPutQuery, zUpdateAccountAccountsAccountIdPutResponse, zUpdateDocumentDocumentsDocumentIdPutBody, zUpdateDocumentDocumentsDocumentIdPutPath, zUpdateDocumentDocumentsDocumentIdPutQuery, zUpdateDocumentDocumentsDocumentIdPutResponse, zUpdateUserUsersUserIdPutBody, zUpdateUserUsersUserIdPutPath, zUpdateUserUsersUserIdPutQuery, zUpdateUserUsersUserIdPutResponse } from './zod.gen';
+import { createAccountAccountsPostResponseTransformer, createDocumentDocumentsPostResponseTransformer, createKnowledgeBaseKnowledgeBasePostResponseTransformer, createPromptPromptsPostResponseTransformer, getAccountAccountsAccountIdGetResponseTransformer, getAgentRunAgentRunsAgentRunIdGetResponseTransformer, getConversationConversationsConversationIdGetResponseTransformer, getCostDashboardDashboardCostsGetResponseTransformer, getDocumentDocumentsDocumentIdGetResponseTransformer, getKnowledgeBaseKnowledgeBaseConfigIdGetResponseTransformer, getOpportunityOpportunitiesOpportunityIdGetResponseTransformer, getPromptPromptsPromptIdGetResponseTransformer, getSyncStatusSyncStatusSyncStatusIdGetResponseTransformer, getUserStatsUsersUserIdStatsGetResponseTransformer, getUserUsersUserIdGetResponseTransformer, listAccountsAccountsGetResponseTransformer, listAgentRunsAgentRunsGetResponseTransformer, listConversationMessagesConversationsConversationIdMessagesGetResponseTransformer, listConversationsConversationsGetResponseTransformer, listDocumentsDocumentsGetResponseTransformer, listIntegrationsIntegrationsGetResponseTransformer, listKnowledgeBasesKnowledgeBaseGetResponseTransformer, listOpportunitiesOpportunitiesGetResponseTransformer, listPromptsPromptsGetResponseTransformer, listSyncStatusesSyncStatusGetResponseTransformer, listUsersUsersGetResponseTransformer, setIntegrationFlagIntegrationsIntegrationKeyPutResponseTransformer, setPromptActivePromptsNameActivePutResponseTransformer, updateAccountAccountsAccountIdPutResponseTransformer, updateDocumentDocumentsDocumentIdPutResponseTransformer, updateKnowledgeBaseKnowledgeBaseConfigIdPutResponseTransformer, updateUserUsersUserIdPutResponseTransformer } from './transformers.gen';
+import type { CreateAccountAccountsPostData, CreateAccountAccountsPostErrors, CreateAccountAccountsPostResponses, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostErrors, CreateDocumentDocumentsPostResponses, CreateKnowledgeBaseKnowledgeBasePostData, CreateKnowledgeBaseKnowledgeBasePostErrors, CreateKnowledgeBaseKnowledgeBasePostResponses, CreatePromptPromptsPostData, CreatePromptPromptsPostErrors, CreatePromptPromptsPostResponses, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteErrors, DeleteAccountAccountsAccountIdDeleteResponses, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteErrors, DeleteConversationConversationsConversationIdDeleteResponses, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteErrors, DeleteDocumentDocumentsDocumentIdDeleteResponses, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteData, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteErrors, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponses, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteErrors, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponses, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteErrors, DeletePromptPromptsPromptIdDeleteResponses, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteErrors, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponses, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteErrors, DeleteUserUsersUserIdDeleteResponses, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetErrors, GetAccountAccountsAccountIdGetResponses, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetErrors, GetAgentRunAgentRunsAgentRunIdGetResponses, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetErrors, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponses, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetErrors, GetConversationConversationsConversationIdGetResponses, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetErrors, GetCostDashboardDashboardCostsGetResponses, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetErrors, GetDocumentDocumentsDocumentIdGetResponses, GetKnowledgeBaseKnowledgeBaseConfigIdGetData, GetKnowledgeBaseKnowledgeBaseConfigIdGetErrors, GetKnowledgeBaseKnowledgeBaseConfigIdGetResponses, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetErrors, GetOpportunityOpportunitiesOpportunityIdGetResponses, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetErrors, GetPromptPromptsPromptIdGetResponses, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetErrors, GetSyncStatusSyncStatusSyncStatusIdGetResponses, GetUserStatsUsersUserIdStatsGetData, GetUserStatsUsersUserIdStatsGetErrors, GetUserStatsUsersUserIdStatsGetResponses, GetUserUsersUserIdGetData, GetUserUsersUserIdGetErrors, GetUserUsersUserIdGetResponses, GoogleCallbackAuthGoogleCallbackGetData, GoogleCallbackAuthGoogleCallbackGetErrors, GoogleCallbackAuthGoogleCallbackGetResponses, GoogleLoginAuthGoogleGetData, GoogleLoginAuthGoogleGetResponses, HealthHealthGetData, HealthHealthGetResponses, ListAccountsAccountsGetData, ListAccountsAccountsGetErrors, ListAccountsAccountsGetResponses, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetErrors, ListAgentRunsAgentRunsGetResponses, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetErrors, ListConversationMessagesConversationsConversationIdMessagesGetResponses, ListConversationsConversationsGetData, ListConversationsConversationsGetErrors, ListConversationsConversationsGetResponses, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetErrors, ListDocumentsDocumentsGetResponses, ListIntegrationsIntegrationsGetData, ListIntegrationsIntegrationsGetErrors, ListIntegrationsIntegrationsGetResponses, ListKnowledgeBasesKnowledgeBaseGetData, ListKnowledgeBasesKnowledgeBaseGetErrors, ListKnowledgeBasesKnowledgeBaseGetResponses, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetErrors, ListOpportunitiesOpportunitiesGetResponses, ListOrganizationsOrganizationsGetData, ListOrganizationsOrganizationsGetErrors, ListOrganizationsOrganizationsGetResponses, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetErrors, ListPromptNamesPromptsNamesGetResponses, ListPromptsPromptsGetData, ListPromptsPromptsGetErrors, ListPromptsPromptsGetResponses, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetErrors, ListSyncStatusesSyncStatusGetResponses, ListUsersUsersGetData, ListUsersUsersGetErrors, ListUsersUsersGetResponses, SetIntegrationFlagIntegrationsIntegrationKeyPutData, SetIntegrationFlagIntegrationsIntegrationKeyPutErrors, SetIntegrationFlagIntegrationsIntegrationKeyPutResponses, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutErrors, SetPromptActivePromptsNameActivePutResponses, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostData, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostErrors, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponses, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutErrors, UpdateAccountAccountsAccountIdPutResponses, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutErrors, UpdateDocumentDocumentsDocumentIdPutResponses, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutData, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutErrors, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponses, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutErrors, UpdateUserUsersUserIdPutResponses } from './types.gen';
+import { zCreateAccountAccountsPostBody, zCreateAccountAccountsPostQuery, zCreateAccountAccountsPostResponse, zCreateDocumentDocumentsPostBody, zCreateDocumentDocumentsPostQuery, zCreateDocumentDocumentsPostResponse, zCreateKnowledgeBaseKnowledgeBasePostBody, zCreateKnowledgeBaseKnowledgeBasePostQuery, zCreateKnowledgeBaseKnowledgeBasePostResponse, zCreatePromptPromptsPostBody, zCreatePromptPromptsPostQuery, zCreatePromptPromptsPostResponse, zDeleteAccountAccountsAccountIdDeletePath, zDeleteAccountAccountsAccountIdDeleteQuery, zDeleteAccountAccountsAccountIdDeleteResponse, zDeleteConversationConversationsConversationIdDeletePath, zDeleteConversationConversationsConversationIdDeleteQuery, zDeleteConversationConversationsConversationIdDeleteResponse, zDeleteDocumentDocumentsDocumentIdDeletePath, zDeleteDocumentDocumentsDocumentIdDeleteQuery, zDeleteDocumentDocumentsDocumentIdDeleteResponse, zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeletePath, zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteQuery, zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponse, zDeleteOpportunityOpportunitiesOpportunityIdDeletePath, zDeleteOpportunityOpportunitiesOpportunityIdDeleteQuery, zDeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, zDeletePromptPromptsPromptIdDeletePath, zDeletePromptPromptsPromptIdDeleteQuery, zDeletePromptPromptsPromptIdDeleteResponse, zDeleteSyncStatusSyncStatusSyncStatusIdDeletePath, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteQuery, zDeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, zDeleteUserUsersUserIdDeletePath, zDeleteUserUsersUserIdDeleteQuery, zDeleteUserUsersUserIdDeleteResponse, zGetAccountAccountsAccountIdGetPath, zGetAccountAccountsAccountIdGetQuery, zGetAccountAccountsAccountIdGetResponse, zGetAgentRunAgentRunsAgentRunIdGetPath, zGetAgentRunAgentRunsAgentRunIdGetQuery, zGetAgentRunAgentRunsAgentRunIdGetResponse, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetPath, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetQuery, zGetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, zGetConversationConversationsConversationIdGetPath, zGetConversationConversationsConversationIdGetQuery, zGetConversationConversationsConversationIdGetResponse, zGetCostDashboardDashboardCostsGetQuery, zGetCostDashboardDashboardCostsGetResponse, zGetDocumentDocumentsDocumentIdGetPath, zGetDocumentDocumentsDocumentIdGetQuery, zGetDocumentDocumentsDocumentIdGetResponse, zGetKnowledgeBaseKnowledgeBaseConfigIdGetPath, zGetKnowledgeBaseKnowledgeBaseConfigIdGetQuery, zGetKnowledgeBaseKnowledgeBaseConfigIdGetResponse, zGetOpportunityOpportunitiesOpportunityIdGetPath, zGetOpportunityOpportunitiesOpportunityIdGetQuery, zGetOpportunityOpportunitiesOpportunityIdGetResponse, zGetPromptPromptsPromptIdGetPath, zGetPromptPromptsPromptIdGetQuery, zGetPromptPromptsPromptIdGetResponse, zGetSyncStatusSyncStatusSyncStatusIdGetPath, zGetSyncStatusSyncStatusSyncStatusIdGetQuery, zGetSyncStatusSyncStatusSyncStatusIdGetResponse, zGetUserStatsUsersUserIdStatsGetPath, zGetUserStatsUsersUserIdStatsGetQuery, zGetUserStatsUsersUserIdStatsGetResponse, zGetUserUsersUserIdGetPath, zGetUserUsersUserIdGetQuery, zGetUserUsersUserIdGetResponse, zGoogleCallbackAuthGoogleCallbackGetQuery, zHealthHealthGetResponse, zListAccountsAccountsGetQuery, zListAccountsAccountsGetResponse, zListAgentRunsAgentRunsGetQuery, zListAgentRunsAgentRunsGetResponse, zListConversationMessagesConversationsConversationIdMessagesGetPath, zListConversationMessagesConversationsConversationIdMessagesGetQuery, zListConversationMessagesConversationsConversationIdMessagesGetResponse, zListConversationsConversationsGetQuery, zListConversationsConversationsGetResponse, zListDocumentsDocumentsGetQuery, zListDocumentsDocumentsGetResponse, zListIntegrationsIntegrationsGetQuery, zListIntegrationsIntegrationsGetResponse, zListKnowledgeBasesKnowledgeBaseGetQuery, zListKnowledgeBasesKnowledgeBaseGetResponse, zListOpportunitiesOpportunitiesGetQuery, zListOpportunitiesOpportunitiesGetResponse, zListOrganizationsOrganizationsGetQuery, zListOrganizationsOrganizationsGetResponse, zListPromptNamesPromptsNamesGetQuery, zListPromptNamesPromptsNamesGetResponse, zListPromptsPromptsGetQuery, zListPromptsPromptsGetResponse, zListSyncStatusesSyncStatusGetQuery, zListSyncStatusesSyncStatusGetResponse, zListUsersUsersGetQuery, zListUsersUsersGetResponse, zSetIntegrationFlagIntegrationsIntegrationKeyPutBody, zSetIntegrationFlagIntegrationsIntegrationKeyPutPath, zSetIntegrationFlagIntegrationsIntegrationKeyPutQuery, zSetIntegrationFlagIntegrationsIntegrationKeyPutResponse, zSetPromptActivePromptsNameActivePutPath, zSetPromptActivePromptsNameActivePutQuery, zSetPromptActivePromptsNameActivePutResponse, zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostPath, zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostQuery, zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponse, zUpdateAccountAccountsAccountIdPutBody, zUpdateAccountAccountsAccountIdPutPath, zUpdateAccountAccountsAccountIdPutQuery, zUpdateAccountAccountsAccountIdPutResponse, zUpdateDocumentDocumentsDocumentIdPutBody, zUpdateDocumentDocumentsDocumentIdPutPath, zUpdateDocumentDocumentsDocumentIdPutQuery, zUpdateDocumentDocumentsDocumentIdPutResponse, zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutBody, zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutPath, zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutQuery, zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponse, zUpdateUserUsersUserIdPutBody, zUpdateUserUsersUserIdPutPath, zUpdateUserUsersUserIdPutQuery, zUpdateUserUsersUserIdPutResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -651,6 +651,176 @@ export const getAgentRunAgentRunsAgentRunIdGet = <ThrowOnError extends boolean =
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/agent-runs/{agent_run_id}',
     ...options
+});
+
+/**
+ * List Knowledge Bases
+ */
+export const listKnowledgeBasesKnowledgeBaseGet = <ThrowOnError extends boolean = false>(options?: Options<ListKnowledgeBasesKnowledgeBaseGetData, ThrowOnError>) => (options?.client ?? client).get<ListKnowledgeBasesKnowledgeBaseGetResponses, ListKnowledgeBasesKnowledgeBaseGetErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: zListKnowledgeBasesKnowledgeBaseGetQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: listKnowledgeBasesKnowledgeBaseGetResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zListKnowledgeBasesKnowledgeBaseGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/knowledge-base',
+    ...options
+});
+
+/**
+ * Create Knowledge Base
+ */
+export const createKnowledgeBaseKnowledgeBasePost = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeBaseKnowledgeBasePostData, ThrowOnError>) => (options.client ?? client).post<CreateKnowledgeBaseKnowledgeBasePostResponses, CreateKnowledgeBaseKnowledgeBasePostErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zCreateKnowledgeBaseKnowledgeBasePostBody,
+        path: z.never().optional(),
+        query: zCreateKnowledgeBaseKnowledgeBasePostQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: createKnowledgeBaseKnowledgeBasePostResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zCreateKnowledgeBaseKnowledgeBasePostResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/knowledge-base',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Knowledge Base
+ */
+export const deleteKnowledgeBaseKnowledgeBaseConfigIdDelete = <ThrowOnError extends boolean = false>(options: Options<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteData, ThrowOnError>) => (options.client ?? client).delete<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponses, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeletePath,
+        query: zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteQuery.optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zDeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/knowledge-base/{config_id}',
+    ...options
+});
+
+/**
+ * Get Knowledge Base
+ */
+export const getKnowledgeBaseKnowledgeBaseConfigIdGet = <ThrowOnError extends boolean = false>(options: Options<GetKnowledgeBaseKnowledgeBaseConfigIdGetData, ThrowOnError>) => (options.client ?? client).get<GetKnowledgeBaseKnowledgeBaseConfigIdGetResponses, GetKnowledgeBaseKnowledgeBaseConfigIdGetErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zGetKnowledgeBaseKnowledgeBaseConfigIdGetPath,
+        query: zGetKnowledgeBaseKnowledgeBaseConfigIdGetQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: getKnowledgeBaseKnowledgeBaseConfigIdGetResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zGetKnowledgeBaseKnowledgeBaseConfigIdGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/knowledge-base/{config_id}',
+    ...options
+});
+
+/**
+ * Update Knowledge Base
+ */
+export const updateKnowledgeBaseKnowledgeBaseConfigIdPut = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutData, ThrowOnError>) => (options.client ?? client).put<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponses, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutBody,
+        path: zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutPath,
+        query: zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: updateKnowledgeBaseKnowledgeBaseConfigIdPutResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zUpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/knowledge-base/{config_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Test Knowledge Base
+ *
+ * Verify an integration: list an MCP server's tools or run a sample HTTP query.
+ */
+export const testKnowledgeBaseKnowledgeBaseConfigIdTestPost = <ThrowOnError extends boolean = false>(options: Options<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostData, ThrowOnError>) => (options.client ?? client).post<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponses, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostPath,
+        query: zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostQuery.optional()
+    }).parseAsync(data),
+    responseType: 'json',
+    responseValidator: async (data) => await zTestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/knowledge-base/{config_id}/test',
+    ...options
+});
+
+/**
+ * List Organizations
+ */
+export const listOrganizationsOrganizationsGet = <ThrowOnError extends boolean = false>(options?: Options<ListOrganizationsOrganizationsGetData, ThrowOnError>) => (options?.client ?? client).get<ListOrganizationsOrganizationsGetResponses, ListOrganizationsOrganizationsGetErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: zListOrganizationsOrganizationsGetQuery.optional()
+    }).parseAsync(data),
+    responseType: 'json',
+    responseValidator: async (data) => await zListOrganizationsOrganizationsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/organizations',
+    ...options
+});
+
+/**
+ * List Integrations
+ *
+ * List every registered integration with its current global state.
+ */
+export const listIntegrationsIntegrationsGet = <ThrowOnError extends boolean = false>(options?: Options<ListIntegrationsIntegrationsGetData, ThrowOnError>) => (options?.client ?? client).get<ListIntegrationsIntegrationsGetResponses, ListIntegrationsIntegrationsGetErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: zListIntegrationsIntegrationsGetQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: listIntegrationsIntegrationsGetResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zListIntegrationsIntegrationsGetResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/integrations',
+    ...options
+});
+
+/**
+ * Set Integration Flag
+ *
+ * Enable or disable an integration globally, for all users, at runtime.
+ *
+ * Admin-only: the router is registered with ``require_role(admin)`` in
+ * ``main.py``; this dependency only supplies the acting admin for auditing.
+ */
+export const setIntegrationFlagIntegrationsIntegrationKeyPut = <ThrowOnError extends boolean = false>(options: Options<SetIntegrationFlagIntegrationsIntegrationKeyPutData, ThrowOnError>) => (options.client ?? client).put<SetIntegrationFlagIntegrationsIntegrationKeyPutResponses, SetIntegrationFlagIntegrationsIntegrationKeyPutErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zSetIntegrationFlagIntegrationsIntegrationKeyPutBody,
+        path: zSetIntegrationFlagIntegrationsIntegrationKeyPutPath,
+        query: zSetIntegrationFlagIntegrationsIntegrationKeyPutQuery.optional()
+    }).parseAsync(data),
+    responseTransformer: setIntegrationFlagIntegrationsIntegrationKeyPutResponseTransformer,
+    responseType: 'json',
+    responseValidator: async (data) => await zSetIntegrationFlagIntegrationsIntegrationKeyPutResponse.parseAsync(data),
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/integrations/{integration_key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

@@ -36,19 +36,17 @@ FROM ghcr.io/astral-sh/uv:alpine3.23 AS python-base
 
 FROM python-base AS python-build
 WORKDIR /usr/src/app
-COPY uv.lock pyproject.toml .
+COPY uv.lock pyproject.toml .python-version .
 COPY lee-shared/pyproject.toml lee-shared/
 COPY lee-backend-v2/pyproject.toml lee-backend-v2/
 COPY lee-admin-backend/pyproject.toml lee-admin-backend/
 
-RUN uv sync --locked
+RUN uv sync --locked --all-packages --no-install-workspace
+COPY . .
+RUN uv sync --locked --all-packages
 
 FROM python-build AS backend-v2
-COPY . .
-
-CMD ["uv", "--directory", "lee-backend-v2", "run", "fastapi", "dev", "--host", "0.0.0.0", "lee_backend_v2/main.py"]
+CMD ["uv", "--directory", "lee-backend-v2", "run", "--no-sync", "fastapi", "dev", "--host", "0.0.0.0", "lee_backend_v2/main.py"]
 
 FROM python-build AS admin-backend
-COPY . .
-
-CMD ["uv", "--directory", "lee-admin-backend", "run", "fastapi", "dev", "--host", "0.0.0.0", "lee_admin_backend/main.py"]
+CMD ["uv", "--directory", "lee-admin-backend", "run", "--no-sync", "fastapi", "dev", "--host", "0.0.0.0", "lee_admin_backend/main.py"]

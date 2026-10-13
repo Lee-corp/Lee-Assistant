@@ -39,20 +39,6 @@ def _authenticated_client(router) -> TestClient:
     return TestClient(app)
 
 
-@pytest.fixture(autouse=True)
-def _stub_settings(monkeypatch):
-    """Provide a settings stub so availability checks don't need load_settings().
-
-    Individual tests can re-patch ``get_settings`` to exercise other flag values.
-    """
-    from lee_shared.services import integrations as svc
-
-    monkeypatch.setattr(
-        svc, "get_settings",
-        lambda: SimpleNamespace(chat_attachments=SimpleNamespace(enabled=True)),
-    )
-
-
 # ---------------------------------------------------------------------------
 # Registry / pure logic
 # ---------------------------------------------------------------------------
@@ -88,28 +74,17 @@ def test_build_view_coming_soon_is_never_available():
     assert ringover["coming_soon"] is True
 
 
-def test_attachments_unavailable_when_platform_flag_off(monkeypatch):
-    from lee_shared.services import integrations as svc
-
-    monkeypatch.setattr(
-        svc, "get_settings",
-        lambda: SimpleNamespace(chat_attachments=SimpleNamespace(enabled=False)),
-    )
-    view = _build_view({}, {}, set(), None)
-    attachments = next(item for item in view if item["key"] == "attachments")
-    assert attachments["is_available"] is False
-
-
-def test_attachments_available_when_platform_flag_on(monkeypatch):
-    from lee_shared.services import integrations as svc
-
-    monkeypatch.setattr(
-        svc, "get_settings",
-        lambda: SimpleNamespace(chat_attachments=SimpleNamespace(enabled=True)),
-    )
+def test_attachments_gated_only_by_global_flag():
+    # No platform deploy flag anymore: attachments is available by default and
+    # only the admin kill switch (or the user's own preference) turns it off.
     view = _build_view({}, {}, set(), None)
     attachments = next(item for item in view if item["key"] == "attachments")
     assert attachments["is_available"] is True
+
+    flag = IntegrationFlag(integration_key="attachments", is_enabled=False)
+    view = _build_view({"attachments": flag}, {}, set(), None)
+    attachments = next(item for item in view if item["key"] == "attachments")
+    assert attachments["is_available"] is False
 
 
 def test_set_integration_enabled_rejects_unknown_key():
@@ -283,7 +258,7 @@ def test_attachments_forbidden_when_user_disabled(mock_settings, mock_read, mock
     from lee_shared.core.settings import ChatAttachmentsSettings
 
     mock_settings.return_value = SimpleNamespace(
-        chat_attachments=ChatAttachmentsSettings(enabled=True)
+        chat_attachments=ChatAttachmentsSettings()
     )
     mock_enabled.return_value = (frozenset({"modjo"}), "org-1")  # attachments disabled for user
 

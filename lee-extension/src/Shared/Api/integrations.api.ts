@@ -28,7 +28,7 @@ export const normalizeIntegration = (
 });
 
 export const getIntegrations = async (): Promise<IntegrationInfo[]> => {
-  const response = await clientV2.get<RawIntegrationStatus[]>("/integrations");
+  const response = await clientV2.get<RawIntegrationStatus[]>("/v2/integrations");
   return (response.data ?? []).map(normalizeIntegration);
 };
 
@@ -37,12 +37,12 @@ export const setIntegrationEnabled = async (
   enabled: boolean
 ): Promise<IntegrationInfo> => {
   const response = await clientV2.put<RawIntegrationStatus>(
-    `/integrations/${key}`,
+    `/v2/integrations/${key}`,
     { enabled }
   );
   return normalizeIntegration(response.data);
 };
 
 export const completeOnboarding = async (): Promise<void> => {
-  await clientV2.post("/integrations/onboarding/complete");
+  await clientV2.post("/v2/integrations/onboarding/complete");
 };

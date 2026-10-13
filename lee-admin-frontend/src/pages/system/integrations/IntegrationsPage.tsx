@@ -16,67 +16,73 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  listIntegrations,
-  setIntegrationFlag,
-  type AdminIntegration,
-} from '@/config/integrations.api';
+  listIntegrationsIntegrationsGetOptions,
+  listIntegrationsIntegrationsGetQueryKey,
+  setIntegrationFlagIntegrationsIntegrationKeyPutMutation,
+} from '@/config/api/@tanstack/react-query.gen';
+import type { AdminIntegrationStatus } from '@/config/api/types.gen';
 
-const INTEGRATIONS_QUERY_KEY = ['admin-integrations'];
-
-function statusLabel(integration: AdminIntegration): string {
+function statusLabel(integration: AdminIntegrationStatus): string {
   if (integration.coming_soon) return 'coming soon';
   return integration.is_enabled ? 'active' : 'disabled';
 }
 
-function formatDate(date: string | null): string {
+function formatDate(date: Date | null | undefined): string {
   if (!date) return '—';
-  return new Date(date).toLocaleString();
+  return date.toLocaleString();
 }
 
 export default function IntegrationsPage() {
   const queryClient = useQueryClient();
-  const [pendingDisable, setPendingDisable] = useState<AdminIntegration | null>(null);
+  const integrationsQueryKey = listIntegrationsIntegrationsGetQueryKey();
+  const [pendingDisable, setPendingDisable] = useState<AdminIntegrationStatus | null>(null);
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: INTEGRATIONS_QUERY_KEY,
-    queryFn: listIntegrations,
-  });
+  const { data, isLoading, error, refetch } = useQuery(
+    listIntegrationsIntegrationsGetOptions(),
+  );
 
   const mutation = useMutation({
-    mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) =>
-      setIntegrationFlag(key, enabled),
-    onMutate: async ({ key, enabled }) => {
-      await queryClient.cancelQueries({ queryKey: INTEGRATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<AdminIntegration[]>(INTEGRATIONS_QUERY_KEY);
-      queryClient.setQueryData<AdminIntegration[]>(INTEGRATIONS_QUERY_KEY, (old) =>
+    ...setIntegrationFlagIntegrationsIntegrationKeyPutMutation(),
+    onMutate: async ({ path, body }) => {
+      await queryClient.cancelQueries({ queryKey: integrationsQueryKey });
+      const previous = queryClient.getQueryData<AdminIntegrationStatus[]>(integrationsQueryKey);
+      queryClient.setQueryData<AdminIntegrationStatus[]>(integrationsQueryKey, (old) =>
         (old ?? []).map((integration) =>
-          integration.key === key ? { ...integration, is_enabled: enabled } : integration,
+          integration.key === path?.integration_key
+            ? { ...integration, is_enabled: body.enabled }
+            : integration,
         ),
       );
       return { previous };
     },
     onError: (_error, _variables, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(INTEGRATIONS_QUERY_KEY, context.previous);
+        queryClient.setQueryData(integrationsQueryKey, context.previous);
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: INTEGRATIONS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: integrationsQueryKey });
     },
   });
 
-  const handleToggle = (integration: AdminIntegration, enabled: boolean) => {
+  const handleToggle = (integration: AdminIntegrationStatus, enabled: boolean) => {
     if (!enabled) {
       // Disabling affects every user — ask for confirmation first.
       setPendingDisable(integration);
       return;
     }
-    mutation.mutate({ key: integration.key, enabled: true });
+    mutation.mutate({
+      path: { integration_key: integration.key },
+      body: { enabled: true },
+    });
   };
 
   const confirmDisable = () => {
     if (!pendingDisable) return;
-    mutation.mutate({ key: pendingDisable.key, enabled: false });
+    mutation.mutate({
+      path: { integration_key: pendingDisable.key },
+      body: { enabled: false },
+    });
     setPendingDisable(null);
   };
 

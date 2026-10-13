@@ -3,6 +3,7 @@ import SubNav from './SubNav';
 
 const tabs = [
   { label: 'Users & Accounts', to: '/data/users' },
+  { label: 'Organizations', to: '/data/organizations' },
   { label: 'Opportunities', to: '/data/opportunities' },
 ];
 

@@ -9,6 +9,7 @@ import SystemSection from '@/components/layout/SystemSection';
 import DashboardPage from '@/pages/dashboard/DashboardPage';
 import UsersListPage from '@/pages/users/UsersListPage';
 import UserDetailPage from '@/pages/users/UserDetailPage';
+import OrganizationsPage from '@/pages/organizations/OrganizationsPage';
 import OpportunitiesListPage from '@/pages/opportunities/OpportunitiesListPage';
 import OpportunityDetailPage from '@/pages/opportunities/OpportunityDetailPage';
 import CostDashboardPage from '@/pages/cost-dashboard/CostDashboardPage';
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
           { path: 'users', Component: UsersListPage },
           { path: 'users/new', Component: UserDetailPage },
           { path: 'users/:id', Component: UserDetailPage },
+          { path: 'organizations', Component: OrganizationsPage },
           { path: 'opportunities', Component: OpportunitiesListPage },
           { path: 'opportunities/:id', Component: OpportunityDetailPage },
         ],

@@ -3,7 +3,6 @@ import { useState, useCallback, useMemo } from "react";
 import type { ChatMessage, Opportunity } from "~Shared/Types";
 import { getMessages, sendMessage as sendMessageApi } from "~Shared/Api";
 import { getConversationAttachments, sendMessageWithAttachments } from "~Shared/Api/chat.attachments.api";
-import { CHAT_ATTACHMENTS_ENABLED } from "~Shared/Attachments/config";
 import type { PendingAttachment } from "~Shared/Attachments/types";
 import type { ConfirmationRequest, CreateOppResponse } from "~Shared/Api/chat.api";
 import { useRouting } from "~Shared/Context/RoutingContext";
@@ -57,13 +56,13 @@ export function useConversationV2(options: ConversationV2Options = {}) {
 
   const flatMessages = messageHistoryQuery.data?.pages?.slice().reverse().flat() || [];
 
-  // ── Chat attachments (feature-flagged, default off) ─────────────────────
+  // ── Chat attachments ────────────────────────────────────────────────────
   // Persisted attachment rows for this conversation, joined client-side with
   // the message history for rendering chips on user messages.
   const conversationAttachmentsQuery = useQuery({
     queryKey: ["conversation-attachments", opportunity.id],
     queryFn: () => getConversationAttachments(opportunity.id),
-    enabled: CHAT_ATTACHMENTS_ENABLED && isIntegrationActive('attachments'),
+    enabled: isIntegrationActive('attachments'),
   });
 
   const attachmentsByMessageId = useMemo(() => {

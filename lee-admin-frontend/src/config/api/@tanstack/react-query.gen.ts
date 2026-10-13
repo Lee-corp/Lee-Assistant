@@ -4,8 +4,8 @@ import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOption
 import type { AxiosError } from 'axios';
 
 import { client } from '../client.gen';
-import { createAccountAccountsPost, createDocumentDocumentsPost, createPromptPromptsPost, deleteAccountAccountsAccountIdDelete, deleteConversationConversationsConversationIdDelete, deleteDocumentDocumentsDocumentIdDelete, deleteOpportunityOpportunitiesOpportunityIdDelete, deletePromptPromptsPromptIdDelete, deleteSyncStatusSyncStatusSyncStatusIdDelete, deleteUserUsersUserIdDelete, getAccountAccountsAccountIdGet, getAgentRunAgentRunsAgentRunIdGet, getAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGet, getConversationConversationsConversationIdGet, getCostDashboardDashboardCostsGet, getDocumentDocumentsDocumentIdGet, getOpportunityOpportunitiesOpportunityIdGet, getPromptPromptsPromptIdGet, getSyncStatusSyncStatusSyncStatusIdGet, getUserStatsUsersUserIdStatsGet, getUserUsersUserIdGet, googleCallbackAuthGoogleCallbackGet, googleLoginAuthGoogleGet, healthHealthGet, listAccountsAccountsGet, listAgentRunsAgentRunsGet, listConversationMessagesConversationsConversationIdMessagesGet, listConversationsConversationsGet, listDocumentsDocumentsGet, listOpportunitiesOpportunitiesGet, listPromptNamesPromptsNamesGet, listPromptsPromptsGet, listSyncStatusesSyncStatusGet, listUsersUsersGet, type Options, setPromptActivePromptsNameActivePut, updateAccountAccountsAccountIdPut, updateDocumentDocumentsDocumentIdPut, updateUserUsersUserIdPut } from '../sdk.gen';
-import type { CreateAccountAccountsPostData, CreateAccountAccountsPostError, CreateAccountAccountsPostResponse, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostError, CreateDocumentDocumentsPostResponse, CreatePromptPromptsPostData, CreatePromptPromptsPostError, CreatePromptPromptsPostResponse, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteError, DeleteAccountAccountsAccountIdDeleteResponse, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteError, DeleteConversationConversationsConversationIdDeleteResponse, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteError, DeleteDocumentDocumentsDocumentIdDeleteResponse, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteError, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteError, DeletePromptPromptsPromptIdDeleteResponse, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteError, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteError, DeleteUserUsersUserIdDeleteResponse, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetError, GetAccountAccountsAccountIdGetResponse, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetError, GetAgentRunAgentRunsAgentRunIdGetResponse, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetError, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetError, GetConversationConversationsConversationIdGetResponse, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetError, GetCostDashboardDashboardCostsGetResponse, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetError, GetDocumentDocumentsDocumentIdGetResponse, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetError, GetOpportunityOpportunitiesOpportunityIdGetResponse, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetError, GetPromptPromptsPromptIdGetResponse, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetError, GetSyncStatusSyncStatusSyncStatusIdGetResponse, GetUserStatsUsersUserIdStatsGetData, GetUserStatsUsersUserIdStatsGetError, GetUserStatsUsersUserIdStatsGetResponse, GetUserUsersUserIdGetData, GetUserUsersUserIdGetError, GetUserUsersUserIdGetResponse, GoogleCallbackAuthGoogleCallbackGetData, GoogleCallbackAuthGoogleCallbackGetError, GoogleLoginAuthGoogleGetData, HealthHealthGetData, HealthHealthGetResponse, ListAccountsAccountsGetData, ListAccountsAccountsGetError, ListAccountsAccountsGetResponse, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetError, ListAgentRunsAgentRunsGetResponse, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetError, ListConversationMessagesConversationsConversationIdMessagesGetResponse, ListConversationsConversationsGetData, ListConversationsConversationsGetError, ListConversationsConversationsGetResponse, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetError, ListDocumentsDocumentsGetResponse, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetError, ListOpportunitiesOpportunitiesGetResponse, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetError, ListPromptNamesPromptsNamesGetResponse, ListPromptsPromptsGetData, ListPromptsPromptsGetError, ListPromptsPromptsGetResponse, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetError, ListSyncStatusesSyncStatusGetResponse, ListUsersUsersGetData, ListUsersUsersGetError, ListUsersUsersGetResponse, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutError, SetPromptActivePromptsNameActivePutResponse, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutError, UpdateAccountAccountsAccountIdPutResponse, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutError, UpdateDocumentDocumentsDocumentIdPutResponse, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutError, UpdateUserUsersUserIdPutResponse } from '../types.gen';
+import { createAccountAccountsPost, createDocumentDocumentsPost, createKnowledgeBaseKnowledgeBasePost, createPromptPromptsPost, deleteAccountAccountsAccountIdDelete, deleteConversationConversationsConversationIdDelete, deleteDocumentDocumentsDocumentIdDelete, deleteKnowledgeBaseKnowledgeBaseConfigIdDelete, deleteOpportunityOpportunitiesOpportunityIdDelete, deletePromptPromptsPromptIdDelete, deleteSyncStatusSyncStatusSyncStatusIdDelete, deleteUserUsersUserIdDelete, getAccountAccountsAccountIdGet, getAgentRunAgentRunsAgentRunIdGet, getAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGet, getConversationConversationsConversationIdGet, getCostDashboardDashboardCostsGet, getDocumentDocumentsDocumentIdGet, getKnowledgeBaseKnowledgeBaseConfigIdGet, getOpportunityOpportunitiesOpportunityIdGet, getPromptPromptsPromptIdGet, getSyncStatusSyncStatusSyncStatusIdGet, getUserStatsUsersUserIdStatsGet, getUserUsersUserIdGet, googleCallbackAuthGoogleCallbackGet, googleLoginAuthGoogleGet, healthHealthGet, listAccountsAccountsGet, listAgentRunsAgentRunsGet, listConversationMessagesConversationsConversationIdMessagesGet, listConversationsConversationsGet, listDocumentsDocumentsGet, listIntegrationsIntegrationsGet, listKnowledgeBasesKnowledgeBaseGet, listOpportunitiesOpportunitiesGet, listOrganizationsOrganizationsGet, listPromptNamesPromptsNamesGet, listPromptsPromptsGet, listSyncStatusesSyncStatusGet, listUsersUsersGet, type Options, setIntegrationFlagIntegrationsIntegrationKeyPut, setPromptActivePromptsNameActivePut, testKnowledgeBaseKnowledgeBaseConfigIdTestPost, updateAccountAccountsAccountIdPut, updateDocumentDocumentsDocumentIdPut, updateKnowledgeBaseKnowledgeBaseConfigIdPut, updateUserUsersUserIdPut } from '../sdk.gen';
+import type { CreateAccountAccountsPostData, CreateAccountAccountsPostError, CreateAccountAccountsPostResponse, CreateDocumentDocumentsPostData, CreateDocumentDocumentsPostError, CreateDocumentDocumentsPostResponse, CreateKnowledgeBaseKnowledgeBasePostData, CreateKnowledgeBaseKnowledgeBasePostError, CreateKnowledgeBaseKnowledgeBasePostResponse, CreatePromptPromptsPostData, CreatePromptPromptsPostError, CreatePromptPromptsPostResponse, DeleteAccountAccountsAccountIdDeleteData, DeleteAccountAccountsAccountIdDeleteError, DeleteAccountAccountsAccountIdDeleteResponse, DeleteConversationConversationsConversationIdDeleteData, DeleteConversationConversationsConversationIdDeleteError, DeleteConversationConversationsConversationIdDeleteResponse, DeleteDocumentDocumentsDocumentIdDeleteData, DeleteDocumentDocumentsDocumentIdDeleteError, DeleteDocumentDocumentsDocumentIdDeleteResponse, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteData, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteError, DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponse, DeleteOpportunityOpportunitiesOpportunityIdDeleteData, DeleteOpportunityOpportunitiesOpportunityIdDeleteError, DeleteOpportunityOpportunitiesOpportunityIdDeleteResponse, DeletePromptPromptsPromptIdDeleteData, DeletePromptPromptsPromptIdDeleteError, DeletePromptPromptsPromptIdDeleteResponse, DeleteSyncStatusSyncStatusSyncStatusIdDeleteData, DeleteSyncStatusSyncStatusSyncStatusIdDeleteError, DeleteSyncStatusSyncStatusSyncStatusIdDeleteResponse, DeleteUserUsersUserIdDeleteData, DeleteUserUsersUserIdDeleteError, DeleteUserUsersUserIdDeleteResponse, GetAccountAccountsAccountIdGetData, GetAccountAccountsAccountIdGetError, GetAccountAccountsAccountIdGetResponse, GetAgentRunAgentRunsAgentRunIdGetData, GetAgentRunAgentRunsAgentRunIdGetError, GetAgentRunAgentRunsAgentRunIdGetResponse, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetData, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetError, GetAgentRunMessagesConversationsConversationIdAgentRunsRunIdMessagesGetResponse, GetConversationConversationsConversationIdGetData, GetConversationConversationsConversationIdGetError, GetConversationConversationsConversationIdGetResponse, GetCostDashboardDashboardCostsGetData, GetCostDashboardDashboardCostsGetError, GetCostDashboardDashboardCostsGetResponse, GetDocumentDocumentsDocumentIdGetData, GetDocumentDocumentsDocumentIdGetError, GetDocumentDocumentsDocumentIdGetResponse, GetKnowledgeBaseKnowledgeBaseConfigIdGetData, GetKnowledgeBaseKnowledgeBaseConfigIdGetError, GetKnowledgeBaseKnowledgeBaseConfigIdGetResponse, GetOpportunityOpportunitiesOpportunityIdGetData, GetOpportunityOpportunitiesOpportunityIdGetError, GetOpportunityOpportunitiesOpportunityIdGetResponse, GetPromptPromptsPromptIdGetData, GetPromptPromptsPromptIdGetError, GetPromptPromptsPromptIdGetResponse, GetSyncStatusSyncStatusSyncStatusIdGetData, GetSyncStatusSyncStatusSyncStatusIdGetError, GetSyncStatusSyncStatusSyncStatusIdGetResponse, GetUserStatsUsersUserIdStatsGetData, GetUserStatsUsersUserIdStatsGetError, GetUserStatsUsersUserIdStatsGetResponse, GetUserUsersUserIdGetData, GetUserUsersUserIdGetError, GetUserUsersUserIdGetResponse, GoogleCallbackAuthGoogleCallbackGetData, GoogleCallbackAuthGoogleCallbackGetError, GoogleLoginAuthGoogleGetData, HealthHealthGetData, HealthHealthGetResponse, ListAccountsAccountsGetData, ListAccountsAccountsGetError, ListAccountsAccountsGetResponse, ListAgentRunsAgentRunsGetData, ListAgentRunsAgentRunsGetError, ListAgentRunsAgentRunsGetResponse, ListConversationMessagesConversationsConversationIdMessagesGetData, ListConversationMessagesConversationsConversationIdMessagesGetError, ListConversationMessagesConversationsConversationIdMessagesGetResponse, ListConversationsConversationsGetData, ListConversationsConversationsGetError, ListConversationsConversationsGetResponse, ListDocumentsDocumentsGetData, ListDocumentsDocumentsGetError, ListDocumentsDocumentsGetResponse, ListIntegrationsIntegrationsGetData, ListIntegrationsIntegrationsGetError, ListIntegrationsIntegrationsGetResponse, ListKnowledgeBasesKnowledgeBaseGetData, ListKnowledgeBasesKnowledgeBaseGetError, ListKnowledgeBasesKnowledgeBaseGetResponse, ListOpportunitiesOpportunitiesGetData, ListOpportunitiesOpportunitiesGetError, ListOpportunitiesOpportunitiesGetResponse, ListOrganizationsOrganizationsGetData, ListOrganizationsOrganizationsGetError, ListOrganizationsOrganizationsGetResponse, ListPromptNamesPromptsNamesGetData, ListPromptNamesPromptsNamesGetError, ListPromptNamesPromptsNamesGetResponse, ListPromptsPromptsGetData, ListPromptsPromptsGetError, ListPromptsPromptsGetResponse, ListSyncStatusesSyncStatusGetData, ListSyncStatusesSyncStatusGetError, ListSyncStatusesSyncStatusGetResponse, ListUsersUsersGetData, ListUsersUsersGetError, ListUsersUsersGetResponse, SetIntegrationFlagIntegrationsIntegrationKeyPutData, SetIntegrationFlagIntegrationsIntegrationKeyPutError, SetIntegrationFlagIntegrationsIntegrationKeyPutResponse, SetPromptActivePromptsNameActivePutData, SetPromptActivePromptsNameActivePutError, SetPromptActivePromptsNameActivePutResponse, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostData, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostError, TestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponse, UpdateAccountAccountsAccountIdPutData, UpdateAccountAccountsAccountIdPutError, UpdateAccountAccountsAccountIdPutResponse, UpdateDocumentDocumentsDocumentIdPutData, UpdateDocumentDocumentsDocumentIdPutError, UpdateDocumentDocumentsDocumentIdPutResponse, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutData, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutError, UpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponse, UpdateUserUsersUserIdPutData, UpdateUserUsersUserIdPutError, UpdateUserUsersUserIdPutResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseURL' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -936,6 +936,226 @@ export const getAgentRunAgentRunsAgentRunIdGetOptions = (options: Options<GetAge
     },
     queryKey: getAgentRunAgentRunsAgentRunIdGetQueryKey(options)
 });
+
+export const listKnowledgeBasesKnowledgeBaseGetQueryKey = (options?: Options<ListKnowledgeBasesKnowledgeBaseGetData>) => createQueryKey('listKnowledgeBasesKnowledgeBaseGet', options);
+
+/**
+ * List Knowledge Bases
+ */
+export const listKnowledgeBasesKnowledgeBaseGetOptions = (options?: Options<ListKnowledgeBasesKnowledgeBaseGetData>) => queryOptions<ListKnowledgeBasesKnowledgeBaseGetResponse, AxiosError<ListKnowledgeBasesKnowledgeBaseGetError>, ListKnowledgeBasesKnowledgeBaseGetResponse, ReturnType<typeof listKnowledgeBasesKnowledgeBaseGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listKnowledgeBasesKnowledgeBaseGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKnowledgeBasesKnowledgeBaseGetQueryKey(options)
+});
+
+export const listKnowledgeBasesKnowledgeBaseGetInfiniteQueryKey = (options?: Options<ListKnowledgeBasesKnowledgeBaseGetData>): QueryKey<Options<ListKnowledgeBasesKnowledgeBaseGetData>> => createQueryKey('listKnowledgeBasesKnowledgeBaseGet', options, true);
+
+/**
+ * List Knowledge Bases
+ */
+export const listKnowledgeBasesKnowledgeBaseGetInfiniteOptions = (options?: Options<ListKnowledgeBasesKnowledgeBaseGetData>) => infiniteQueryOptions<ListKnowledgeBasesKnowledgeBaseGetResponse, AxiosError<ListKnowledgeBasesKnowledgeBaseGetError>, InfiniteData<ListKnowledgeBasesKnowledgeBaseGetResponse>, QueryKey<Options<ListKnowledgeBasesKnowledgeBaseGetData>>, number | Pick<QueryKey<Options<ListKnowledgeBasesKnowledgeBaseGetData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+// @ts-ignore
+{
+    queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<ListKnowledgeBasesKnowledgeBaseGetData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+            query: {
+                offset: pageParam
+            }
+        };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listKnowledgeBasesKnowledgeBaseGet({
+            ...options,
+            ...params,
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listKnowledgeBasesKnowledgeBaseGetInfiniteQueryKey(options)
+});
+
+/**
+ * Create Knowledge Base
+ */
+export const createKnowledgeBaseKnowledgeBasePostMutation = (options?: Partial<Options<CreateKnowledgeBaseKnowledgeBasePostData>>): UseMutationOptions<CreateKnowledgeBaseKnowledgeBasePostResponse, AxiosError<CreateKnowledgeBaseKnowledgeBasePostError>, Options<CreateKnowledgeBaseKnowledgeBasePostData>> => {
+    const mutationOptions: UseMutationOptions<CreateKnowledgeBaseKnowledgeBasePostResponse, AxiosError<CreateKnowledgeBaseKnowledgeBasePostError>, Options<CreateKnowledgeBaseKnowledgeBasePostData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createKnowledgeBaseKnowledgeBasePost({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Knowledge Base
+ */
+export const deleteKnowledgeBaseKnowledgeBaseConfigIdDeleteMutation = (options?: Partial<Options<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteData>>): UseMutationOptions<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponse, AxiosError<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteError>, Options<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteData>> => {
+    const mutationOptions: UseMutationOptions<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteResponse, AxiosError<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteError>, Options<DeleteKnowledgeBaseKnowledgeBaseConfigIdDeleteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteKnowledgeBaseKnowledgeBaseConfigIdDelete({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getKnowledgeBaseKnowledgeBaseConfigIdGetQueryKey = (options: Options<GetKnowledgeBaseKnowledgeBaseConfigIdGetData>) => createQueryKey('getKnowledgeBaseKnowledgeBaseConfigIdGet', options);
+
+/**
+ * Get Knowledge Base
+ */
+export const getKnowledgeBaseKnowledgeBaseConfigIdGetOptions = (options: Options<GetKnowledgeBaseKnowledgeBaseConfigIdGetData>) => queryOptions<GetKnowledgeBaseKnowledgeBaseConfigIdGetResponse, AxiosError<GetKnowledgeBaseKnowledgeBaseConfigIdGetError>, GetKnowledgeBaseKnowledgeBaseConfigIdGetResponse, ReturnType<typeof getKnowledgeBaseKnowledgeBaseConfigIdGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getKnowledgeBaseKnowledgeBaseConfigIdGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getKnowledgeBaseKnowledgeBaseConfigIdGetQueryKey(options)
+});
+
+/**
+ * Update Knowledge Base
+ */
+export const updateKnowledgeBaseKnowledgeBaseConfigIdPutMutation = (options?: Partial<Options<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutData>>): UseMutationOptions<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponse, AxiosError<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutError>, Options<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutData>> => {
+    const mutationOptions: UseMutationOptions<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutResponse, AxiosError<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutError>, Options<UpdateKnowledgeBaseKnowledgeBaseConfigIdPutData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateKnowledgeBaseKnowledgeBaseConfigIdPut({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Test Knowledge Base
+ *
+ * Verify an integration: list an MCP server's tools or run a sample HTTP query.
+ */
+export const testKnowledgeBaseKnowledgeBaseConfigIdTestPostMutation = (options?: Partial<Options<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostData>>): UseMutationOptions<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponse, AxiosError<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostError>, Options<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostData>> => {
+    const mutationOptions: UseMutationOptions<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostResponse, AxiosError<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostError>, Options<TestKnowledgeBaseKnowledgeBaseConfigIdTestPostData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await testKnowledgeBaseKnowledgeBaseConfigIdTestPost({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listOrganizationsOrganizationsGetQueryKey = (options?: Options<ListOrganizationsOrganizationsGetData>) => createQueryKey('listOrganizationsOrganizationsGet', options);
+
+/**
+ * List Organizations
+ */
+export const listOrganizationsOrganizationsGetOptions = (options?: Options<ListOrganizationsOrganizationsGetData>) => queryOptions<ListOrganizationsOrganizationsGetResponse, AxiosError<ListOrganizationsOrganizationsGetError>, ListOrganizationsOrganizationsGetResponse, ReturnType<typeof listOrganizationsOrganizationsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listOrganizationsOrganizationsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listOrganizationsOrganizationsGetQueryKey(options)
+});
+
+export const listOrganizationsOrganizationsGetInfiniteQueryKey = (options?: Options<ListOrganizationsOrganizationsGetData>): QueryKey<Options<ListOrganizationsOrganizationsGetData>> => createQueryKey('listOrganizationsOrganizationsGet', options, true);
+
+/**
+ * List Organizations
+ */
+export const listOrganizationsOrganizationsGetInfiniteOptions = (options?: Options<ListOrganizationsOrganizationsGetData>) => infiniteQueryOptions<ListOrganizationsOrganizationsGetResponse, AxiosError<ListOrganizationsOrganizationsGetError>, InfiniteData<ListOrganizationsOrganizationsGetResponse>, QueryKey<Options<ListOrganizationsOrganizationsGetData>>, number | Pick<QueryKey<Options<ListOrganizationsOrganizationsGetData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+// @ts-ignore
+{
+    queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<ListOrganizationsOrganizationsGetData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+            query: {
+                offset: pageParam
+            }
+        };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listOrganizationsOrganizationsGet({
+            ...options,
+            ...params,
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listOrganizationsOrganizationsGetInfiniteQueryKey(options)
+});
+
+export const listIntegrationsIntegrationsGetQueryKey = (options?: Options<ListIntegrationsIntegrationsGetData>) => createQueryKey('listIntegrationsIntegrationsGet', options);
+
+/**
+ * List Integrations
+ *
+ * List every registered integration with its current global state.
+ */
+export const listIntegrationsIntegrationsGetOptions = (options?: Options<ListIntegrationsIntegrationsGetData>) => queryOptions<ListIntegrationsIntegrationsGetResponse, AxiosError<ListIntegrationsIntegrationsGetError>, ListIntegrationsIntegrationsGetResponse, ReturnType<typeof listIntegrationsIntegrationsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listIntegrationsIntegrationsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listIntegrationsIntegrationsGetQueryKey(options)
+});
+
+/**
+ * Set Integration Flag
+ *
+ * Enable or disable an integration globally, for all users, at runtime.
+ *
+ * Admin-only: the router is registered with ``require_role(admin)`` in
+ * ``main.py``; this dependency only supplies the acting admin for auditing.
+ */
+export const setIntegrationFlagIntegrationsIntegrationKeyPutMutation = (options?: Partial<Options<SetIntegrationFlagIntegrationsIntegrationKeyPutData>>): UseMutationOptions<SetIntegrationFlagIntegrationsIntegrationKeyPutResponse, AxiosError<SetIntegrationFlagIntegrationsIntegrationKeyPutError>, Options<SetIntegrationFlagIntegrationsIntegrationKeyPutData>> => {
+    const mutationOptions: UseMutationOptions<SetIntegrationFlagIntegrationsIntegrationKeyPutResponse, AxiosError<SetIntegrationFlagIntegrationsIntegrationKeyPutError>, Options<SetIntegrationFlagIntegrationsIntegrationKeyPutData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setIntegrationFlagIntegrationsIntegrationKeyPut({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const healthHealthGetQueryKey = (options?: Options<HealthHealthGetData>) => createQueryKey('healthHealthGet', options);
 

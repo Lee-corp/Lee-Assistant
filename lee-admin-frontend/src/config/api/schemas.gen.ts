@@ -538,6 +538,63 @@ export const AdminDocumentUpdateSchema = {
     title: 'AdminDocumentUpdate'
 } as const;
 
+export const AdminIntegrationStatusSchema = {
+    properties: {
+        key: {
+            type: 'string',
+            title: 'Key'
+        },
+        label: {
+            type: 'string',
+            title: 'Label'
+        },
+        description: {
+            type: 'string',
+            title: 'Description'
+        },
+        is_enabled: {
+            type: 'boolean',
+            title: 'Is Enabled'
+        },
+        coming_soon: {
+            type: 'boolean',
+            title: 'Coming Soon'
+        },
+        updated_by: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Updated By'
+        },
+        updated_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'key',
+        'label',
+        'description',
+        'is_enabled',
+        'coming_soon'
+    ],
+    title: 'AdminIntegrationStatus'
+} as const;
+
 export const AdminListResponse_AdminAccountRead_Schema = {
     properties: {
         data: {
@@ -666,6 +723,38 @@ export const AdminListResponse_AdminOpportunityRead_Schema = {
     title: 'AdminListResponse[AdminOpportunityRead]'
 } as const;
 
+export const AdminListResponse_AdminOrganizationRead_Schema = {
+    properties: {
+        data: {
+            items: {
+                $ref: '#/components/schemas/AdminOrganizationRead'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        },
+        limit: {
+            type: 'integer',
+            title: 'Limit'
+        },
+        offset: {
+            type: 'integer',
+            title: 'Offset'
+        }
+    },
+    type: 'object',
+    required: [
+        'data',
+        'total',
+        'limit',
+        'offset'
+    ],
+    title: 'AdminListResponse[AdminOrganizationRead]'
+} as const;
+
 export const AdminListResponse_AdminUserRead_Schema = {
     properties: {
         data: {
@@ -728,6 +817,38 @@ export const AdminListResponse_DocumentRead_Schema = {
         'offset'
     ],
     title: 'AdminListResponse[DocumentRead]'
+} as const;
+
+export const AdminListResponse_KnowledgeBaseConfigRead_Schema = {
+    properties: {
+        data: {
+            items: {
+                $ref: '#/components/schemas/KnowledgeBaseConfigRead'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        },
+        limit: {
+            type: 'integer',
+            title: 'Limit'
+        },
+        offset: {
+            type: 'integer',
+            title: 'Offset'
+        }
+    },
+    type: 'object',
+    required: [
+        'data',
+        'total',
+        'limit',
+        'offset'
+    ],
+    title: 'AdminListResponse[KnowledgeBaseConfigRead]'
 } as const;
 
 export const AdminListResponse_SyncStatusRead_Schema = {
@@ -1030,6 +1151,102 @@ export const AdminOpportunityReadSchema = {
     ],
     title: 'AdminOpportunityRead',
     description: 'Admin-visible opportunity fields.'
+} as const;
+
+export const AdminOrganizationReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        users: {
+            items: {
+                $ref: '#/components/schemas/AdminOrganizationUserRead'
+            },
+            type: 'array',
+            title: 'Users',
+            default: []
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'AdminOrganizationRead'
+} as const;
+
+export const AdminOrganizationUserReadSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        first_name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'First Name'
+        },
+        last_name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Last Name'
+        },
+        username: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Username'
+        },
+        email: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Email'
+        },
+        role: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/UserRole'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    required: [
+        'id'
+    ],
+    title: 'AdminOrganizationUserRead',
+    description: 'A user belonging to an organization (read-only membership view).'
 } as const;
 
 export const AdminUserReadSchema = {
@@ -1446,6 +1663,275 @@ export const HTTPValidationErrorSchema = {
     },
     type: 'object',
     title: 'HTTPValidationError'
+} as const;
+
+export const IntegrationFlagUpdateSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled'
+    ],
+    title: 'IntegrationFlagUpdate'
+} as const;
+
+export const KnowledgeBaseConfigCreateSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        provider_type: {
+            $ref: '#/components/schemas/KnowledgeBaseProviderType'
+        },
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: true
+        },
+        config: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config'
+        },
+        org_id: {
+            type: 'string',
+            title: 'Org Id'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'provider_type',
+        'org_id'
+    ],
+    title: 'KnowledgeBaseConfigCreate'
+} as const;
+
+export const KnowledgeBaseConfigReadSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        provider_type: {
+            $ref: '#/components/schemas/KnowledgeBaseProviderType'
+        },
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: true
+        },
+        config: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config'
+        },
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        org_id: {
+            type: 'string',
+            title: 'Org Id'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'provider_type',
+        'id',
+        'org_id',
+        'created_at',
+        'updated_at'
+    ],
+    title: 'KnowledgeBaseConfigRead'
+} as const;
+
+export const KnowledgeBaseConfigUpdateSchema = {
+    properties: {
+        org_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Org Id'
+        },
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        provider_type: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/KnowledgeBaseProviderType'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enabled'
+        },
+        config: {
+            anyOf: [
+                {
+                    additionalProperties: true,
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Config'
+        }
+    },
+    type: 'object',
+    title: 'KnowledgeBaseConfigUpdate'
+} as const;
+
+export const KnowledgeBaseDocumentSchema = {
+    properties: {
+        title: {
+            type: 'string',
+            title: 'Title'
+        },
+        content: {
+            type: 'string',
+            title: 'Content'
+        },
+        source: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Source'
+        }
+    },
+    type: 'object',
+    required: [
+        'title',
+        'content'
+    ],
+    title: 'KnowledgeBaseDocument',
+    description: 'A snippet retrieved from a knowledge base.'
+} as const;
+
+export const KnowledgeBaseProviderTypeSchema = {
+    type: 'string',
+    enum: [
+        'mcp',
+        'http_prompt'
+    ],
+    title: 'KnowledgeBaseProviderType'
+} as const;
+
+export const KnowledgeBaseTestResultSchema = {
+    properties: {
+        ok: {
+            type: 'boolean',
+            title: 'Ok'
+        },
+        provider_type: {
+            type: 'string',
+            title: 'Provider Type'
+        },
+        tools: {
+            items: {
+                $ref: '#/components/schemas/KnowledgeBaseToolInfo'
+            },
+            type: 'array',
+            title: 'Tools'
+        },
+        sample: {
+            items: {
+                $ref: '#/components/schemas/KnowledgeBaseDocument'
+            },
+            type: 'array',
+            title: 'Sample'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        }
+    },
+    type: 'object',
+    required: [
+        'ok',
+        'provider_type'
+    ],
+    title: 'KnowledgeBaseTestResult'
+} as const;
+
+export const KnowledgeBaseToolInfoSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        description: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Description'
+        }
+    },
+    type: 'object',
+    required: [
+        'name'
+    ],
+    title: 'KnowledgeBaseToolInfo',
+    description: 'A single tool exposed by a knowledge base provider (e.g. an MCP server).'
 } as const;
 
 export const MessageReadSchema = {
