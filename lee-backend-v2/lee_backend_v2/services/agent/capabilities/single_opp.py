@@ -47,14 +47,19 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
 
         raw_data_str = '\n'.join(formatted_raw_values)
         
-        docs = (await ctx.deps.session.execute(
-            select(Document).where(
-                Document.opportunity_id == opportunity_id,
-                # Knowledge base context is retrieved on the fly by the agent's
-                # kb_* tools, so it is not replayed here on every turn.
-                Document.document_type != "knowledge_base",
-            )
-        )).scalars().all()
+        docs_stmt = select(Document).where(
+            Document.opportunity_id == opportunity_id,
+            # Knowledge base context is retrieved on the fly by the agent's
+            # kb_* tools, so it is not replayed here on every turn.
+            Document.document_type != "knowledge_base",
+        )
+
+        # Hide Modjo call summaries when the user disabled the integration
+        # (or it is unavailable globally / for the org).
+        if "modjo" not in ctx.deps.enabled_integrations:
+            docs_stmt = docs_stmt.where(Document.document_type != "modjo_summary")
+
+        docs = (await ctx.deps.session.execute(docs_stmt)).scalars().all()
         
         docs_str = ""
         if docs:

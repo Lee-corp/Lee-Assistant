@@ -11,6 +11,7 @@ from lee_shared.core.salesforce import sf_connection_events
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import User
 from lee_shared.schemas.user import UserInfoResponse
+from lee_shared.services.integrations import resolve_integration_view
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +27,10 @@ async def get_user_info(current_user: dict = Depends(get_current_user)):
         result = await session.execute(stmt)
         user = result.scalar_one_or_none()
 
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        integrations = await resolve_integration_view(session, user_id, user=user)
 
     return {
         "id": user.id,
@@ -35,6 +38,8 @@ async def get_user_info(current_user: dict = Depends(get_current_user)):
         "sf_instance_url": user.sf_instance_url,
         "org_id": user.org_id,
         "has_modjo_access": bool(user.modjo_account_id),
+        "integrations": integrations,
+        "has_completed_onboarding": user.onboarding_completed_at is not None,
         "created_at": user.created_at,
     }
 

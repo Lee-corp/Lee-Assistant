@@ -111,7 +111,7 @@ export default function KnowledgeBasePage() {
   const configsQuery = useQuery({
     queryKey: ['knowledge-base', orgFilter],
     queryFn: async () => {
-      const response = await client.get<AdminList<KnowledgeBaseConfig>>({
+      const response = await client.get<AdminList<KnowledgeBaseConfig>, unknown, true>({
         url: '/knowledge-base',
         query: { limit: 100, org_id: orgFilter === 'all' ? undefined : orgFilter },
         throwOnError: true,
@@ -123,7 +123,7 @@ export default function KnowledgeBasePage() {
   const organizationsQuery = useQuery({
     queryKey: ['organizations'],
     queryFn: async () => {
-      const response = await client.get<AdminList<OrganizationOption>>({
+      const response = await client.get<AdminList<OrganizationOption>, unknown, true>({
         url: '/organizations',
         throwOnError: true,
       });
@@ -142,14 +142,14 @@ export default function KnowledgeBasePage() {
         config,
       };
       if (form.id) {
-        const response = await client.put<KnowledgeBaseConfig>({
+        const response = await client.put<KnowledgeBaseConfig, unknown, true>({
           url: `/knowledge-base/${form.id}`,
           body,
           throwOnError: true,
         });
         return response.data;
       }
-      const response = await client.post<KnowledgeBaseConfig>({
+      const response = await client.post<KnowledgeBaseConfig, unknown, true>({
         url: '/knowledge-base',
         body,
         throwOnError: true,
@@ -169,7 +169,7 @@ export default function KnowledgeBasePage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      await client.delete({ url: `/knowledge-base/${id}`, throwOnError: true });
+      await client.delete<unknown, unknown, true>({ url: `/knowledge-base/${id}`, throwOnError: true });
     },
     onSuccess: () => {
       toast.success('Integration deleted');
@@ -181,7 +181,7 @@ export default function KnowledgeBasePage() {
   const testMutation = useMutation({
     mutationFn: async (id: string) => {
       setTestingId(id);
-      const response = await client.post<TestResult>({
+      const response = await client.post<TestResult, unknown, true>({
         url: `/knowledge-base/${id}/test`,
         throwOnError: true,
       });

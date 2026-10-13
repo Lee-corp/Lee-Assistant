@@ -94,13 +94,14 @@ def test_retrieve_returns_documents():
     session = _FakeSession("org-1")
     docs = [KnowledgeBaseDocument(title="A", content="B")]
 
-    with patch.object(kb_router, "_verify_ownership", new=AsyncMock()):
-        with patch.object(kb_router, "get_db_read_session", return_value=_AsyncCtx(_FakeSession([]))):
-            with patch.object(kb_router, "get_db_transaction_session", return_value=_AsyncCtx(session)):
-                with patch.object(kb_router, "retrieve_context", new=AsyncMock(return_value=docs)):
-                    response = client.post(
-                        "/knowledge-base/retrieve/opp-1", json={"query": "pricing"}
-                    )
+    with patch.object(kb_router, "_ensure_knowledge_base_enabled", new=AsyncMock()):
+        with patch.object(kb_router, "_verify_ownership", new=AsyncMock()):
+            with patch.object(kb_router, "get_db_read_session", return_value=_AsyncCtx(_FakeSession([]))):
+                with patch.object(kb_router, "get_db_transaction_session", return_value=_AsyncCtx(session)):
+                    with patch.object(kb_router, "retrieve_context", new=AsyncMock(return_value=docs)):
+                        response = client.post(
+                            "/knowledge-base/retrieve/opp-1", json={"query": "pricing"}
+                        )
 
     assert response.status_code == 200
     body = response.json()

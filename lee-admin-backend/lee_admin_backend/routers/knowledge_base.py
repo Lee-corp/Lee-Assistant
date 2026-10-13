@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 
 from lee_shared.core.database import get_db_read_session, get_db_transaction_session
-from lee_shared.models import OrganizationKnowledgeBase
+from lee_shared.models import OrgFeatures, Organization, OrganizationKnowledgeBase
 from lee_shared.schemas import (
     KnowledgeBaseConfigCreate,
     KnowledgeBaseConfigRead,
@@ -23,6 +23,35 @@ from lee_admin_backend.schemas.common import AdminListResponse
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/knowledge-base", tags=["knowledge-base"])
+
+
+async def _sync_org_feature(session, org_id: str) -> None:
+    """Keep an org's ``knowledge_base`` feature in sync with its configs.
+
+    The integration registry gates availability on the org feature, so an org
+    with at least one enabled knowledge base integration is entitled.
+    """
+    org = (
+        await session.execute(select(Organization).where(Organization.id == org_id))
+    ).scalar_one_or_none()
+    if org is None:
+        return
+
+    has_enabled = (
+        await session.execute(
+            select(func.count(OrganizationKnowledgeBase.id)).where(
+                OrganizationKnowledgeBase.org_id == org_id,
+                OrganizationKnowledgeBase.enabled.is_(True),
+            )
+        )
+    ).scalar_one() > 0
+
+    features = list(org.features or [])
+    if has_enabled and OrgFeatures.KnowledgeBase not in features:
+        features.append(OrgFeatures.KnowledgeBase)
+    elif not has_enabled:
+        features = [f for f in features if f != OrgFeatures.KnowledgeBase]
+    org.features = features
 
 
 @router.get("", response_model=AdminListResponse[KnowledgeBaseConfigRead])
@@ -87,6 +116,7 @@ async def create_knowledge_base(body: KnowledgeBaseConfigCreate) -> KnowledgeBas
         )
         session.add(config)
         await session.flush()
+        await _sync_org_feature(session, config.org_id)
         await session.refresh(config)
 
         return KnowledgeBaseConfigRead.model_validate(config)
@@ -110,11 +140,15 @@ async def update_knowledge_base(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found"
             )
 
+        previous_org_id = config.org_id
         for field, value in body.model_dump(exclude_unset=True).items():
             setattr(config, field, value)
 
         session.add(config)
         await session.flush()
+        await _sync_org_feature(session, config.org_id)
+        if previous_org_id != config.org_id:
+            await _sync_org_feature(session, previous_org_id)
         await session.refresh(config)
 
         return KnowledgeBaseConfigRead.model_validate(config)
@@ -136,7 +170,10 @@ async def delete_knowledge_base(config_id: str) -> None:
                 status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge base not found"
             )
 
+        org_id = config.org_id
         await session.delete(config)
+        await session.flush()
+        await _sync_org_feature(session, org_id)
 
 
 @router.post("/{config_id}/test", response_model=KnowledgeBaseTestResult)

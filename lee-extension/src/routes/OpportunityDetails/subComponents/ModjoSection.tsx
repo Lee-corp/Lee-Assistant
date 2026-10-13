@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Markdown from 'markdown-to-jsx';
 import { type Opportunity } from '~Shared/Types';
 import { Icons, Button, AsyncActionButton } from '~Shared/UI';
-import { useModjoSync } from '~Shared/Hooks';
+import { useIntegrations, useModjoSync } from '~Shared/Hooks';
 
 interface ModjoSectionProps {
   opportunity: Opportunity;
@@ -12,6 +12,7 @@ export const ModjoSection = ({
   opportunity,
 }: ModjoSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { isIntegrationActive } = useIntegrations();
   const hasModjoDeal = !!opportunity.modjo_deal_id;
 
   const {
@@ -24,7 +25,7 @@ export const ModjoSection = ({
     isSummaryLoading,
   } = useModjoSync(opportunity);
 
-  if (!hasModjoDeal) return null;
+  if (!hasModjoDeal || !isIntegrationActive('modjo')) return null;
 
   const hasSummary = summary.length > 0;
   const combinedContent = summary.map((doc) => doc.content).join('\n\n---\n\n');

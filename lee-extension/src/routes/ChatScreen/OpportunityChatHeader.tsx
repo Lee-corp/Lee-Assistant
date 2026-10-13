@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Button, BackButton, Icons, AsyncActionButton } from '~Shared/UI';
 import type { Opportunity } from '~Shared/Types';
-import { useModjoSync } from '~Shared/Hooks';
+import { useIntegrations, useModjoSync } from '~Shared/Hooks';
 
 interface OpportunityChatHeaderProps {
   opportunity: Opportunity;
@@ -21,7 +21,9 @@ export const OpportunityChatHeader = ({
   hasMessages = false
 }: OpportunityChatHeaderProps) => {
 
+  const { isIntegrationActive } = useIntegrations();
   const hasModjoSynced = !!opportunity.modjo_deal_id;
+  const showModjo = hasModjoSynced && isIntegrationActive('modjo');
   const { sync, isPending, isSuccess, isError, isOnCooldown } = useModjoSync(opportunity, hasMessages);
 
   const modjoSyncButtonTitle = useMemo(() => {
@@ -61,7 +63,7 @@ export const OpportunityChatHeader = ({
                     }).format(opportunity.amount)}
                   </span>
                 )}
-                {hasModjoSynced && (
+                {showModjo && (
                   <div className="flex items-center shrink-0 border-l border-gray-200 pl-2">
                     <AsyncActionButton
                       icon={<Icons.Modjo className="w-4 h-4" />}

@@ -272,6 +272,7 @@ def test_send_rejects_oversize_file():
 # ------------------------------------------------------------------
 
 @patch.object(chat_attachments, "get_settings", return_value=make_settings())
+@patch.object(chat_attachments, "get_enabled_integrations", new_callable=AsyncMock)
 @patch.object(chat_attachments, "persist_chat_turn_with_attachments", new_callable=AsyncMock)
 @patch.object(chat_attachments, "handle_user_query", new_callable=AsyncMock)
 @patch.object(chat_attachments, "get_db_transaction_session")
@@ -283,8 +284,11 @@ def test_send_message_with_attachments_happy_path(
     mock_db_transaction,
     mock_handle_user_query,
     mock_persist,
+    mock_get_enabled_integrations,
     mock_get_settings,
 ):
+    mock_get_enabled_integrations.return_value = frozenset({"attachments", "modjo"})
+
     # ── DB: ownership found, existing conversation, empty history ──
     user_opp = MagicMock()
     user_opp.conversation_id = "conv-1"

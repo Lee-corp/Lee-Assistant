@@ -175,3 +175,26 @@ def test_test_reports_failure():
     body = response.json()
     assert body["ok"] is False
     assert "no url" in body["error"]
+
+
+async def test_sync_org_feature_enables_when_config_present():
+    from lee_shared.models import OrgFeatures
+
+    org = SimpleNamespace(features=[])
+    session = _FakeSession(org, 1)  # org row, then count of enabled configs
+
+    await kb_router._sync_org_feature(session, "org-1")
+
+    assert OrgFeatures.KnowledgeBase in org.features
+
+
+async def test_sync_org_feature_removes_when_no_configs():
+    from lee_shared.models import OrgFeatures
+
+    org = SimpleNamespace(features=[OrgFeatures.KnowledgeBase, OrgFeatures.Modjo])
+    session = _FakeSession(org, 0)
+
+    await kb_router._sync_org_feature(session, "org-1")
+
+    assert OrgFeatures.KnowledgeBase not in org.features
+    assert OrgFeatures.Modjo in org.features

@@ -15,6 +15,8 @@ interface DeleteDialogProps {
   description: string;
   onConfirm: () => void;
   isPending?: boolean;
+  confirmLabel?: string;
+  pendingLabel?: string;
 }
 
 export function DeleteDialog({
@@ -24,6 +26,8 @@ export function DeleteDialog({
   description,
   onConfirm,
   isPending,
+  confirmLabel = 'Delete',
+  pendingLabel = 'Deleting...',
 }: DeleteDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -37,7 +41,7 @@ export function DeleteDialog({
             Cancel
           </Button>
           <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
-            {isPending ? 'Deleting...' : 'Delete'}
+            {isPending ? pendingLabel : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

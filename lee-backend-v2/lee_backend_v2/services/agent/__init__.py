@@ -43,6 +43,11 @@ async def _resolve_knowledge_base_toolsets(deps: AgentDeps) -> list[Any]:
     conversation is never blocked.
     """
     try:
+        # Only attach knowledge base tools when the user (and org, and the
+        # global kill switch) have the integration active.
+        if "knowledge_base" not in deps.enabled_integrations:
+            return []
+
         org_id = deps.org_id
         if not org_id and deps.user_id:
             from lee_shared.models import User

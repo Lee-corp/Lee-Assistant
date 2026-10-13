@@ -7,6 +7,7 @@ from lee_shared.core.database import get_db_read_session, get_db_transaction_ses
 from lee_shared.dependencies import get_current_user
 from lee_shared.models import Document, User, UserOpportunity
 from lee_shared.schemas import KnowledgeBaseRetrieveRequest
+from lee_shared.services.integrations import get_enabled_integrations
 from lee_shared.services.knowledge_base import get_knowledge_base_configs, provider_type_value
 
 from lee_backend_v2.services.knowledge_base import retrieve_context
@@ -14,6 +15,16 @@ from lee_backend_v2.services.knowledge_base import retrieve_context
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/knowledge-base", tags=["Knowledge Base"])
+
+
+async def _ensure_knowledge_base_enabled(session, user_id: str) -> None:
+    """Block knowledge base writes when the user has it disabled (or unavailable)."""
+    enabled = await get_enabled_integrations(session, user_id)
+    if "knowledge_base" not in enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Knowledge base is disabled in your settings.",
+        )
 
 
 async def _verify_ownership(session, opportunity_id: str, user_id: str) -> None:
@@ -105,6 +116,7 @@ async def retrieve_knowledge_base_context(
     user_id = current_user["user_id"]
 
     async with get_db_read_session() as session:
+        await _ensure_knowledge_base_enabled(session, user_id)
         await _verify_ownership(session, opportunity_id, user_id)
 
     try:

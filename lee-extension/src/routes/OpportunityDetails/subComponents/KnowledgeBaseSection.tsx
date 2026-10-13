@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Markdown from 'markdown-to-jsx';
 import { type Opportunity } from '~Shared/Types';
 import { Icons } from '~Shared/UI';
-import { useKnowledgeBase } from '~Shared/Hooks';
+import { useIntegrations, useKnowledgeBase } from '~Shared/Hooks';
 
 interface KnowledgeBaseSectionProps {
   opportunity: Opportunity;
@@ -18,7 +18,9 @@ export const KnowledgeBaseSection = ({
 }: KnowledgeBaseSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { documents, isLoading, integrations } = useKnowledgeBase(opportunity);
+  const { isIntegrationActive } = useIntegrations();
 
+  if (!isIntegrationActive('knowledge_base')) return null;
   if (integrations.length === 0) return null;
 
   const title =

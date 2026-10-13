@@ -13,6 +13,8 @@ from slowapi.errors import RateLimitExceeded
 
 from lee_shared.core.config import load_settings
 from lee_shared.core.database import connect_db, disconnect_db
+from lee_shared.services.integrations import UserNotFoundError
+from lee_backend_v2.errors import user_not_found_handler
 from lee_backend_v2.routers.auth import router as auth_router, page_router
 from lee_backend_v2.routers.users import router as users_router
 from lee_backend_v2.routers.opportunities import router as opportunities_router
@@ -20,6 +22,7 @@ from lee_backend_v2.routers.chat import router as chat_router
 from lee_backend_v2.routers.reminders import router as reminders_router
 from lee_backend_v2.routers.modjo import router as modjo_router
 from lee_backend_v2.routers.knowledge_base import router as knowledge_base_router
+from lee_backend_v2.routers.integrations import router as integrations_router
 
 logger = logging.getLogger(__name__)
 limiter = Limiter(key_func=get_remote_address)
@@ -75,6 +78,10 @@ app = FastAPI(
 # Add GZip compression for responses larger than 1KB
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # type: ignore[invalid-argument-type]
 
+# A missing authenticated user (deleted account) surfaces from the integration
+# gating helpers as a 404 rather than a 500.
+app.add_exception_handler(UserNotFoundError, user_not_found_handler)
+
 # Serve static assets (logos, etc.)
 app.mount(
     "/static",
@@ -90,6 +97,7 @@ app.include_router(chat_router)
 app.include_router(reminders_router)
 app.include_router(modjo_router)
 app.include_router(knowledge_base_router)
+app.include_router(integrations_router)
 
 # Chat attachments (feature-flagged, default OFF — endpoints also 404 on their own)
 if _settings.chat_attachments.enabled:
