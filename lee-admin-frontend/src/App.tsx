@@ -18,6 +18,7 @@ import PromptsListPage from '@/pages/prompts/PromptsListPage';
 import PromptDetailPage from '@/pages/prompts/PromptDetailPage';
 import SyncStatusListPage from '@/pages/sync-status/SyncStatusListPage';
 import SyncStatusDetailPage from '@/pages/sync-status/SyncStatusDetailPage';
+import IntegrationsPage from '@/pages/system/integrations/IntegrationsPage';
 
 const router = createBrowserRouter([
   { path: '/login', Component: LoginPage },
@@ -70,6 +71,7 @@ const router = createBrowserRouter([
           { path: 'prompts/:id', Component: PromptDetailPage },
           { path: 'sync-status', Component: SyncStatusListPage },
           { path: 'sync-status/:id', Component: SyncStatusDetailPage },
+          { path: 'integrations', Component: IntegrationsPage },
         ],
       },
     ],

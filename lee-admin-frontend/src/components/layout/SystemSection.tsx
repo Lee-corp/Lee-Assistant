@@ -4,6 +4,7 @@ import SubNav from './SubNav';
 const tabs = [
   { label: 'Prompts', to: '/system/prompts' },
   { label: 'Sync Status', to: '/system/sync-status' },
+  { label: 'Integrations', to: '/system/integrations' },
 ];
 
 export default function SystemSection() {

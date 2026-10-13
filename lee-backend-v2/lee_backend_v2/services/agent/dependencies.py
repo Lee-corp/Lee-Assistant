@@ -9,6 +9,12 @@ from pydantic_ai.providers.openai import OpenAIProvider
 
 from lee_shared.core.settings import Settings
 from lee_shared.core.config import get_settings
+from lee_shared.models import IntegrationKey
+
+
+# Fail-open default: if a call site forgets to load the user's integration
+# settings, the agent keeps today's behavior (all integrations active).
+_DEFAULT_ENABLED_INTEGRATIONS = frozenset(key.value for key in IntegrationKey)
 
 
 @dataclass
@@ -21,6 +27,7 @@ class AgentDeps:
     opportunity_id: str | None = None
     meddic_mode: bool = False
     todo_mode: bool = False
+    enabled_integrations: frozenset[str] = _DEFAULT_ENABLED_INTEGRATIONS
 
 
 AgentContext = RunContext[AgentDeps]

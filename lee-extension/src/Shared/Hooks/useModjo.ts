@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { syncModjoContext, getModjoSummary } from '~Shared/Api';
 import type { ModjoSummaryDocument } from '~Shared/Api';
 import type { Opportunity } from '~Shared/Types';
+import { useIntegrations } from './useIntegrations';
 
 const COOLDOWN_MS = 3 * 60 * 60 * 1000; // 3 hours
 const FEEDBACK_MS = 3000;
@@ -16,6 +17,8 @@ const isOnCooldown = (id: string) => {
 
 export const useModjoSync = (opportunity: Opportunity, autoTrigger = false) => {
   const queryClient = useQueryClient();
+  const { isIntegrationActive } = useIntegrations();
+  const isModjoActive = isIntegrationActive('modjo');
   const opportunityId = opportunity.id;
   const hasModjoDeal = !!opportunity.modjo_deal_id;
   const hasModjoCalls = opportunity.has_modjo_calls;
@@ -23,7 +26,7 @@ export const useModjoSync = (opportunity: Opportunity, autoTrigger = false) => {
   const summaryQuery = useQuery<ModjoSummaryDocument[]>({
     queryKey: ['modjo-summary', opportunityId],
     queryFn: () => getModjoSummary(opportunityId),
-    enabled: hasModjoDeal,
+    enabled: hasModjoDeal && isModjoActive,
   });
 
   const mutation = useMutation({
@@ -40,14 +43,16 @@ export const useModjoSync = (opportunity: Opportunity, autoTrigger = false) => {
   });
 
   const sync = useCallback(() => {
+    if (!isModjoActive) return;
     if (mutation.isPending || mutation.isSuccess) return;
     if (isOnCooldown(opportunityId)) return;
     mutation.mutate();
-  }, [mutation, opportunityId]);
+  }, [isModjoActive, mutation, opportunityId]);
 
   useEffect(() => {
     if (
       autoTrigger &&
+      isModjoActive &&
       hasModjoDeal &&
       !hasModjoCalls &&
       !mutation.isPending &&
@@ -56,7 +61,7 @@ export const useModjoSync = (opportunity: Opportunity, autoTrigger = false) => {
     ) {
       sync();
     }
-  }, [autoTrigger, hasModjoDeal, hasModjoCalls, opportunityId, sync, mutation.isPending, mutation.isSuccess]);
+  }, [autoTrigger, isModjoActive, hasModjoDeal, hasModjoCalls, opportunityId, sync, mutation.isPending, mutation.isSuccess]);
 
   return {
     sync,

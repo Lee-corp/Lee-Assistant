@@ -15,6 +15,7 @@ from lee_admin_backend.routers import (
     conversations,
     dashboard,
     documents,
+    integrations,
     opportunities,
     prompts,
     sync_status,
@@ -48,6 +49,7 @@ app.include_router(documents.router, dependencies=[auth])
 app.include_router(prompts.router, dependencies=[auth])
 app.include_router(sync_status.router, dependencies=[auth])
 app.include_router(agent_runs.router, dependencies=[auth])
+app.include_router(integrations.router, dependencies=[auth])
 
 
 @app.get("/health")

@@ -1,5 +1,5 @@
 import { useRouting } from '~Shared/Context/RoutingContext';
-import { useConversationV2 } from '~Shared/Hooks';
+import { useConversationV2, useIntegrations } from '~Shared/Hooks';
 import type { Opportunity } from '~Shared/Types';
 import { useToast } from '~Shared/Context/ToastContext';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +24,7 @@ export const ChatScreen = ({
   const { navigate, goBack, state } = useRouting<{ opportunity: Opportunity }>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isIntegrationActive } = useIntegrations();
 
   const opportunity: Opportunity | undefined = isWidget ? widgetOpportunity : state?.opportunity;
   if (!opportunity) {
@@ -139,7 +140,7 @@ export const ChatScreen = ({
               onSwitchMode={toggleMode}
               mode={mode}
               disabled={isInputDisabled}
-              allowAttachments={CHAT_ATTACHMENTS_ENABLED}
+              allowAttachments={CHAT_ATTACHMENTS_ENABLED && isIntegrationActive('attachments')}
               allowModeSwitch
             />
           </>
