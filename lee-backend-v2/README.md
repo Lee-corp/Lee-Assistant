@@ -47,13 +47,10 @@ run their own generation features (slides, documents, summaries) on Lee data.
 Access is scoped to the authenticated user: an MCP client can only read
 opportunities linked to the user who connected.
 
-Enable it with a single flag:
-
-```env
-MCP_ENABLED=true
-```
-
-The rest is reused from existing settings: the public URL is derived from
+There is no deploy-time enable flag: the server is always mounted and
+availability is controlled from the admin app (the global kill switch) and each
+user's own preference, exactly like the other integrations. The connection
+details are reused from existing settings: the public URL is derived from
 `APP_URL` (i.e. `{APP_URL}/mcp`), the upstream login uses the shared Google
 OAuth credentials (`GOOGLE_OAUTH_CREDENTIALS_PATH`), and the JWTs issued to MCP
 clients are signed with `SESSION_SECRET`.

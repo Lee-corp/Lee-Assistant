@@ -65,14 +65,13 @@ class ChatAttachmentsSettings(BaseModel):
 class McpSettings(BaseModel):
     """Settings for the remote MCP server that exposes opportunity context.
 
-    Almost everything is reused from the global settings: the public URL from
-    ``app_url``, the upstream login from ``google_oauth``, and the token-signing
-    key from ``session.secret``. Only the feature switch and a local-dev token
-    map live here. Availability is also governed by the ``mcp`` integration
-    (global admin flag + the user's own preference).
+    Availability is controlled entirely from the admin app and each user's own
+    preference via the ``mcp`` integration — there is no deploy-time switch. The
+    public URL, upstream login, and token signing are reused from the global
+    settings (``app_url``, ``google_oauth``, ``session.secret``); only a
+    local-development token map lives here.
     """
 
-    enabled: bool = False
     # JSON map of static bearer tokens -> claims for local development only
     # (e.g. {"dev-token": {"email": "user@example.com", "scopes": ["openid"]}}).
     dev_tokens: str | None = None

@@ -103,16 +103,18 @@ app.include_router(integrations_router)
 app.include_router(chat_attachments_router)
 app.include_router(mcp_router)
 
-# Mount the remote MCP server (Streamable HTTP) when configured. Any auth
-# misconfiguration disables the feature rather than crashing the API.
-if _settings.mcp.enabled:
-    try:
-        from lee_backend_v2.services.mcp.server import build_http_app
+# Mount the remote MCP server (Streamable HTTP). Availability is governed by
+# the ``mcp`` integration (admin kill switch + the user's own preference), so
+# there is no deploy-time flag. If the auth provider cannot be built (e.g. the
+# Google credentials are missing) the feature is left unavailable rather than
+# crashing the API.
+try:
+    from lee_backend_v2.services.mcp.server import build_http_app
 
-        app.mount("/mcp", build_http_app())
-        logger.info("Mounted MCP server at /mcp")
-    except Exception:
-        logger.exception("Failed to mount MCP server; MCP will be unavailable")
+    app.mount("/mcp", build_http_app())
+    logger.info("Mounted MCP server at /mcp")
+except Exception:
+    logger.exception("Failed to mount MCP server; MCP will be unavailable")
 
 
 @limiter.limit("10/minute")

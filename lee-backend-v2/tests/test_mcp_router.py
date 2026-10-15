@@ -21,8 +21,8 @@ def _client() -> TestClient:
     return TestClient(app)
 
 
-def _settings(enabled: bool, app_url: str = "https://api.example.com/v2"):
-    return SimpleNamespace(mcp=McpSettings(enabled=enabled), app_url=app_url)
+def _settings(app_url: str = "https://api.example.com/v2"):
+    return SimpleNamespace(mcp=McpSettings(), app_url=app_url)
 
 
 def _db_ctx():
@@ -44,7 +44,7 @@ def _call(settings, enabled_integrations):
 
 
 def test_connection_info_reports_enabled_server():
-    response = _call(_settings(True), frozenset({"mcp"}))
+    response = _call(_settings(), frozenset({"mcp"}))
 
     assert response.status_code == 200
     body = response.json()
@@ -54,14 +54,9 @@ def test_connection_info_reports_enabled_server():
 
 
 def test_connection_info_disabled_when_integration_off():
-    response = _call(_settings(True), frozenset())
-
-    assert response.status_code == 200
-    assert response.json()["enabled"] is False
-
-
-def test_connection_info_disabled_when_server_off():
-    response = _call(_settings(False), frozenset({"mcp"}))
+    # The admin kill switch / the user's preference is the single source of
+    # truth; there is no deploy-time flag.
+    response = _call(_settings(), frozenset())
 
     assert response.status_code == 200
     assert response.json()["enabled"] is False

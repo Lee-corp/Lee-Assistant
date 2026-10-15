@@ -29,7 +29,9 @@ async def connection_info(current_user: dict = Depends(get_current_user)):
     async with get_db_read_session() as session:
         enabled_integrations = await get_enabled_integrations(session, user_id)
 
-    is_enabled = bool(settings.mcp.enabled) and "mcp" in enabled_integrations
+    # Availability comes from the integration registry (admin kill switch +
+    # the user's own preference); there is no deploy-time flag.
+    is_enabled = "mcp" in enabled_integrations
 
     return McpConnectionInfo(
         enabled=is_enabled,
