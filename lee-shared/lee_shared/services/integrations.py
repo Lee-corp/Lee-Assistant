@@ -94,6 +94,17 @@ INTEGRATIONS: dict[IntegrationKey, IntegrationDefinition] = {
         description="Let Lee consult your organization's internal knowledge base during conversations.",
         org_feature=OrgFeatures.KnowledgeBase,
     ),
+    IntegrationKey.mcp: IntegrationDefinition(
+        key=IntegrationKey.mcp,
+        label="External AI Tools (MCP)",
+        description=(
+            "Connect external AI tools such as Claude and ChatGPT to your "
+            "opportunity context through a secure MCP server."
+        ),
+        # Intentionally org-agnostic: availability is the global admin kill
+        # switch plus each user's own opt-in (no org entitlement).
+        default_enabled=False,
+    ),
     IntegrationKey.ringover: IntegrationDefinition(
         key=IntegrationKey.ringover,
         label="Ringover",

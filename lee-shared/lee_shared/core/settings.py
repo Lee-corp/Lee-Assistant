@@ -62,6 +62,21 @@ class ChatAttachmentsSettings(BaseModel):
     max_extract_chars_total: int = 80_000
 
 
+class McpSettings(BaseModel):
+    """Settings for the remote MCP server that exposes opportunity context.
+
+    Availability is controlled entirely from the admin app and each user's own
+    preference via the ``mcp`` integration — there is no deploy-time switch. The
+    public URL, upstream login, and token signing are reused from the global
+    settings (``app_url``, ``google_oauth``, ``session.secret``); only a
+    local-development token map lives here.
+    """
+
+    # JSON map of static bearer tokens -> claims for local development only
+    # (e.g. {"dev-token": {"email": "user@example.com", "scopes": ["openid"]}}).
+    dev_tokens: str | None = None
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_nested_delimiter='_', env_nested_max_split=1
@@ -85,6 +100,8 @@ class Settings(BaseSettings):
     google_oauth: GoogleOAuthSettings = GoogleOAuthSettings()
 
     chat_attachments: ChatAttachmentsSettings = ChatAttachmentsSettings()
+
+    mcp: McpSettings = McpSettings()
 
     logfire_token: Optional[str] = None
 

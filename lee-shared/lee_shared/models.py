@@ -341,6 +341,7 @@ class IntegrationKey(str, enum.Enum):
     email = "email"
     attachments = "attachments"
     knowledge_base = "knowledge_base"
+    mcp = "mcp"
 
 
 class Organization(Base):
