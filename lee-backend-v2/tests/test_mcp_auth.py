@@ -10,6 +10,7 @@ from lee_backend_v2.services.mcp.auth import (
     _build_client_storage,
     build_auth,
     load_google_client_credentials,
+    mcp_auth_mode,
     mcp_public_base_url,
 )
 
@@ -19,12 +20,14 @@ def _settings(
     credentials_path="google_oauth_credentials.json",
     secret="s" * 32,
     app_url="https://api.example.com/v2",
+    app_env="dev",
 ):
     return SimpleNamespace(
         mcp=mcp or McpSettings(),
         google_oauth=SimpleNamespace(credentials_path=credentials_path),
         session=SimpleNamespace(secret=secret),
         app_url=app_url,
+        app_env=app_env,
     )
 
 
@@ -101,3 +104,25 @@ def test_client_storage_reuses_the_database():
 
 def test_client_storage_absent_without_database():
     assert _build_client_storage(_settings()) is None
+
+
+def test_mcp_auth_mode_reflects_dev_tokens():
+    assert mcp_auth_mode(_settings(mcp=McpSettings(dev_tokens="{}"))) == "dev-token"
+    assert mcp_auth_mode(_settings()) == "oauth"
+
+
+def test_dev_tokens_ignored_in_production(tmp_path):
+    creds = _write_credentials(
+        tmp_path, {"web": {"client_id": "cid", "client_secret": "sec"}}
+    )
+    settings = _settings(
+        mcp=McpSettings(dev_tokens='{"tok": {"client_id": "dev", "scopes": ["openid"]}}'),
+        credentials_path=creds,
+        app_env="prod",
+    )
+
+    auth = build_auth(settings)
+
+    # A stray MCP_DEV_TOKENS must not enable static tokens in production.
+    assert type(auth).__name__ == "GoogleProvider"
+    assert mcp_auth_mode(settings) == "oauth"

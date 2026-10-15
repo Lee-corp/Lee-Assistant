@@ -112,10 +112,11 @@ async def test_get_transcript_denies_unlinked_opportunity():
 
 async def test_get_transcript_sanitizes_and_orders():
     now = datetime(2026, 1, 1, 12, 0, 0)
+    # SQL returns newest-first; the code reverses to chronological order.
     messages = [
-        SimpleNamespace(role="user", content="How is the deal?", created_at=now),
-        SimpleNamespace(role="assistant", content="[confirmation_resolved]", created_at=now),
         SimpleNamespace(role="assistant", content="Looking good.", created_at=now),
+        SimpleNamespace(role="assistant", content="[confirmation_resolved]", created_at=now),
+        SimpleNamespace(role="user", content="How is the deal?", created_at=now),
     ]
     session = _session(
         _execute_result(scalar_one=SimpleNamespace(conversation_id="conv-1")),
@@ -213,3 +214,27 @@ async def test_save_document_persists_linked_opportunity():
     assert saved["title"] == "Deck"
     assert saved["document_type"] == "mcp_export"
     session.add.assert_called_once()
+
+
+async def test_save_document_rejects_unknown_type():
+    session = _session()
+
+    with pytest.raises(ValueError):
+        await context.save_document(
+            session, "user-1", "opp-1", "Deck", "body", document_type="evil"
+        )
+    session.execute.assert_not_awaited()
+
+
+async def test_save_document_caps_content():
+    session = _session(
+        _execute_result(scalar_one=SimpleNamespace(conversation_id="conv-1"))
+    )
+
+    saved = await context.save_document(
+        session, "user-1", "opp-1", "Deck", "x" * 500, max_chars=100
+    )
+
+    assert saved["title"] == "Deck"
+    stored = session.add.call_args.args[0]
+    assert len(stored.content) <= 100

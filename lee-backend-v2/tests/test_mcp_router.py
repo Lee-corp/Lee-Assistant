@@ -51,6 +51,7 @@ def test_connection_info_reports_enabled_server():
     assert body["enabled"] is True
     # Trailing slash matches the mounted endpoint and avoids a redirect.
     assert body["serverUrl"] == "https://api.example.com/v2/mcp/"
+    assert body["auth"] == "oauth"
     assert "list_opportunities" in body["tools"]
 
 

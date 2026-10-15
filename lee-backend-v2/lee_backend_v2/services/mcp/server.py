@@ -39,6 +39,22 @@ INSTRUCTIONS = (
 # per-deployment configuration).
 MAX_CONTEXT_CHARS = 60_000
 MAX_TRANSCRIPT_MESSAGES = 200
+# Upper bound for a single client-written document.
+MAX_DOCUMENT_CHARS = 100_000
+
+_TOKENS = {"true", "1", "yes"}
+
+
+def _is_truthy(value: Any) -> bool:
+    """Normalize a boolean-ish claim (bool, int, or string) to a real bool."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value == 1
+    if isinstance(value, str):
+        return value.strip().lower() in _TOKENS
+    return False
+
 
 # Names of the tools this server advertises, in registration order. Kept as a
 # plain list so the connection-info endpoint can describe the server without
@@ -90,7 +106,7 @@ async def _resolve_user_id(session: AsyncSession) -> str:
     claims = getattr(token, "claims", None) or {}
     subject = getattr(token, "subject", None) or claims.get("sub")
     email = claims.get("email")
-    email_verified = bool(claims.get("email_verified"))
+    email_verified = _is_truthy(claims.get("email_verified"))
 
     user_id = await identity.resolve_lee_user_id(
         session, subject=subject, email=email, email_verified=email_verified
@@ -204,7 +220,7 @@ def register_tools(mcp) -> None:
             opportunity_id: The opportunity the document belongs to.
             title: A short title for the document.
             content: The document body (Markdown is fine).
-            document_type: Category label; defaults to ``mcp_export``.
+            document_type: Category label; must be ``mcp_export``.
         """
         async with get_db_transaction_session() as session:
             user_id = await _resolve_user_id(session)
@@ -215,6 +231,7 @@ def register_tools(mcp) -> None:
                 title=title,
                 content=content,
                 document_type=document_type,
+                max_chars=MAX_DOCUMENT_CHARS,
             )
 
 

@@ -27,6 +27,9 @@ from lee_shared.models import (
 _CONFIRMATION_REQUESTED_RE = re.compile(r"^\[confirmation_requested:.*\]$", re.DOTALL)
 _CONFIRMATION_RESOLVED = "[confirmation_resolved]"
 
+# Document types an external MCP client is allowed to write back into Lee.
+ALLOWED_MCP_DOCUMENT_TYPES = frozenset({"mcp_export"})
+
 
 class McpError(Exception):
     """Base class for MCP context errors."""
@@ -93,6 +96,7 @@ async def _linked_user_opportunity(
             select(UserOpportunity).where(
                 UserOpportunity.user_id == user_id,
                 UserOpportunity.opportunity_id == opportunity_id,
+                UserOpportunity.is_deleted_from_source.is_(False),
             )
         )
     ).scalar_one_or_none()
@@ -135,6 +139,7 @@ async def get_opportunity(
             .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
             .where(
                 UserOpportunity.user_id == user_id,
+                UserOpportunity.is_deleted_from_source.is_(False),
                 Opportunity.id == opportunity_id,
             )
         )
@@ -144,35 +149,27 @@ async def get_opportunity(
     return _opportunity_to_dict(opp)
 
 
-async def _conversation_id_for(
-    session: AsyncSession, user_id: str, opportunity_id: str
-) -> str | None:
-    row = await _linked_user_opportunity(session, user_id, opportunity_id)
-    return row.conversation_id
-
-
-async def get_transcript(
+async def _transcript_for_conversation(
     session: AsyncSession,
-    user_id: str,
-    opportunity_id: str,
+    conversation_id: str | None,
     limit: int | None = None,
     max_chars: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Return the user-facing chat transcript for an opportunity."""
-    conversation_id = await _conversation_id_for(session, user_id, opportunity_id)
+    """Fetch and shape the transcript for an already-verified conversation."""
     if not conversation_id:
         return []
 
-    rows = (
-        await session.execute(
-            select(Message)
-            .where(Message.conversation_id == conversation_id)
-            .order_by(Message.created_at)
-        )
-    ).scalars().all()
-
+    stmt = (
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        # Newest-first so the cap can be applied in SQL, then reverse to
+        # chronological order.
+        .order_by(Message.created_at.desc())
+    )
     if limit is not None and limit > 0:
-        rows = rows[-limit:]
+        stmt = stmt.limit(limit)
+    rows = list((await session.execute(stmt)).scalars().all())
+    rows.reverse()
 
     transcript = [
         {
@@ -195,14 +192,26 @@ async def get_transcript(
     return transcript
 
 
-async def get_documents(
+async def get_transcript(
     session: AsyncSession,
     user_id: str,
+    opportunity_id: str,
+    limit: int | None = None,
+    max_chars: int | None = None,
+) -> list[dict[str, Any]]:
+    """Return the user-facing chat transcript for an opportunity."""
+    linked = await _linked_user_opportunity(session, user_id, opportunity_id)
+    return await _transcript_for_conversation(
+        session, linked.conversation_id, limit=limit, max_chars=max_chars
+    )
+
+
+async def _documents_for_opportunity(
+    session: AsyncSession,
     opportunity_id: str,
     document_type: str | None = None,
     max_chars: int | None = None,
 ) -> list[dict[str, Any]]:
-    await _linked_user_opportunity(session, user_id, opportunity_id)
     stmt = select(Document).where(Document.opportunity_id == opportunity_id)
     if document_type:
         stmt = stmt.where(Document.document_type == document_type)
@@ -237,6 +246,19 @@ async def get_documents(
     return documents
 
 
+async def get_documents(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+    document_type: str | None = None,
+    max_chars: int | None = None,
+) -> list[dict[str, Any]]:
+    await _linked_user_opportunity(session, user_id, opportunity_id)
+    return await _documents_for_opportunity(
+        session, opportunity_id, document_type=document_type, max_chars=max_chars
+    )
+
+
 async def get_opportunity_context(
     session: AsyncSession,
     user_id: str,
@@ -245,15 +267,24 @@ async def get_opportunity_context(
     max_messages: int = 200,
 ) -> dict[str, Any]:
     """Full context bundle: opportunity metadata + transcript + documents."""
-    opportunity = await get_opportunity(session, user_id, opportunity_id)
-    transcript = await get_transcript(
-        session, user_id, opportunity_id, limit=max_messages, max_chars=max_chars
+    # Resolve ownership once and reuse the conversation link for the transcript.
+    linked = await _linked_user_opportunity(session, user_id, opportunity_id)
+    opp = (
+        await session.execute(
+            select(Opportunity).where(Opportunity.id == opportunity_id)
+        )
+    ).scalar_one_or_none()
+    if opp is None:
+        raise OpportunityAccessError(opportunity_id)
+
+    transcript = await _transcript_for_conversation(
+        session, linked.conversation_id, limit=max_messages, max_chars=max_chars
     )
-    documents = await get_documents(
-        session, user_id, opportunity_id, max_chars=max_chars
+    documents = await _documents_for_opportunity(
+        session, opportunity_id, max_chars=max_chars
     )
     return {
-        "opportunity": opportunity,
+        "opportunity": _opportunity_to_dict(opp),
         "transcript": transcript,
         "documents": documents,
     }
@@ -266,9 +297,17 @@ async def save_document(
     title: str,
     content: str,
     document_type: str = "mcp_export",
+    max_chars: int | None = None,
 ) -> dict[str, Any]:
     """Persist a document generated by an external client on this opportunity."""
+    if document_type not in ALLOWED_MCP_DOCUMENT_TYPES:
+        raise ValueError(
+            f"Unsupported document_type '{document_type}'. Allowed: "
+            f"{sorted(ALLOWED_MCP_DOCUMENT_TYPES)}."
+        )
     await _linked_user_opportunity(session, user_id, opportunity_id)
+    if max_chars is not None and max_chars > 0:
+        content = truncate(content, max_chars)
     doc = Document(
         document_type=document_type,
         title=title,
@@ -290,6 +329,7 @@ __all__ = [
     "OpportunityAccessError",
     "sanitize_message_content",
     "truncate",
+    "ALLOWED_MCP_DOCUMENT_TYPES",
     "list_user_opportunities",
     "get_opportunity",
     "get_transcript",

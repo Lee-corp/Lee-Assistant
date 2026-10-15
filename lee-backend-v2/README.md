@@ -47,18 +47,21 @@ run their own generation features (slides, documents, summaries) on Lee data.
 Access is scoped to the authenticated user: an MCP client can only read
 opportunities linked to the user who connected.
 
-There is no deploy-time enable flag: the server is always mounted and
+There is no deploy-time enable flag: the server is mounted at startup (and
+skipped entirely only if its auth provider cannot be configured), and
 availability is controlled from the admin app (the global kill switch) and each
 user's own preference, exactly like the other integrations. The connection
 details are reused from existing settings: the public URL is derived from
-`APP_URL` (i.e. `{APP_URL}/mcp`), the upstream login uses the shared Google
-OAuth credentials (`GOOGLE_OAUTH_CREDENTIALS_PATH`), OAuth client/token state is
-stored in the app database (encrypted) so it survives restarts and is shared
-across replicas, and the JWTs issued to MCP clients are signed with
-`SESSION_SECRET`.
+`APP_URL` (i.e. `{APP_URL}/mcp`; `APP_URL` already includes the `/v2` proxy
+prefix), the upstream login uses the shared Google OAuth credentials
+(`GOOGLE_OAUTH_CREDENTIALS_PATH`), OAuth client/token state is stored in the
+`mcp_oauth_storage` table (created by an Alembic migration, encrypted at rest)
+so it survives restarts and is shared across replicas, and the JWTs issued to
+MCP clients are signed with `SESSION_SECRET`.
 
 Deployment notes:
 
+- Run the migrations so `mcp_oauth_storage` exists (`alembic upgrade head`).
 - The shared Google OAuth client must have the MCP callback registered:
   `{APP_URL}/mcp/auth/callback`.
 - The MCP app is mounted at `/mcp` and its OAuth discovery routes are exposed at
@@ -67,8 +70,8 @@ Deployment notes:
   complete discovery.
 
 For local development without a Google app, static bearer tokens can be used
-instead (never in production). Set `email_verified` to allow matching a token to
-a Lee account by email:
+instead. `MCP_DEV_TOKENS` is ignored when `APP_ENV=prod`; set `email_verified` to
+allow matching a token to a Lee account by email:
 
 ```env
 MCP_DEV_TOKENS={"dev-token": {"client_id": "dev", "scopes": ["openid", "email"], "email": "you@example.com", "email_verified": true}}

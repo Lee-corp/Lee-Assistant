@@ -8,7 +8,7 @@ from lee_shared.dependencies import get_current_user
 from lee_shared.schemas.mcp import McpConnectionInfo
 from lee_shared.services.integrations import get_enabled_integrations
 
-from lee_backend_v2.services.mcp.auth import mcp_public_base_url
+from lee_backend_v2.services.mcp.auth import mcp_auth_mode, mcp_public_base_url
 from lee_backend_v2.services.mcp.server import TOOL_NAMES, is_available
 
 logger = logging.getLogger(__name__)
@@ -38,5 +38,6 @@ async def connection_info(current_user: dict = Depends(get_current_user)):
     return McpConnectionInfo(
         enabled=is_enabled,
         server_url=f"{mcp_public_base_url(settings).rstrip('/')}/",
+        auth=mcp_auth_mode(settings),
         tools=TOOL_NAMES,
     )

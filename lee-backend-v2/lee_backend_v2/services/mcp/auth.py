@@ -10,8 +10,9 @@ to the client and validates them on every request.
 Configuration is reused from the app's global settings: the public URL comes
 from ``app_url``, the upstream login from the shared Google OAuth credentials,
 the token-signing key from the session secret, and OAuth state storage from the
-database. Only ``MCP_DEV_TOKENS`` (static bearer tokens for local development)
-is MCP-specific.
+database (created by an Alembic migration, not runtime DDL). Only
+``MCP_DEV_TOKENS`` (static bearer tokens for local development) is MCP-specific
+and it is ignored in production.
 """
 
 from __future__ import annotations
@@ -38,12 +39,29 @@ MCP_PATH = "/"
 REQUIRED_SCOPES = ["openid", "email"]
 
 # Dedicated table for MCP OAuth clients/tokens so state is shared across
-# replicas and survives restarts.
-_OAUTH_STORAGE_TABLE = "mcp_oauth_storage"
+# replicas and survives restarts. Created by an Alembic migration.
+MCP_OAUTH_STORAGE_TABLE = "mcp_oauth_storage"
+
+# Cache upstream token verification results so the OAuth proxy (and
+# ``GoogleTokenVerifier``'s calls to ``tokeninfo``/``userinfo``) does not run on
+# every MCP request.
+_UPSTREAM_TOKEN_CACHE_TTL_SECONDS = 300
+_UPSTREAM_TOKEN_CACHE_MAX_SIZE = 1024
 
 
 class McpAuthNotConfigured(RuntimeError):
     """Raised when the MCP server is enabled but has no usable auth provider."""
+
+
+def _is_prod(settings: Settings) -> bool:
+    return getattr(settings, "app_env", "dev") == "prod"
+
+
+def mcp_auth_mode(settings: Settings) -> str:
+    """How clients authenticate: static dev tokens or the OAuth proxy."""
+    if settings.mcp.dev_tokens and not _is_prod(settings):
+        return "dev-token"
+    return "oauth"
 
 
 def mcp_public_base_url(settings: Settings) -> str:
@@ -51,6 +69,7 @@ def mcp_public_base_url(settings: Settings) -> str:
 
     This is the URL FastMCP uses for OAuth operational endpoints and discovery;
     the MCP endpoint itself is ``{mcp_public_base_url}/`` (``MCP_PATH == "/"``).
+    ``app_url`` is expected to include the public path prefix (e.g. ``/v2``).
     """
     return f"{settings.app_url.rstrip('/')}{MCP_MOUNT_PATH}"
 
@@ -79,8 +98,10 @@ def _build_client_storage(settings: Settings):
     """Persistent, encrypted, network-accessible OAuth state storage.
 
     Reuses the app database so DCR registrations and upstream tokens are shared
-    across replicas and survive restarts. Falls back to FastMCP's default store
-    if the database settings/dependencies are unavailable.
+    across replicas and survive restarts. The ``mcp_oauth_storage`` table is
+    created by an Alembic migration, so ``auto_create`` is disabled. A failure
+    to build the store is raised (not silently downgraded to a per-instance file
+    store) so it is visible at startup.
     """
     db = getattr(settings, "db", None)
     if db is None:
@@ -100,26 +121,31 @@ def _build_client_storage(settings: Settings):
         return FernetEncryptionWrapper(
             key_value=PostgreSQLStore(
                 url=url,
-                table_name=_OAUTH_STORAGE_TABLE,
-                auto_create=True,
+                table_name=MCP_OAUTH_STORAGE_TABLE,
+                auto_create=False,
             ),
             fernet=Fernet(fernet_key),
         )
-    except Exception:  # pragma: no cover - defensive; depends on env extras
-        logger.exception(
-            "Could not configure database-backed MCP OAuth storage; "
-            "falling back to FastMCP's default store."
-        )
-        return None
+    except Exception as exc:
+        raise McpAuthNotConfigured(
+            "Could not configure database-backed MCP OAuth storage. Ensure the "
+            f"'{MCP_OAUTH_STORAGE_TABLE}' migration has been applied and the "
+            "key-value/asyncpg dependencies are installed."
+        ) from exc
 
 
 def build_auth(settings: Settings):
     """Build the FastMCP auth provider from the app settings.
 
-    Returns a ``StaticTokenVerifier`` when ``MCP_DEV_TOKENS`` is set (local
-    development) and a ``GoogleProvider`` OAuth proxy otherwise.
+    Returns a ``StaticTokenVerifier`` when ``MCP_DEV_TOKENS`` is set outside
+    production, and a ``GoogleProvider`` OAuth proxy otherwise.
     """
-    if settings.mcp.dev_tokens:
+    if settings.mcp.dev_tokens and _is_prod(settings):
+        logger.warning(
+            "Ignoring MCP_DEV_TOKENS in production; using the OAuth proxy."
+        )
+
+    if settings.mcp.dev_tokens and not _is_prod(settings):
         from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 
         try:
@@ -144,6 +170,10 @@ def build_auth(settings: Settings):
         required_scopes=REQUIRED_SCOPES,
         jwt_signing_key=settings.session.secret,
         client_storage=_build_client_storage(settings),
+        # Cache upstream token verification (FastMCP re-validates against Google
+        # on every request otherwise).
+        cache_ttl_seconds=_UPSTREAM_TOKEN_CACHE_TTL_SECONDS,
+        max_cache_size=_UPSTREAM_TOKEN_CACHE_MAX_SIZE,
     )
 
 
@@ -165,8 +195,10 @@ __all__ = [
     "McpAuthNotConfigured",
     "MCP_MOUNT_PATH",
     "MCP_PATH",
+    "MCP_OAUTH_STORAGE_TABLE",
     "REQUIRED_SCOPES",
     "build_auth",
+    "mcp_auth_mode",
     "mcp_public_base_url",
     "mcp_well_known_routes",
     "load_google_client_credentials",
