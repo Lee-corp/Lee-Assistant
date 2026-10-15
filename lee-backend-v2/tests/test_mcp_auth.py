@@ -1,39 +1,84 @@
+import json
+from types import SimpleNamespace
+
 import pytest
 
 from lee_shared.core.settings import McpSettings
 
-from lee_backend_v2.mcp.auth import McpAuthNotConfigured, build_auth
+from lee_backend_v2.services.mcp.auth import (
+    McpAuthNotConfigured,
+    build_auth,
+    load_google_client_credentials,
+    mcp_public_base_url,
+)
 
 
-def test_builds_google_provider_when_configured():
-    auth = build_auth(
-        McpSettings(
-            google_client_id="client-id",
-            google_client_secret="client-secret",
-            public_base_url="https://api.example.com/v2/mcp",
-            jwt_signing_key="x" * 32,
-        )
+def _settings(
+    mcp=None,
+    credentials_path="google_oauth_credentials.json",
+    secret="s" * 32,
+    app_url="https://api.example.com/v2",
+):
+    return SimpleNamespace(
+        mcp=mcp or McpSettings(),
+        google_oauth=SimpleNamespace(credentials_path=credentials_path),
+        session=SimpleNamespace(secret=secret),
+        app_url=app_url,
     )
+
+
+def _write_credentials(tmp_path, payload):
+    path = tmp_path / "google_oauth_credentials.json"
+    path.write_text(json.dumps(payload))
+    return str(path)
+
+
+def test_public_base_url_is_derived_from_app_url():
+    assert (
+        mcp_public_base_url(_settings(app_url="https://api.example.com/v2/"))
+        == "https://api.example.com/v2/mcp"
+    )
+
+
+def test_builds_google_provider_from_shared_credentials(tmp_path):
+    creds = _write_credentials(
+        tmp_path, {"web": {"client_id": "cid", "client_secret": "sec"}}
+    )
+
+    auth = build_auth(_settings(credentials_path=creds))
 
     # GoogleProvider is FastMCP's OAuth proxy for non-DCR providers.
     assert type(auth).__name__ == "GoogleProvider"
 
 
+def test_load_credentials_supports_installed_section(tmp_path):
+    creds = _write_credentials(
+        tmp_path, {"installed": {"client_id": "cid", "client_secret": "sec"}}
+    )
+
+    assert load_google_client_credentials(creds) == ("cid", "sec")
+
+
 def test_builds_static_verifier_for_dev_tokens():
     auth = build_auth(
-        McpSettings(
-            dev_tokens='{"tok": {"client_id": "dev", "scopes": ["openid"], "email": "a@b.com"}}'
+        _settings(
+            mcp=McpSettings(
+                dev_tokens=(
+                    '{"tok": {"client_id": "dev", "scopes": ["openid"], '
+                    '"email": "a@b.com"}}'
+                )
+            )
         )
     )
 
     assert type(auth).__name__ == "StaticTokenVerifier"
 
 
-def test_raises_when_unconfigured():
+def test_raises_when_credentials_missing(tmp_path):
     with pytest.raises(McpAuthNotConfigured):
-        build_auth(McpSettings())
+        build_auth(_settings(credentials_path=str(tmp_path / "nope.json")))
 
 
 def test_invalid_dev_tokens_json_raises():
     with pytest.raises(McpAuthNotConfigured):
-        build_auth(McpSettings(dev_tokens="not-json"))
+        build_auth(_settings(mcp=McpSettings(dev_tokens="not-json")))

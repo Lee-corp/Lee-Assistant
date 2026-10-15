@@ -21,8 +21,8 @@ def _client() -> TestClient:
     return TestClient(app)
 
 
-def _settings(enabled: bool, url: str | None = "https://api.example.com/v2/mcp"):
-    return SimpleNamespace(mcp=McpSettings(enabled=enabled, public_base_url=url))
+def _settings(enabled: bool, app_url: str = "https://api.example.com/v2"):
+    return SimpleNamespace(mcp=McpSettings(enabled=enabled), app_url=app_url)
 
 
 def _db_ctx():

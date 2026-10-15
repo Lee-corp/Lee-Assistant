@@ -47,18 +47,16 @@ run their own generation features (slides, documents, summaries) on Lee data.
 Access is scoped to the authenticated user: an MCP client can only read
 opportunities linked to the user who connected.
 
-Enable it with:
+Enable it with a single flag:
 
 ```env
 MCP_ENABLED=true
-# Full public URL of the MCP endpoint (proxied under /v2 in production).
-MCP_PUBLIC_BASE_URL=https://api.example.com/v2/mcp
-# Google OAuth app used to sign users in through the MCP OAuth flow.
-MCP_GOOGLE_CLIENT_ID=...
-MCP_GOOGLE_CLIENT_SECRET=...
-# Stable secret used to sign the JWTs issued to MCP clients.
-MCP_JWT_SIGNING_KEY=...
 ```
+
+The rest is reused from existing settings: the public URL is derived from
+`APP_URL` (i.e. `{APP_URL}/mcp`), the upstream login uses the shared Google
+OAuth credentials (`GOOGLE_OAUTH_CREDENTIALS_PATH`), and the JWTs issued to MCP
+clients are signed with `SESSION_SECRET`.
 
 For local development without a Google app, static bearer tokens can be used
 instead (never in production):

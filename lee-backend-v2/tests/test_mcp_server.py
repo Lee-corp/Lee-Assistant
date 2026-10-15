@@ -9,8 +9,8 @@ from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 
 from lee_shared.core.settings import McpSettings
 
-import lee_backend_v2.mcp.server as server_module
-from lee_backend_v2.mcp.server import TOOL_NAMES, build_mcp_server
+import lee_backend_v2.services.mcp.server as server_module
+from lee_backend_v2.services.mcp.server import TOOL_NAMES, build_mcp_server
 
 
 def _static_auth():

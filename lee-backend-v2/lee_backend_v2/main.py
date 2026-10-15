@@ -107,7 +107,7 @@ app.include_router(mcp_router)
 # misconfiguration disables the feature rather than crashing the API.
 if _settings.mcp.enabled:
     try:
-        from lee_backend_v2.mcp.server import build_http_app
+        from lee_backend_v2.services.mcp.server import build_http_app
 
         app.mount("/mcp", build_http_app())
         logger.info("Mounted MCP server at /mcp")

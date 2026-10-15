@@ -33,6 +33,11 @@ INSTRUCTIONS = (
     "context. You can only access opportunities assigned to the connected user."
 )
 
+# Context-size guards (kept as code constants; they are tuning knobs, not
+# per-deployment configuration).
+MAX_CONTEXT_CHARS = 60_000
+MAX_TRANSCRIPT_MESSAGES = 200
+
 # Names of the tools this server advertises, in registration order. Kept as a
 # plain list so the connection-info endpoint can describe the server without
 # importing FastMCP.
@@ -87,9 +92,8 @@ async def _current_user_id() -> str:
     return user_id
 
 
-def register_tools(mcp, settings=None) -> None:
+def register_tools(mcp) -> None:
     """Register the read/write tools on a FastMCP instance."""
-    settings = settings or get_settings().mcp
 
     @mcp.tool
     async def list_opportunities(
@@ -131,8 +135,8 @@ def register_tools(mcp, settings=None) -> None:
                 session,
                 user_id,
                 opportunity_id,
-                limit=limit or settings.max_transcript_messages,
-                max_chars=settings.max_context_chars,
+                limit=limit or MAX_TRANSCRIPT_MESSAGES,
+                max_chars=MAX_CONTEXT_CHARS,
             )
 
     @mcp.tool
@@ -160,8 +164,8 @@ def register_tools(mcp, settings=None) -> None:
                 session,
                 user_id,
                 opportunity_id,
-                max_chars=settings.max_context_chars,
-                max_messages=settings.max_transcript_messages,
+                max_chars=MAX_CONTEXT_CHARS,
+                max_messages=MAX_TRANSCRIPT_MESSAGES,
             )
 
     @mcp.tool
@@ -195,16 +199,15 @@ def build_mcp_server(auth=None, settings=None):
     """Build and return a configured ``FastMCP`` server instance.
 
     ``auth`` is injectable so tests can pass a ``StaticTokenVerifier``; when not
-    provided it is derived from settings via :func:`auth.build_auth`.
+    provided it is derived from the app settings via :func:`auth.build_auth`.
     """
     from fastmcp import FastMCP
 
-    resolved_settings = settings or get_settings()
     if auth is None:
-        auth = mcp_auth.build_auth(resolved_settings.mcp)
+        auth = mcp_auth.build_auth(settings or get_settings())
 
     mcp = FastMCP(name=SERVER_NAME, auth=auth, instructions=INSTRUCTIONS)
-    register_tools(mcp, resolved_settings.mcp)
+    register_tools(mcp)
     return mcp
 
 
@@ -217,6 +220,8 @@ def build_http_app():
 __all__ = [
     "SERVER_NAME",
     "INSTRUCTIONS",
+    "MAX_CONTEXT_CHARS",
+    "MAX_TRANSCRIPT_MESSAGES",
     "TOOL_NAMES",
     "McpAccessDenied",
     "register_tools",
