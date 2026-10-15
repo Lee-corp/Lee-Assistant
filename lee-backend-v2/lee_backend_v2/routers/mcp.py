@@ -1,0 +1,37 @@
+import logging
+
+from fastapi import APIRouter, Depends
+
+from lee_shared.core.config import get_settings
+from lee_shared.core.database import get_db_read_session
+from lee_shared.dependencies import get_current_user
+from lee_shared.schemas.mcp import McpConnectionInfo
+from lee_shared.services.integrations import get_enabled_integrations
+
+from lee_backend_v2.mcp.server import TOOL_NAMES
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/mcp", tags=["mcp"])
+
+
+@router.get("/connection-info", response_model=McpConnectionInfo)
+async def connection_info(current_user: dict = Depends(get_current_user)):
+    """Return the public MCP endpoint and tool list for the client UI.
+
+    Exposes no secrets: external clients authenticate through the MCP OAuth
+    flow, so only the server URL is needed to connect.
+    """
+    settings = get_settings()
+    user_id = current_user["user_id"]
+
+    async with get_db_read_session() as session:
+        enabled_integrations = await get_enabled_integrations(session, user_id)
+
+    is_enabled = bool(settings.mcp.enabled) and "mcp" in enabled_integrations
+
+    return McpConnectionInfo(
+        enabled=is_enabled,
+        server_url=settings.mcp.public_base_url,
+        tools=TOOL_NAMES,
+    )

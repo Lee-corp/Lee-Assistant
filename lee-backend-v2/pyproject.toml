@@ -11,6 +11,7 @@ dependencies = [
     "greenlet>=3.3.2",
     "lee-shared",
     "pypdf>=6.0.0",
+    "fastmcp-slim[server]>=4.1.0",
 ]
 
 [tool.setuptools.packages.find]

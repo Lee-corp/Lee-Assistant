@@ -62,6 +62,34 @@ class ChatAttachmentsSettings(BaseModel):
     max_extract_chars_total: int = 80_000
 
 
+class McpSettings(BaseModel):
+    """Settings for the remote MCP server that exposes opportunity context.
+
+    Availability is governed by the ``mcp`` integration (global admin flag +
+    the user's own preference); these values only configure transport and auth.
+    """
+
+    enabled: bool = False
+    # Full public URL the MCP endpoint is reachable at, including the mount path
+    # (e.g. ``https://api.example.com/v2/mcp``). Used for OAuth discovery.
+    public_base_url: str | None = None
+    # Secret used by the OAuth proxy to sign the JWTs it issues to MCP clients.
+    jwt_signing_key: str | None = None
+    # Upstream (Google) OAuth app used to authenticate the human behind a client.
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    # Comma-separated scope list requested from the upstream provider.
+    required_scopes: str = "openid,email"
+    # Optional comma-separated redirect-URI/host patterns for DCR clients.
+    allowed_redirect_hosts: str | None = None
+    # Optional JSON map of static bearer tokens -> claims for local development
+    # (e.g. {"dev-token": {"email": "user@example.com", "scopes": ["openid"]}}).
+    dev_tokens: str | None = None
+    # Context-size guards.
+    max_context_chars: int = 60_000
+    max_transcript_messages: int = 200
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_nested_delimiter='_', env_nested_max_split=1
@@ -85,6 +113,8 @@ class Settings(BaseSettings):
     google_oauth: GoogleOAuthSettings = GoogleOAuthSettings()
 
     chat_attachments: ChatAttachmentsSettings = ChatAttachmentsSettings()
+
+    mcp: McpSettings = McpSettings()
 
     logfire_token: Optional[str] = None
 

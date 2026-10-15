@@ -1,0 +1,279 @@
+"""Read/write layer that backs the MCP server tools.
+
+Every function resolves the caller's Lee ``user_id`` and verifies that the
+requested opportunity is linked to that user via ``UserOpportunity`` (the same
+ownership check used by ``GET /chat/messages/{opportunity_id}``). This module is
+deliberately free of any MCP/FastMCP imports so it can be unit-tested in
+isolation and reused elsewhere.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from lee_shared.models import (
+    Document,
+    Message,
+    Opportunity,
+    UserOpportunity,
+)
+
+# Assistant turns that only carry an internal confirmation payload are replaced
+# with a short, human-readable placeholder instead of leaking tool-call JSON.
+_CONFIRMATION_REQUESTED_RE = re.compile(r"^\[confirmation_requested:.*\]$", re.DOTALL)
+_CONFIRMATION_RESOLVED = "[confirmation_resolved]"
+
+
+class McpError(Exception):
+    """Base class for MCP context errors."""
+
+
+class OpportunityAccessError(McpError):
+    """Raised when the opportunity is not linked to the requesting user."""
+
+    def __init__(self, opportunity_id: str):
+        self.opportunity_id = opportunity_id
+        super().__init__(
+            f"Opportunity '{opportunity_id}' is not accessible for this user."
+        )
+
+
+class OpportunityNotFoundError(McpError):
+    """Raised when the opportunity itself does not exist."""
+
+    def __init__(self, opportunity_id: str):
+        self.opportunity_id = opportunity_id
+        super().__init__(f"Opportunity '{opportunity_id}' not found.")
+
+
+def sanitize_message_content(content: str | None) -> str:
+    """Return a transcript-safe version of a stored message body.
+
+    Strips the internal confirmation markers the chat backend uses to persist
+    deferred tool requests so external clients only ever see user-facing text.
+    """
+    if not content:
+        return ""
+    if content == _CONFIRMATION_RESOLVED:
+        return "(confirmation resolved)"
+    if _CONFIRMATION_REQUESTED_RE.match(content):
+        return "(confirmation requested)"
+    return content
+
+
+def truncate(text: str, max_chars: int) -> str:
+    if max_chars <= 0 or len(text) <= max_chars:
+        return text
+    return text[: max_chars - 1] + "…"
+
+
+def _opportunity_to_dict(opp: Opportunity) -> dict[str, Any]:
+    return {
+        "id": opp.id,
+        "name": opp.name,
+        "description": opp.description,
+        "stage": opp.stage,
+        "client_name": opp.client_name,
+        "amount": str(opp.amount) if opp.amount is not None else None,
+        "probability": opp.probability,
+        "close_date": opp.close_date.isoformat() if opp.close_date else None,
+        "link": opp.link,
+        "type": opp.type,
+        "lead_source": opp.lead_source,
+        "meddic_analysis": opp.meddic_analysis,
+        "creation_date": opp.creation_date.isoformat() if opp.creation_date else None,
+    }
+
+
+async def _linked_user_opportunity(
+    session: AsyncSession, user_id: str, opportunity_id: str
+) -> UserOpportunity:
+    row = (
+        await session.execute(
+            select(UserOpportunity).where(
+                UserOpportunity.user_id == user_id,
+                UserOpportunity.opportunity_id == opportunity_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise OpportunityAccessError(opportunity_id)
+    return row
+
+
+async def list_user_opportunities(
+    session: AsyncSession,
+    user_id: str,
+    search: str | None = None,
+    limit: int = 25,
+) -> list[dict[str, Any]]:
+    """List opportunities linked to the user (most recently updated first)."""
+    limit = max(1, min(limit, 100))
+    stmt = (
+        select(Opportunity)
+        .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
+        .where(
+            UserOpportunity.user_id == user_id,
+            UserOpportunity.is_deleted_from_source.is_(False),
+        )
+        .order_by(Opportunity.updated_at.desc())
+        .limit(limit)
+    )
+    if search:
+        stmt = stmt.where(Opportunity.name.ilike(f"%{search}%"))
+    rows = (await session.execute(stmt)).scalars().all()
+    return [_opportunity_to_dict(o) for o in rows]
+
+
+async def get_opportunity(
+    session: AsyncSession, user_id: str, opportunity_id: str
+) -> dict[str, Any]:
+    await _linked_user_opportunity(session, user_id, opportunity_id)
+    opp = (
+        await session.execute(
+            select(Opportunity).where(Opportunity.id == opportunity_id)
+        )
+    ).scalar_one_or_none()
+    if opp is None:
+        raise OpportunityNotFoundError(opportunity_id)
+    return _opportunity_to_dict(opp)
+
+
+async def _conversation_id_for(
+    session: AsyncSession, user_id: str, opportunity_id: str
+) -> str | None:
+    row = await _linked_user_opportunity(session, user_id, opportunity_id)
+    return row.conversation_id
+
+
+async def get_transcript(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+    limit: int | None = None,
+    max_chars: int | None = None,
+) -> list[dict[str, Any]]:
+    """Return the user-facing chat transcript for an opportunity."""
+    conversation_id = await _conversation_id_for(session, user_id, opportunity_id)
+    if not conversation_id:
+        return []
+
+    rows = (
+        await session.execute(
+            select(Message)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at)
+        )
+    ).scalars().all()
+
+    if limit is not None and limit > 0:
+        rows = rows[-limit:]
+
+    transcript = [
+        {
+            "role": m.role,
+            "content": sanitize_message_content(m.content),
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+        }
+        for m in rows
+    ]
+
+    if max_chars is not None and max_chars > 0:
+        # Keep the most recent turns when the full transcript is too large.
+        total = sum(len(t["content"]) for t in transcript)
+        while transcript and total > max_chars:
+            total -= len(transcript[0]["content"])
+            transcript.pop(0)
+            if transcript:
+                transcript[0]["content"] = "…" + transcript[0]["content"]
+
+    return transcript
+
+
+async def get_documents(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+    document_type: str | None = None,
+) -> list[dict[str, Any]]:
+    await _linked_user_opportunity(session, user_id, opportunity_id)
+    stmt = select(Document).where(Document.opportunity_id == opportunity_id)
+    if document_type:
+        stmt = stmt.where(Document.document_type == document_type)
+    stmt = stmt.order_by(Document.created_at.desc())
+    rows = (await session.execute(stmt)).scalars().all()
+    return [
+        {
+            "id": d.id,
+            "document_type": d.document_type,
+            "title": d.title,
+            "content": d.content,
+            "created_at": d.created_at.isoformat() if d.created_at else None,
+        }
+        for d in rows
+    ]
+
+
+async def get_opportunity_context(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+    max_chars: int = 60_000,
+    max_messages: int = 200,
+) -> dict[str, Any]:
+    """Full context bundle: opportunity metadata + transcript + documents."""
+    opportunity = await get_opportunity(session, user_id, opportunity_id)
+    transcript = await get_transcript(
+        session, user_id, opportunity_id, limit=max_messages, max_chars=max_chars
+    )
+    documents = await get_documents(session, user_id, opportunity_id)
+    return {
+        "opportunity": opportunity,
+        "transcript": transcript,
+        "documents": documents,
+    }
+
+
+async def save_document(
+    session: AsyncSession,
+    user_id: str,
+    opportunity_id: str,
+    title: str,
+    content: str,
+    document_type: str = "mcp_export",
+) -> dict[str, Any]:
+    """Persist a document generated by an external client on this opportunity."""
+    await _linked_user_opportunity(session, user_id, opportunity_id)
+    doc = Document(
+        document_type=document_type,
+        title=title,
+        content=content,
+        opportunity_id=opportunity_id,
+        user_id=user_id,
+    )
+    session.add(doc)
+    await session.flush()
+    return {
+        "id": doc.id,
+        "document_type": doc.document_type,
+        "title": doc.title,
+    }
+
+
+__all__ = [
+    "McpError",
+    "OpportunityAccessError",
+    "OpportunityNotFoundError",
+    "sanitize_message_content",
+    "truncate",
+    "list_user_opportunities",
+    "get_opportunity",
+    "get_transcript",
+    "get_documents",
+    "get_opportunity_context",
+    "save_document",
+]

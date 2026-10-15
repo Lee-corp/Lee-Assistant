@@ -56,6 +56,14 @@ export interface IntegrationInfo {
   comingSoon: boolean;
 }
 
+export interface McpConnectionInfo {
+  enabled: boolean;
+  serverUrl: string | null;
+  transport: string;
+  auth: string;
+  tools: string[];
+}
+
 export interface User {
   id: string;
 

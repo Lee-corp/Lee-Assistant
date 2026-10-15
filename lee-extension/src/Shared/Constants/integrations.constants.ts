@@ -34,6 +34,11 @@ export const INTEGRATION_DISPLAY: Record<string, IntegrationDisplayInfo> = {
   email: {
     label: "Email",
     description: "Add email context to your conversations with Lee."
+  },
+  mcp: {
+    label: "External AI Tools (MCP)",
+    description:
+      "Connect Claude, ChatGPT and other AI tools to your opportunity context through a secure MCP server."
   }
 }
 

@@ -24,6 +24,7 @@ from lee_backend_v2.routers.modjo import router as modjo_router
 from lee_backend_v2.routers.knowledge_base import router as knowledge_base_router
 from lee_backend_v2.routers.integrations import router as integrations_router
 from lee_backend_v2.routers.chat_attachments import router as chat_attachments_router
+from lee_backend_v2.routers.mcp import router as mcp_router
 
 logger = logging.getLogger(__name__)
 limiter = Limiter(key_func=get_remote_address)
@@ -100,6 +101,18 @@ app.include_router(modjo_router)
 app.include_router(knowledge_base_router)
 app.include_router(integrations_router)
 app.include_router(chat_attachments_router)
+app.include_router(mcp_router)
+
+# Mount the remote MCP server (Streamable HTTP) when configured. Any auth
+# misconfiguration disables the feature rather than crashing the API.
+if _settings.mcp.enabled:
+    try:
+        from lee_backend_v2.mcp.server import build_http_app
+
+        app.mount("/mcp", build_http_app())
+        logger.info("Mounted MCP server at /mcp")
+    except Exception:
+        logger.exception("Failed to mount MCP server; MCP will be unavailable")
 
 
 @limiter.limit("10/minute")

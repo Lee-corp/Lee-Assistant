@@ -2,6 +2,7 @@ import { useIntegrations } from "~Shared/Hooks"
 import { useRouting } from "~Shared/Context"
 import { Button, Icons } from "~Shared/UI"
 import { IntegrationCard } from "./subComponents/IntegrationCard"
+import { McpAccessCard } from "./subComponents/McpAccessCard"
 
 export const Settings = () => {
   const { dashboardNav } = useRouting()
@@ -12,7 +13,8 @@ export const Settings = () => {
     isLoading,
     isError,
     toggleIntegration,
-    isToggling
+    isToggling,
+    isIntegrationActive
   } = useIntegrations()
 
   return (
@@ -86,6 +88,8 @@ export const Settings = () => {
                 ))}
               </div>
             )}
+
+            <McpAccessCard isActive={isIntegrationActive("mcp")} />
           </section>
         </div>
       </div>
