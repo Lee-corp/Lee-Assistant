@@ -30,6 +30,17 @@ _CONFIRMATION_RESOLVED = "[confirmation_resolved]"
 # Document types an external MCP client is allowed to write back into Lee.
 ALLOWED_MCP_DOCUMENT_TYPES = frozenset({"mcp_export"})
 
+# The MEDDIC analysis is a free-text field that can be large; cap it so it does
+# not bypass the context-size guards applied to transcript/documents.
+MAX_MEDDIC_ANALYSIS_CHARS = 8_000
+
+
+def _escape_like(term: str) -> str:
+    """Escape LIKE/ILIKE wildcards so a search term is treated literally."""
+    return (
+        term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    )
+
 
 class McpError(Exception):
     """Base class for MCP context errors."""
@@ -83,7 +94,11 @@ def _opportunity_to_dict(opp: Opportunity) -> dict[str, Any]:
         "link": opp.link,
         "type": opp.type,
         "lead_source": opp.lead_source,
-        "meddic_analysis": opp.meddic_analysis,
+        # Free-text field; capped so it cannot bypass the context-size guards.
+        "meddic_analysis": truncate(
+            opp.meddic_analysis or "", MAX_MEDDIC_ANALYSIS_CHARS
+        )
+        or None,
         "creation_date": opp.creation_date.isoformat() if opp.creation_date else None,
     }
 
@@ -124,7 +139,9 @@ async def list_user_opportunities(
         .limit(limit)
     )
     if search:
-        stmt = stmt.where(Opportunity.name.ilike(f"%{search}%"))
+        stmt = stmt.where(
+            Opportunity.name.ilike(f"%{_escape_like(search)}%", escape="\\")
+        )
     rows = (await session.execute(stmt)).scalars().all()
     return [_opportunity_to_dict(o) for o in rows]
 

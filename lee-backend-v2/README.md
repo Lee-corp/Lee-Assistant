@@ -62,12 +62,19 @@ MCP clients are signed with `SESSION_SECRET`.
 Deployment notes:
 
 - Run the migrations so `mcp_oauth_storage` exists (`alembic upgrade head`).
+  Startup logs an error if the table is missing (the OAuth store is created by
+  migration, not at runtime).
+- The Fernet key for the encrypted OAuth store is derived from `SESSION_SECRET`;
+  rotating that secret invalidates stored client registrations/upstream tokens,
+  so connected users must re-connect. Rotate deliberately.
 - The shared Google OAuth client must have the MCP callback registered:
   `{APP_URL}/mcp/auth/callback`.
 - The MCP app is mounted at `/mcp` and its OAuth discovery routes are exposed at
   the origin root (`/.well-known/...`), so the reverse proxy must forward
   root-level `/.well-known/*` to this service for Claude/ChatGPT connectors to
   complete discovery.
+- Requests to the MCP endpoint are rate-limited per client (bearer token, else
+  IP) in-process; behind multiple replicas add an edge/gateway limit as well.
 
 For local development without a Google app, static bearer tokens can be used
 instead. `MCP_DEV_TOKENS` is ignored when `APP_ENV=prod`; set `email_verified` to

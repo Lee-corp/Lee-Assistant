@@ -61,6 +61,10 @@ def test_truncate_caps_length():
     assert context.truncate("abcdef", 4) == "abc…"
 
 
+def test_escape_like_escapes_wildcards():
+    assert context._escape_like("a%b_c\\d") == "a\\%b\\_c\\\\d"
+
+
 # ---------------------------------------------------------------------------
 # list_user_opportunities
 # ---------------------------------------------------------------------------
@@ -86,6 +90,16 @@ async def test_list_user_opportunities_maps_fields():
             "creation_date": None,
         }
     ]
+
+
+async def test_list_user_opportunities_caps_meddic_analysis():
+    session = _session(
+        _execute_result(scalars=[_opportunity(meddic_analysis="m" * 20_000)])
+    )
+
+    rows = await context.list_user_opportunities(session, "user-1")
+
+    assert len(rows[0]["meddic_analysis"]) <= context.MAX_MEDDIC_ANALYSIS_CHARS
 
 
 # ---------------------------------------------------------------------------

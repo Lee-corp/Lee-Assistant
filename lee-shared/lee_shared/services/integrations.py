@@ -101,6 +101,8 @@ INTEGRATIONS: dict[IntegrationKey, IntegrationDefinition] = {
             "Connect external AI tools such as Claude and ChatGPT to your "
             "opportunity context through a secure MCP server."
         ),
+        # Intentionally org-agnostic: availability is the global admin kill
+        # switch plus each user's own opt-in (no org entitlement).
         default_enabled=False,
     ),
     IntegrationKey.ringover: IntegrationDefinition(

@@ -27,10 +27,13 @@ from lee_backend_v2.routers.chat_attachments import router as chat_attachments_r
 from lee_backend_v2.routers.mcp import router as mcp_router
 from lee_backend_v2.services.mcp.auth import (
     MCP_MOUNT_PATH,
+    MCP_OAUTH_STORAGE_TABLE,
     MCP_PATH,
     build_auth,
+    mcp_auth_mode,
     mcp_well_known_routes,
 )
+from lee_backend_v2.services.mcp.ratelimit import McpRateLimitMiddleware
 from lee_backend_v2.services.mcp.server import build_mcp_server, set_available
 
 logger = logging.getLogger(__name__)
@@ -70,6 +73,37 @@ except Exception:
     mcp_auth_provider = None
 
 
+async def _check_mcp_storage() -> None:
+    """Surface a missing MCP OAuth storage migration at startup.
+
+    ``PostgreSQLStore`` is built with ``auto_create=False``, so a missing table
+    would otherwise only fail on the first OAuth request.
+    """
+    if mcp_app is None or mcp_auth_mode(_settings) != "oauth":
+        return
+
+    from sqlalchemy import text
+
+    from lee_shared.core.database import get_db_read_session
+
+    try:
+        async with get_db_read_session() as session:
+            exists = (
+                await session.execute(
+                    text("SELECT to_regclass(:name)"),
+                    {"name": MCP_OAUTH_STORAGE_TABLE},
+                )
+            ).scalar()
+        if exists is None:
+            logger.error(
+                "MCP OAuth storage table '%s' is missing; run "
+                "'alembic upgrade head'. MCP connections will fail until then.",
+                MCP_OAUTH_STORAGE_TABLE,
+            )
+    except Exception:
+        logger.exception("Could not verify the MCP OAuth storage table.")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -82,6 +116,8 @@ async def lifespan(app: FastAPI):
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[invalid-argument-type]
 
     connect_db(str(_settings.db))
+
+    await _check_mcp_storage()
 
     logger.info("Application startup complete")
 
@@ -140,7 +176,9 @@ app.include_router(mcp_router)
 # there is no deploy-time flag. The app was built above so its lifespan could be
 # composed.
 if mcp_app is not None:
-    app.mount(MCP_MOUNT_PATH, mcp_app)
+    # Wrap the mounted app with a per-client rate limit (a mounted sub-app is
+    # not covered by the route-level slowapi limiter).
+    app.mount(MCP_MOUNT_PATH, McpRateLimitMiddleware(mcp_app))
 
     # RFC 8414/9728 require OAuth discovery metadata at the origin root; the
     # mount only serves it under /mcp, so expose the well-known routes at the
