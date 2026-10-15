@@ -154,6 +154,45 @@ async def test_get_transcript_trims_to_max_chars():
 
 
 # ---------------------------------------------------------------------------
+# Documents
+# ---------------------------------------------------------------------------
+
+async def test_get_documents_caps_total_content():
+    now = datetime(2026, 1, 1, 12, 0, 0)
+    docs = [
+        SimpleNamespace(
+            id="doc-1",
+            document_type="modjo_summary",
+            title="Newest",
+            content="a" * 80,
+            created_at=now,
+        ),
+        SimpleNamespace(
+            id="doc-2",
+            document_type="modjo_summary",
+            title="Older",
+            content="b" * 80,
+            created_at=now,
+        ),
+    ]
+    session = _session(
+        _execute_result(scalar_one=SimpleNamespace(conversation_id="conv-1")),
+        _execute_result(scalars=docs),
+    )
+
+    documents = await context.get_documents(
+        session, "user-1", "opp-1", max_chars=100
+    )
+
+    total = sum(len(d["content"]) for d in documents)
+    assert total <= 100
+    # The newest document fits the budget; the next is truncated.
+    assert documents[0]["content_truncated"] is False
+    assert documents[1]["content_truncated"] is True
+    assert len(documents[1]["content"]) <= 20
+
+
+# ---------------------------------------------------------------------------
 # save_document
 # ---------------------------------------------------------------------------
 

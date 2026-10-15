@@ -33,21 +33,17 @@ class McpError(Exception):
 
 
 class OpportunityAccessError(McpError):
-    """Raised when the opportunity is not linked to the requesting user."""
+    """Raised when the opportunity is not linked to the requesting user.
+
+    Also used when the opportunity does not exist at all, so callers cannot
+    distinguish "someone else's opportunity" from "no such opportunity".
+    """
 
     def __init__(self, opportunity_id: str):
         self.opportunity_id = opportunity_id
         super().__init__(
             f"Opportunity '{opportunity_id}' is not accessible for this user."
         )
-
-
-class OpportunityNotFoundError(McpError):
-    """Raised when the opportunity itself does not exist."""
-
-    def __init__(self, opportunity_id: str):
-        self.opportunity_id = opportunity_id
-        super().__init__(f"Opportunity '{opportunity_id}' not found.")
 
 
 def sanitize_message_content(content: str | None) -> str:
@@ -132,14 +128,19 @@ async def list_user_opportunities(
 async def get_opportunity(
     session: AsyncSession, user_id: str, opportunity_id: str
 ) -> dict[str, Any]:
-    await _linked_user_opportunity(session, user_id, opportunity_id)
+    # Single join: ownership check and fetch in one query.
     opp = (
         await session.execute(
-            select(Opportunity).where(Opportunity.id == opportunity_id)
+            select(Opportunity)
+            .join(UserOpportunity, UserOpportunity.opportunity_id == Opportunity.id)
+            .where(
+                UserOpportunity.user_id == user_id,
+                Opportunity.id == opportunity_id,
+            )
         )
     ).scalar_one_or_none()
     if opp is None:
-        raise OpportunityNotFoundError(opportunity_id)
+        raise OpportunityAccessError(opportunity_id)
     return _opportunity_to_dict(opp)
 
 
@@ -199,6 +200,7 @@ async def get_documents(
     user_id: str,
     opportunity_id: str,
     document_type: str | None = None,
+    max_chars: int | None = None,
 ) -> list[dict[str, Any]]:
     await _linked_user_opportunity(session, user_id, opportunity_id)
     stmt = select(Document).where(Document.opportunity_id == opportunity_id)
@@ -206,7 +208,7 @@ async def get_documents(
         stmt = stmt.where(Document.document_type == document_type)
     stmt = stmt.order_by(Document.created_at.desc())
     rows = (await session.execute(stmt)).scalars().all()
-    return [
+    documents = [
         {
             "id": d.id,
             "document_type": d.document_type,
@@ -216,6 +218,23 @@ async def get_documents(
         }
         for d in rows
     ]
+
+    if max_chars is not None and max_chars > 0:
+        # Cap the combined document content so a large document set cannot blow
+        # the client's context window (newest documents first).
+        remaining = max_chars
+        for doc in documents:
+            content = doc.get("content") or ""
+            if remaining <= 0:
+                doc["content"] = ""
+                doc["content_truncated"] = bool(content)
+                continue
+            capped = truncate(content, remaining)
+            doc["content_truncated"] = capped != content
+            doc["content"] = capped
+            remaining -= len(capped)
+
+    return documents
 
 
 async def get_opportunity_context(
@@ -230,7 +249,9 @@ async def get_opportunity_context(
     transcript = await get_transcript(
         session, user_id, opportunity_id, limit=max_messages, max_chars=max_chars
     )
-    documents = await get_documents(session, user_id, opportunity_id)
+    documents = await get_documents(
+        session, user_id, opportunity_id, max_chars=max_chars
+    )
     return {
         "opportunity": opportunity,
         "transcript": transcript,
@@ -267,7 +288,6 @@ async def save_document(
 __all__ = [
     "McpError",
     "OpportunityAccessError",
-    "OpportunityNotFoundError",
     "sanitize_message_content",
     "truncate",
     "list_user_opportunities",

@@ -32,14 +32,14 @@ def _db_ctx():
     return ctx
 
 
-def _call(settings, enabled_integrations):
+def _call(settings, enabled_integrations, available=True):
     with patch.object(mcp_router, "get_settings", return_value=settings), patch.object(
         mcp_router, "get_db_read_session", return_value=_db_ctx()
     ), patch.object(
         mcp_router,
         "get_enabled_integrations",
         new=AsyncMock(return_value=enabled_integrations),
-    ):
+    ), patch.object(mcp_router, "is_available", return_value=available):
         return _client().get("/mcp/connection-info")
 
 
@@ -49,14 +49,24 @@ def test_connection_info_reports_enabled_server():
     assert response.status_code == 200
     body = response.json()
     assert body["enabled"] is True
-    assert body["serverUrl"] == "https://api.example.com/v2/mcp"
+    # Trailing slash matches the mounted endpoint and avoids a redirect.
+    assert body["serverUrl"] == "https://api.example.com/v2/mcp/"
     assert "list_opportunities" in body["tools"]
 
 
 def test_connection_info_disabled_when_integration_off():
     # The admin kill switch / the user's preference is the single source of
-    # truth; there is no deploy-time flag.
+    # truth for user-facing availability; there is no deploy-time flag.
     response = _call(_settings(), frozenset())
+
+    assert response.status_code == 200
+    assert response.json()["enabled"] is False
+
+
+def test_connection_info_disabled_when_server_not_mounted():
+    # The server is not mounted when auth could not be configured; the UI must
+    # not show a dead URL.
+    response = _call(_settings(), frozenset({"mcp"}), available=False)
 
     assert response.status_code == 200
     assert response.json()["enabled"] is False

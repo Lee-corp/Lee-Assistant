@@ -7,6 +7,7 @@ from lee_shared.core.settings import McpSettings
 
 from lee_backend_v2.services.mcp.auth import (
     McpAuthNotConfigured,
+    _build_client_storage,
     build_auth,
     load_google_client_credentials,
     mcp_public_base_url,
@@ -82,3 +83,21 @@ def test_raises_when_credentials_missing(tmp_path):
 def test_invalid_dev_tokens_json_raises():
     with pytest.raises(McpAuthNotConfigured):
         build_auth(_settings(mcp=McpSettings(dev_tokens="not-json")))
+
+
+def test_client_storage_reuses_the_database():
+    class _Db:
+        def __str__(self) -> str:
+            return "postgresql+asyncpg://u:p@localhost:5432/lee"
+
+    settings = _settings()
+    settings.db = _Db()
+
+    storage = _build_client_storage(settings)
+
+    # Encrypted, shared storage so OAuth state survives restarts/replicas.
+    assert storage is not None
+
+
+def test_client_storage_absent_without_database():
+    assert _build_client_storage(_settings()) is None

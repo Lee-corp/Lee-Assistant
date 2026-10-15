@@ -22,13 +22,14 @@ async def resolve_lee_user_id(
     session: AsyncSession,
     subject: str | None = None,
     email: str | None = None,
+    email_verified: bool = False,
 ) -> str | None:
     """Return the Lee user id for an external identity, or ``None``.
 
     Resolution order:
     1. A linked OAuth account with a matching provider account id (the Google
        ``sub``), which is stable across email changes.
-    2. A Lee account whose email matches the asserted email.
+    2. A Lee account whose (verified) email matches the asserted email.
     """
     if subject:
         row = (
@@ -44,7 +45,9 @@ async def resolve_lee_user_id(
         if row is not None and row.user_id:
             return row.user_id
 
-    if email:
+    # Only trust the email fallback when the provider marked it verified, so an
+    # unverified email cannot be used to take over another account.
+    if email and email_verified:
         row = (
             await session.execute(
                 select(Account).where(Account.email == email)
@@ -53,7 +56,12 @@ async def resolve_lee_user_id(
         if row is not None and row.user_id:
             return row.user_id
 
-    logger.info("No Lee user linked for MCP identity (subject=%s, email=%s)", subject, email)
+    logger.info(
+        "No Lee user linked for MCP identity (subject=%s, email=%s, verified=%s)",
+        subject,
+        email,
+        email_verified,
+    )
     return None
 
 

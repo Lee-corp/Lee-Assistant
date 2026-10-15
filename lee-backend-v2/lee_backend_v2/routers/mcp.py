@@ -9,7 +9,7 @@ from lee_shared.schemas.mcp import McpConnectionInfo
 from lee_shared.services.integrations import get_enabled_integrations
 
 from lee_backend_v2.services.mcp.auth import mcp_public_base_url
-from lee_backend_v2.services.mcp.server import TOOL_NAMES
+from lee_backend_v2.services.mcp.server import TOOL_NAMES, is_available
 
 logger = logging.getLogger(__name__)
 
@@ -29,12 +29,14 @@ async def connection_info(current_user: dict = Depends(get_current_user)):
     async with get_db_read_session() as session:
         enabled_integrations = await get_enabled_integrations(session, user_id)
 
-    # Availability comes from the integration registry (admin kill switch +
-    # the user's own preference); there is no deploy-time flag.
-    is_enabled = "mcp" in enabled_integrations
+    # Availability is the integration registry (admin kill switch + the user's
+    # own preference) AND the server actually being mounted (it is skipped when
+    # auth could not be configured). The URL gets a trailing slash to match the
+    # mounted endpoint and avoid a redirect on connect.
+    is_enabled = is_available() and "mcp" in enabled_integrations
 
     return McpConnectionInfo(
         enabled=is_enabled,
-        server_url=mcp_public_base_url(settings),
+        server_url=f"{mcp_public_base_url(settings).rstrip('/')}/",
         tools=TOOL_NAMES,
     )
