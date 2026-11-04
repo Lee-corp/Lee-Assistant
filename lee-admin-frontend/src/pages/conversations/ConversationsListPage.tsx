@@ -24,7 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-const MODEL_OPTIONS = ['all', 'gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'o4-mini'] as const;
+const MODEL_OPTIONS = ['all', 'gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'o4-mini', 'gpt-6-luna'] as const;
 
 export default function ConversationsListPage() {
   const navigate = useNavigate();

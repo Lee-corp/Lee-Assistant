@@ -38,7 +38,7 @@ class AgentDeps:
 AgentContext = RunContext[AgentDeps]
 
 
-model_name = "o4-mini"
+model_name = "gpt-6-luna"
 def get_model():
     settings = get_settings()
 

@@ -622,7 +622,7 @@ async def send_message(
     if not conversation_id:
         async with get_db_transaction_session() as session:
             conversation = Conversation(
-                model="o4-mini",
+                model="gpt-6-luna",
                 conversation_start_date=datetime.now(timezone.utc).replace(tzinfo=None),
             )
             session.add(conversation)
