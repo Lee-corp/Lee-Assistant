@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import httpx
 from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIResponsesModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from lee_shared.core.settings import Settings
@@ -47,7 +47,7 @@ def get_model():
         api_key=settings.llm.api_key,
         timeout=httpx.Timeout(60.0, connect=10.0),
     )
-    model = OpenAIChatModel(
+    model = OpenAIResponsesModel(
         model_name,
         provider=OpenAIProvider(openai_client=client),
     )
