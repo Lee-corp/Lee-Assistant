@@ -16,7 +16,9 @@ export const ForgotPassword = () => {
 
   useEffect(() => {
     if (!sent || !email || resetComplete) return
-    const baseUrl = BASE_URL.replace(/\/+$/, "")
+    const baseUrl = BASE_URL?.replace(/\/+$/, "")
+    if (!baseUrl) return
+
     const es = new EventSource(`${baseUrl}/v2/auth/reset-password/stream?email=${encodeURIComponent(email)}`)
     eventSourceRef.current = es
 

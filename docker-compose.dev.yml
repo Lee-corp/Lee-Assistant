@@ -204,6 +204,8 @@ services:
     container_name: lee_admin_frontend_container
     ports:
       - 3003:3003
+    environment:
+      - VITE_ADMIN_BACKEND_URL=http://lee_admin_backend:8000
     # volumes:
     #   - ./lee-admin-frontend:/usr/src/app/lee-admin-frontend
     develop:

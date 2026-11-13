@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { dismissReminder, undismissReminder, getReminders, type Reminder } from "~Shared/Api/reminders.api"
+import { useAuthContext } from "./AuthContext"
 import { useRemindersFilterContext } from "./RemindersFilterContext"
 
 interface RemindersContextValue {
@@ -17,12 +18,18 @@ const RemindersContext = createContext<RemindersContextValue | undefined>(undefi
 
 export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient()
+  const { isAuthenticated } = useAuthContext()
   const [dismissingIds, setDismissingIds] = useState<Set<string>>(new Set())
   const { sortBy } = useRemindersFilterContext()
+
+  const syncReminderAlarms = () => {
+    chrome.runtime.sendMessage({ type: "SYNC_REMINDERS" }).catch(() => {})
+  }
 
   const { data: reminders = [], isLoading, error, refetch } = useQuery({
     queryKey: ["reminders", sortBy],
     queryFn: () => getReminders(sortBy),
+    enabled: isAuthenticated,
   })
 
   const { mutate: dismiss } = useMutation({
@@ -37,6 +44,7 @@ export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return next
       })
       queryClient.invalidateQueries({ queryKey: ["reminders"] })
+      syncReminderAlarms()
     },
     onError: (_, id) => {
       setDismissingIds((prev) => {
@@ -59,6 +67,7 @@ export const RemindersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return next
       })
       queryClient.invalidateQueries({ queryKey: ["reminders"] })
+      syncReminderAlarms()
     },
     onError: (_, id) => {
       setDismissingIds((prev) => {

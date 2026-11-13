@@ -15,15 +15,15 @@ export const useUserInfoState = () => {
   });
 
   const isConnectedToSF = useMemo(() => {
-    return data?.isConnectedToSF ?? data?.is_connected_to_sf ?? false;
+    return data?.isConnectedToSF ?? false;
   }, [data]);
 
   const SFInstanceUrl = useMemo(() => {
-    return data?.SFInstanceUrl ?? data?.sf_instance_url ?? null;
+    return data?.SFInstanceUrl ?? null;
   }, [data]);
 
   const orgId = useMemo(() => {
-    return data?.orgId ?? data?.org_id ?? null;
+    return data?.orgId ?? null;
   }, [data]);
 
   const integrations: IntegrationInfo[] = useMemo(() => {
@@ -32,11 +32,9 @@ export const useUserInfoState = () => {
   }, [data]);
 
   const hasCompletedOnboarding = useMemo(() => {
-    // Not loaded yet, or the field is absent (older backend / transient error):
-    // treat the user as already onboarded so they aren't funneled through the
-    // setup step. A real `false` from the backend still routes new users in.
+    // Until the v2 payload arrives, avoid funneling the user through onboarding.
     if (!data) return true;
-    return data?.hasCompletedOnboarding ?? data?.has_completed_onboarding ?? true;
+    return data.hasCompletedOnboarding ?? true;
   }, [data]);
 
   return {

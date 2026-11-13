@@ -3,7 +3,7 @@ import { useStorage } from "@plasmohq/storage/hook";
 import { storage } from '~Shared/Config';
 import { TOKEN_KEY, REFRESH_TOKEN_KEY } from '~Shared/Constants';
 import { type AuthenticationPayload, type RegistrationPayload, type AuthTokensResponse } from '~Shared/Types';
-import { login, register, validate, verifyEmail, resendVerification, forgotPassword } from '~Shared/Api';
+import { login, register, refresh as refreshSession, validate, verifyEmail, resendVerification, forgotPassword } from '~Shared/Api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export interface AuthContextData {
@@ -36,10 +36,37 @@ export const useAuthState = (): AuthContextData => {
     await queryClient.invalidateQueries();
   }
 
-  const { isPending: isValidationPending, isError } = useQuery({
-    queryKey: ['validateUser'],
-    queryFn: () => token && validate({ token }),
-    enabled: !isTokenLoading,
+  const {
+    data: validatedUser,
+    isPending: isValidationPending,
+    isError
+  } = useQuery({
+    queryKey: ['validateUser', token],
+    queryFn: async () => {
+      if (!token) return null
+
+      try {
+        return await validate({ token })
+      } catch (error) {
+        const status = (error as { status?: number })?.status
+        if (status !== 401 || !refreshToken) throw error
+
+        try {
+          const refreshed = await refreshSession(refreshToken)
+          await setToken(refreshed.access_token)
+          if (refreshed.refresh_token) {
+            await setRefreshToken(refreshed.refresh_token)
+          }
+
+          return await validate({ token: refreshed.access_token })
+        } catch {
+          await storage.remove(TOKEN_KEY)
+          await storage.remove(REFRESH_TOKEN_KEY)
+          throw error
+        }
+      }
+    },
+    enabled: !isTokenLoading && !!token,
     retry: false
   });
 
@@ -75,14 +102,19 @@ export const useAuthState = (): AuthContextData => {
   };
 
   useEffect(() => {
-    if (!isTokenLoading && !isValidationPending && !isError) {
-      setIsAuthenticated(true);
-      setIsValidating(false);
-    } else if (isError) {
+    if (isTokenLoading) return
+
+    if (!token) {
       setIsAuthenticated(false);
       setIsValidating(false);
+      return
     }
-  }, [isTokenLoading, isValidationPending, isError])
+
+    if (isValidationPending) return
+
+    setIsAuthenticated(!isError && !!validatedUser);
+    setIsValidating(false);
+  }, [isTokenLoading, token, isValidationPending, isError, validatedUser])
 
   const authError = loginQuery.error ?? registerQuery.error ?? null;
 

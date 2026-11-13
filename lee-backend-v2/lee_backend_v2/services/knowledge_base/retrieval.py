@@ -19,6 +19,7 @@ async def retrieve_context(
     org_id: str | None,
     opportunity_id: str | None,
     query: str,
+    user_id: str | None = None,
 ) -> list[KnowledgeBaseDocument]:
     """Run an on-demand retrieval for HTTP-backed integrations.
 

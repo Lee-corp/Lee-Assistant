@@ -13,6 +13,10 @@ export interface KnowledgeBaseIntegration {
   name: string
   provider_type: string
   enabled: boolean
+  auth_type?: "oauth" | "none" | null
+  connected?: boolean
+  needs_reconnect?: boolean
+  expires_at?: string | null
 }
 
 export const getKnowledgeBaseContext = async (
@@ -31,4 +35,20 @@ export const getKnowledgeBaseIntegrations = async (
     `/v2/knowledge-base/integrations/${opportunityId}`
   )
   return response.data
+}
+
+export const connectKnowledgeBaseOAuth = async (
+  configId: string
+): Promise<string> => {
+  const response = await clientV2.post(
+    `/v2/knowledge-base/oauth/${configId}/connect`,
+    { ext_id: chrome.runtime.id }
+  )
+  return response.data.authorization_url
+}
+
+export const disconnectKnowledgeBaseOAuth = async (
+  configId: string
+): Promise<void> => {
+  await clientV2.delete(`/v2/knowledge-base/oauth/${configId}`)
 }

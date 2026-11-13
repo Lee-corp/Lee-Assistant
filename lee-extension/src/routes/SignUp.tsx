@@ -91,7 +91,7 @@ export const SignUp = () => {
   }
 
   useEffect(() => {
-    if (authError?.message?.toLowerCase().includes('email already exists')) {
+    if (authError?.message?.toLowerCase().includes('email already in use')) {
       setError("email", {
         type: "manual",
         message: "Email already taken. Please choose another."

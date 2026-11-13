@@ -2,7 +2,7 @@ FROM node:22.18-alpine3.21 AS node-base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
-RUN corepack prepare pnpm@10.18.3 --activate
+RUN corepack prepare pnpm@9.15.5 --activate
 
 FROM node-base AS node-build
 WORKDIR /usr/src/app

@@ -134,6 +134,25 @@ def test_update_rejects_invalid_provider_type():
     assert response.status_code == 422
 
 
+def test_redact_config_hides_oauth_secrets():
+    from lee_admin_backend.routers.knowledge_base import _redact_config
+
+    redacted = _redact_config(
+        {
+            "url": "https://mcp.example/mcp",
+            "auth": {
+                "type": "oauth",
+                "client_secret": "super-secret",
+                "client": {"client_secret": "nested-secret"},
+            },
+        }
+    )
+
+    assert "client_secret" not in redacted["auth"]
+    assert "client_secret" not in redacted["auth"]["client"]
+    assert redacted["auth"]["type"] == "oauth"
+
+
 def test_test_mcp_lists_tools():
     from lee_shared.schemas import KnowledgeBaseToolInfo
 

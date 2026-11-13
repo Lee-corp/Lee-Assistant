@@ -37,5 +37,5 @@ class UserInfoResponse(BaseModel):
     has_modjo_access: bool = Field(False, serialization_alias="hasModjoAccess")
     integrations: list[IntegrationStatus] = Field(default_factory=list)
     has_completed_onboarding: bool = Field(False, serialization_alias="hasCompletedOnboarding")
-    created_at: datetime
+    created_at: datetime = Field(..., serialization_alias="createdAt")
 

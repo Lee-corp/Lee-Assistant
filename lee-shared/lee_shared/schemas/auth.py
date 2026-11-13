@@ -31,6 +31,11 @@ class AccessTokenResponse(BaseModel):
     access_token: str
 
 
+class RefreshTokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+
+
 class ValidateResponse(BaseModel):
     username: str
     user_id: str

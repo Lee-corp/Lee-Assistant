@@ -69,8 +69,11 @@ interface TestResult {
   provider_type: string;
   tools: { name: string; description: string | null }[];
   sample: { title: string; content: string }[];
+  message: string | null;
   error: string | null;
 }
+
+type AuthType = 'none' | 'oauth';
 
 const CONFIG_TEMPLATES: Record<ProviderType, string> = {
   mcp: JSON.stringify(
@@ -96,6 +99,7 @@ const EMPTY_FORM = {
   org_id: '',
   name: '',
   provider_type: 'mcp' as ProviderType,
+  authType: 'none' as AuthType,
   enabled: true,
   configText: CONFIG_TEMPLATES.mcp,
 };
@@ -134,8 +138,7 @@ export default function KnowledgeBasePage() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
-      const config = JSON.parse(form.configText || '{}') as Record<string, unknown>;
+    mutationFn: async (config: Record<string, unknown>) => {
       const body = {
         org_id: form.org_id,
         name: form.name,
@@ -212,11 +215,13 @@ export default function KnowledgeBasePage() {
   };
 
   const openEdit = (config: KnowledgeBaseConfig) => {
+    const auth = (config.config as { auth?: { type?: string } } | undefined)?.auth;
     setForm({
       id: config.id,
       org_id: config.org_id,
       name: config.name,
       provider_type: config.provider_type,
+      authType: auth?.type === 'oauth' ? 'oauth' : 'none',
       enabled: config.enabled,
       configText: JSON.stringify(config.config ?? {}, null, 2),
     });
@@ -228,14 +233,37 @@ export default function KnowledgeBasePage() {
     setForm((current) => ({
       ...current,
       provider_type: provider,
+      authType: 'none',
       configText: CONFIG_TEMPLATES[provider],
     }));
   };
 
+  const handleAuthChange = (mode: AuthType) => {
+    setForm((current) => {
+      let config: Record<string, unknown> = {};
+      try {
+        config = JSON.parse(current.configText || '{}') as Record<string, unknown>;
+      } catch {
+        config = { url: 'https://mcp.example.com/mcp', transport: 'streamable_http' };
+      }
+      if (mode === 'oauth') {
+        config.auth = { type: 'oauth' };
+      } else {
+        delete config.auth;
+      }
+      return {
+        ...current,
+        authType: mode,
+        configText: JSON.stringify(config, null, 2),
+      };
+    });
+  };
+
   const handleSubmit = () => {
     setFormError(null);
+    let config: Record<string, unknown>;
     try {
-      JSON.parse(form.configText || '{}');
+      config = JSON.parse(form.configText || '{}') as Record<string, unknown>;
     } catch {
       setFormError('Config must be valid JSON');
       return;
@@ -244,7 +272,19 @@ export default function KnowledgeBasePage() {
       setFormError('Organization and name are required');
       return;
     }
-    saveMutation.mutate();
+    if (form.provider_type === 'mcp') {
+      if (form.authType === 'oauth') {
+        const existing = (config.auth as Record<string, unknown> | undefined) ?? {};
+        config.auth = { ...existing, type: 'oauth' };
+      } else {
+        delete config.auth;
+      }
+      setForm((current) => ({
+        ...current,
+        configText: JSON.stringify(config, null, 2),
+      }));
+    }
+    saveMutation.mutate(config);
   };
 
   const orgName = (id: string) =>
@@ -304,7 +344,11 @@ export default function KnowledgeBasePage() {
                 <TableCell className="font-medium">{config.name}</TableCell>
                 <TableCell>{orgName(config.org_id)}</TableCell>
                 <TableCell>
-                  <Badge variant="secondary">{config.provider_type}</Badge>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge variant="secondary">{config.provider_type}</Badge>
+                    {(config.config as { auth?: { type?: string } } | undefined)?.auth
+                      ?.type === 'oauth' && <Badge variant="outline">OAuth</Badge>}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Badge variant={config.enabled ? 'default' : 'outline'}>
@@ -394,6 +438,29 @@ export default function KnowledgeBasePage() {
               </Select>
             </div>
 
+            {form.provider_type === 'mcp' && (
+              <div className="space-y-2">
+                <Label>Authentication</Label>
+                <Select
+                  value={form.authType}
+                  onValueChange={(value) => handleAuthChange(value as AuthType)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None / static headers</SelectItem>
+                    <SelectItem value="oauth">OAuth 2.0 (per user)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  OAuth uses discovery and dynamic client registration when the server
+                  supports them. Add a static client_id/client_secret in the JSON for
+                  providers that require a pre-registered client.
+                </p>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="kb-config">Config (JSON)</Label>
               <Textarea
@@ -437,6 +504,7 @@ export default function KnowledgeBasePage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
+            {testResult?.message && <p>{testResult.message}</p>}
             {testResult?.error && <p className="text-destructive">{testResult.error}</p>}
             {testResult?.tools && testResult.tools.length > 0 && (
               <div>

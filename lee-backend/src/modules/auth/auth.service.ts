@@ -190,10 +190,6 @@ export class AuthService {
     return Error('Invalid credentials');
   }
 
-  async getAll() {
-    return await this.accountRepository.find({ relations: ['user'] });
-  }
-
   async createOAuth2(loginUrl?: string) {
     return new jsforce.OAuth2({
       clientId: this.configService.get('SF_CLIENT_ID'),

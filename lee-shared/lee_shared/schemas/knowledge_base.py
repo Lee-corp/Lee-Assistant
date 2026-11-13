@@ -60,4 +60,5 @@ class KnowledgeBaseTestResult(BaseModel):
     provider_type: str
     tools: list[KnowledgeBaseToolInfo] = Field(default_factory=list)
     sample: list[KnowledgeBaseDocument] = Field(default_factory=list)
+    message: str | None = None
     error: str | None = None

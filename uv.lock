@@ -1166,6 +1166,7 @@ dependencies = [
     { name = "google-auth-httplib2" },
     { name = "google-auth-oauthlib" },
     { name = "greenlet" },
+    { name = "httpx2" },
     { name = "lee-shared" },
     { name = "pypdf" },
 ]
@@ -1177,6 +1178,7 @@ requires-dist = [
     { name = "google-auth-httplib2", specifier = ">=0.4.0" },
     { name = "google-auth-oauthlib", specifier = ">=1.4.0" },
     { name = "greenlet", specifier = ">=3.3.2" },
+    { name = "httpx2", specifier = ">=2.13.1" },
     { name = "lee-shared", editable = "lee-shared" },
     { name = "pypdf", specifier = ">=6.0.0" },
 ]

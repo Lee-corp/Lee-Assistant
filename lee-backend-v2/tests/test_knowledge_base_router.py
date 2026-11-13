@@ -84,8 +84,62 @@ def test_integrations_returns_enabled_configs():
 
     assert response.status_code == 200
     assert response.json() == [
-        {"id": "cfg-1", "name": "Merlin", "provider_type": "mcp", "enabled": True}
+        {
+            "id": "cfg-1",
+            "name": "Merlin",
+            "provider_type": "mcp",
+            "enabled": True,
+            "auth_type": "none",
+            "connected": False,
+            "needs_reconnect": False,
+            "expires_at": None,
+        }
     ]
+
+
+def test_oauth_connect_returns_authorization_url():
+    integration = SimpleNamespace(
+        id="cfg-1",
+        org_id="org-1",
+        name="Ringover",
+        provider_type="mcp",
+        config={"url": "https://mcp.ringover.example/mcp", "auth": {"type": "oauth"}},
+    )
+    oauth_client = SimpleNamespace()
+
+    with patch.object(kb_router, "_ensure_knowledge_base_enabled", new=AsyncMock()):
+        with patch.object(
+            kb_router,
+            "_get_integration_for_user",
+            new=AsyncMock(return_value=integration),
+        ):
+            with patch.object(
+                kb_router, "ensure_client", new=AsyncMock(return_value=oauth_client)
+            ):
+                with patch.object(
+                    kb_router,
+                    "encode_state",
+                    return_value="signed-state",
+                ):
+                    with patch.object(
+                        kb_router,
+                        "build_authorization_url",
+                        return_value="https://auth.example/authorize?x=1",
+                    ):
+                        with patch.object(
+                            kb_router,
+                            "get_db_transaction_session",
+                            return_value=_AsyncCtx(AsyncMock()),
+                        ):
+                            response = client.post(
+                                "/knowledge-base/oauth/cfg-1/connect",
+                                json={"ext_id": "ext-1"},
+                            )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "authorization_url": "https://auth.example/authorize?x=1"
+    }
 
 
 def test_retrieve_returns_documents():

@@ -54,12 +54,6 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get('all')
-  async getAll() {
-    return this.authService.getAll();
-  }
-
-  @UseGuards(JwtAuthGuard)
   @Get('salesforce')
   async redirectToSalesforce(
     @Request() req: any,
