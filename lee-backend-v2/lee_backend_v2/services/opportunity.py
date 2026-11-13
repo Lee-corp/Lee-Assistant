@@ -29,7 +29,11 @@ async def create_opportunity(
         description=data.description or "",
         stage=data.stage,
         client_name=data.client_name,
-        close_date=data.close_date.replace(tzinfo=None),
+        close_date=(
+            data.close_date.replace(tzinfo=None)
+            if data.close_date is not None
+            else None
+        ),
         link=data.link,
         amount=data.amount,
         type=data.type,

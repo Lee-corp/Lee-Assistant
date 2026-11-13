@@ -1,4 +1,4 @@
-import { Controller, Get, HttpException, HttpStatus, Post, Request, Sse, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Request, Sse, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UsersService } from './users.service';
 import { SFOAuthConfig } from 'src/config/salesforce-oauth.config';
@@ -33,12 +33,6 @@ export class UsersController {
     const userId = req.user.userId;
 
     return await this.usersService.disconnectSF(userId);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Post('/test_sf_connection')
-  async testSFConnection(@Request() req: any) {
-    return await this.usersService.testSFConnection();
   }
 
   @UseGuards(JwtAuthGuard)

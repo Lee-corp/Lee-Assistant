@@ -29,11 +29,11 @@ from lee_shared.core.salesforce import (
 from lee_shared.dependencies import ACCESS_TOKEN_EXPIRE_SECONDS, get_current_user, sign_tokens
 from lee_shared.models import Account, OAuthAccount, OAuthProvider, Organization, TokenKind, User, VerificationToken
 from lee_shared.schemas.auth import (
-    AccessTokenResponse,
     AuthTokensResponse,
     ForgotPasswordRequest,
     LoginRequest,
     RefreshTokenRequest,
+    RefreshTokenResponse,
     RegisterRequest,
     ResetPasswordRequest,
     ValidateResponse,
@@ -122,13 +122,11 @@ async def validate(body: dict):
     return {"username": account.username, "user_id": account.user.id}
 
 
-@router.post("/refresh", response_model=AccessTokenResponse)
+@router.post("/refresh", response_model=RefreshTokenResponse)
 async def refresh(body: RefreshTokenRequest):
     auth_service = get_auth_service()
 
-    access_token = await auth_service.refresh_token(body.refresh_token)
-
-    return {"access_token": access_token}
+    return await auth_service.refresh_token(body.refresh_token)
 
 
 @router.post("/verify-email")
@@ -278,7 +276,7 @@ async def reset_password(body: ResetPasswordRequest):
         session.add(matched)
 
         await verification_service.emit_event(TokenKind.password_reset, {
-            "account_id": matched.account_id,
+            "account_id": (account.email or account.username).strip().lower(),
             "status": "success",
             "message": "Password reset successfully"
         })
@@ -286,11 +284,21 @@ async def reset_password(body: ResetPasswordRequest):
     return {"detail": "Password reset successfully"}
 
 
-@router.get("/reset-password/check")
+@router.get("/reset-password/stream")
 async def reset_password_stream(email: str = Query(...)):
     verification_service = get_verification_service()
+    stream_key = email.strip().lower()
 
-    return EventSourceResponse(verification_service.verification_events(TokenKind.password_reset, email))
+    async def event_generator():
+        async for event in verification_service.verification_events(
+            TokenKind.password_reset, stream_key
+        ):
+            yield {
+                "event": "password_reset",
+                "data": event.model_dump_json(),
+            }
+
+    return EventSourceResponse(event_generator())
 
 
 @page_router.get("/reset-password", response_class=HTMLResponse)

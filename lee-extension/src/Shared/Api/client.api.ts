@@ -28,6 +28,16 @@ let failedQueue: Array<{
   reject: (reason?: any) => void
 }> = []
 
+const REFRESH_SKIP_PATHS = [
+  "/v2/auth/login",
+  "/v2/auth/register",
+  "/v2/auth/refresh",
+  "/v2/auth/validate"
+]
+
+const shouldSkipRefresh = (url?: string) =>
+  !!url && REFRESH_SKIP_PATHS.some((path) => url.includes(path))
+
 const processQueue = (error: any = null, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -57,8 +67,9 @@ const setupInterceptors = (instance: AxiosInstance) => {
 
       if (
         error.response?.status === 401 &&
+        originalRequest &&
         !originalRequest._retry &&
-        error.response?.data?.message === "Unauthorized"
+        !shouldSkipRefresh(originalRequest.url)
       ) {
         if (isRefreshing) {
           return new Promise((resolve, reject) => {
@@ -80,16 +91,27 @@ const setupInterceptors = (instance: AxiosInstance) => {
           const refreshToken = await storage.get(REFRESH_TOKEN_KEY)
 
           if (!refreshToken) {
-            throw new Error("No refresh token available")
+            isRefreshing = false
+            processQueue(error, null)
+            await storage.remove(TOKEN_KEY)
+            await storage.remove(REFRESH_TOKEN_KEY)
+            return Promise.reject(error)
           }
 
-          const response = await axios.post(`${BASE_URL}/auth/refresh`, {
+          const response = await axios.post(`${BASE_URL}/v2/auth/refresh`, {
             refresh_token: refreshToken
           })
 
-          const { access_token } = response.data
+          const { access_token, refresh_token } = response.data
+
+          if (!access_token) {
+            throw new Error("No access token returned by refresh endpoint")
+          }
 
           await storage.set(TOKEN_KEY, access_token)
+          if (refresh_token) {
+            await storage.set(REFRESH_TOKEN_KEY, refresh_token)
+          }
 
           originalRequest.headers["Authorization"] = "Bearer " + access_token
 
@@ -108,9 +130,11 @@ const setupInterceptors = (instance: AxiosInstance) => {
         }
       }
 
-      if (error.response?.data?.message) {
-        const customError = new Error(error.response.data.message)
+      const detail = error.response?.data?.detail
+      if (typeof detail === "string" && detail.length > 0) {
+        const customError = new Error(detail) as Error & { status?: number }
         customError.name = "Error"
+        customError.status = error.response?.status
         customError.stack = error.stack
         return Promise.reject(customError)
       }

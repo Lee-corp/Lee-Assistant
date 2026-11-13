@@ -57,7 +57,7 @@ async def _resolve_knowledge_base_toolsets(deps: AgentDeps) -> list[Any]:
         from ..knowledge_base import build_knowledge_base_toolsets
 
         return await build_knowledge_base_toolsets(
-            deps.session, org_id, deps.opportunity_id
+            deps.session, org_id, deps.opportunity_id, deps.user_id
         )
     except Exception:  # noqa: BLE001 - knowledge base must never break the run
         logger.exception("Failed to resolve knowledge base toolsets")

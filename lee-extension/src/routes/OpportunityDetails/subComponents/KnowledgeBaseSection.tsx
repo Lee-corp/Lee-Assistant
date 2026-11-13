@@ -19,13 +19,21 @@ export const KnowledgeBaseSection = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const { isIntegrationActive } = useIntegrations();
   const isKnowledgeBaseActive = isIntegrationActive('knowledge_base');
-  const { documents, isLoading, integrations } = useKnowledgeBase(
-    opportunity,
-    isKnowledgeBaseActive
-  );
+  const {
+    documents,
+    isLoading,
+    integrations,
+    connectIntegration,
+    isConnecting,
+    connectError,
+  } = useKnowledgeBase(opportunity, isKnowledgeBaseActive);
 
   if (!isKnowledgeBaseActive) return null;
   if (integrations.length === 0) return null;
+
+  const unconnected = integrations.filter(
+    (integration) => integration.auth_type === 'oauth' && !integration.connected
+  );
 
   const title =
     integrations.length === 1 ? integrations[0].name : 'Knowledge Base';
@@ -51,6 +59,27 @@ export const KnowledgeBaseSection = ({
           )}
         </div>
       </div>
+
+      {unconnected.length > 0 && (
+        <div className="bg-amber-50/70 border border-amber-200/60 rounded-2xl px-4 py-3 space-y-2">
+          <p className="text-xs font-medium text-amber-900">
+            Connect your account to let Lee use this knowledge base.
+          </p>
+          {unconnected.map((integration) => (
+            <button
+              key={integration.id}
+              onClick={() => connectIntegration(integration)}
+              disabled={isConnecting}
+              className="w-full text-left text-xs font-bold text-brand-indigo hover:text-brand-indigo/80 disabled:opacity-60"
+            >
+              {isConnecting ? 'Connecting...' : `Connect ${integration.name}`}
+            </button>
+          ))}
+          {connectError && (
+            <p className="text-[11px] text-brand-rose">{connectError.message}</p>
+          )}
+        </div>
+      )}
 
       <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-white/40 shadow-sm border-gray-200/40 relative overflow-hidden transition-all duration-300 flex flex-col items-center justify-center">
         {isLoading && (

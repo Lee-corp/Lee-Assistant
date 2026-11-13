@@ -9,6 +9,7 @@ dependencies = [
     "google-auth-httplib2>=0.4.0",
     "google-auth-oauthlib>=1.4.0",
     "greenlet>=3.3.2",
+    "httpx2>=2.13.1",
     "lee-shared",
     "pypdf>=6.0.0",
     "fastmcp-slim[server]>=4.1.0",

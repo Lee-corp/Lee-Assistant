@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo } from "react"
 
 import { getOpportunities } from "~Shared/Api"
-import { useUserContext } from "~Shared/Context"
+import { useAuthContext } from "./AuthContext"
+import { useUserContext } from "./UserContext"
 import {
   useOpportunities,
   useOpportunitiesFilter,
@@ -48,6 +49,7 @@ export const OpportunitiesProvider: React.FC<{
 
   //TODO : useQueryParams Handler here when it will be available
 
+  const { isAuthenticated } = useAuthContext()
   const { isConnectedToSF, isLoading, isFetching } = useUserContext()
 
   const { searchQuery, setSearchQuery, debouncedSearchQuery, resetSearchQuery } =
@@ -55,6 +57,8 @@ export const OpportunitiesProvider: React.FC<{
   const { filters, setFilters, queryFilters, resetFilters } = useOpportunitiesFilter()
 
   useEffect(() => {
+    if (!isAuthenticated) return
+
     // Only attempt to set default to discussed if we are currently on "all"
     if (filters.status === "all" && filters.source === "all") {
       const checkDiscussed = async () => {
@@ -80,9 +84,9 @@ export const OpportunitiesProvider: React.FC<{
       }
       checkDiscussed()
     }
-    // We only want to run this once on mount to establish the initial default
+    // Run once the user is authenticated to establish the initial default.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isAuthenticated])
 
   const {
     opportunities,

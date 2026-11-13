@@ -60,7 +60,7 @@ export const useOpportunities = ({
 
   return {
     opportunities,
-    loadingOpportunities: isPending,
+    loadingOpportunities: isPending && isAuthenticated && enabled,
     hasMore,
     fetchNextPage,
     isFetchingNextPage,

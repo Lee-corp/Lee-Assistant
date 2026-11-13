@@ -386,6 +386,76 @@ class OrganizationKnowledgeBase(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
+class KnowledgeBaseOAuthClient(Base):
+    """OAuth client registration for an MCP-backed knowledge base integration.
+
+    One row per ``OrganizationKnowledgeBase``. The row holds either a
+    dynamically registered public client (DCR) or the admin-provided static
+    client credentials. Secrets are stored encrypted.
+    """
+
+    __tablename__ = "knowledge_base_oauth_clients"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    knowledge_base_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("organization_knowledge_bases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    server_url: Mapped[str] = mapped_column(String, nullable=False)
+    issuer: Mapped[str | None] = mapped_column(String, nullable=True)
+    authorization_endpoint: Mapped[str | None] = mapped_column(String, nullable=True)
+    token_endpoint: Mapped[str | None] = mapped_column(String, nullable=True)
+    registration_endpoint: Mapped[str | None] = mapped_column(String, nullable=True)
+    revocation_endpoint: Mapped[str | None] = mapped_column(String, nullable=True)
+    client_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    client_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    token_endpoint_auth_method: Mapped[str] = mapped_column(String, default="none", server_default="none")
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    extra_authorization_params: Mapped[dict] = mapped_column(JSONB, default=dict)
+    metadata_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    knowledge_base: Mapped["OrganizationKnowledgeBase"] = relationship()
+
+    __table_args__ = (
+        Index("uq_knowledge_base_oauth_clients_kb", "knowledge_base_id", unique=True),
+    )
+
+
+class KnowledgeBaseOAuthToken(Base):
+    """A user's OAuth tokens for one MCP knowledge base integration."""
+
+    __tablename__ = "knowledge_base_oauth_tokens"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    knowledge_base_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("organization_knowledge_bases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    access_token_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    refresh_token_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    token_type: Mapped[str] = mapped_column(String, default="Bearer", server_default="Bearer")
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resource: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="connected", server_default="connected")
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    knowledge_base: Mapped["OrganizationKnowledgeBase"] = relationship()
+
+    __table_args__ = (
+        Index("uq_knowledge_base_oauth_tokens_kb_user", "knowledge_base_id", "user_id", unique=True),
+    )
+
+
 class UserIntegration(Base):
     """Per-user enable/disable switch for an integration (e.g. Modjo).
 

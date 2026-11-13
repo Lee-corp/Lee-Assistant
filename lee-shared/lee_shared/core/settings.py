@@ -62,6 +62,21 @@ class ChatAttachmentsSettings(BaseModel):
     max_extract_chars_total: int = 80_000
 
 
+class KnowledgeBaseOAuthSettings(BaseModel):
+    """Settings for OAuth connections to remote MCP knowledge bases.
+
+    ``redirect_uri`` defaults to ``{app_url}/knowledge-base/oauth/callback``.
+    ``encryption_key`` should be a Fernet key; when omitted, a key is derived
+    from ``session.secret`` so existing deployments keep working.
+    """
+
+    redirect_uri: str | None = None
+    encryption_key: str | None = None
+    timeout_seconds: float = 20.0
+    state_ttl_seconds: int = 600
+    refresh_skew_seconds: int = 60
+
+
 class McpSettings(BaseModel):
     """Settings for the remote MCP server that exposes opportunity context.
 
@@ -102,6 +117,8 @@ class Settings(BaseSettings):
     chat_attachments: ChatAttachmentsSettings = ChatAttachmentsSettings()
 
     mcp: McpSettings = McpSettings()
+
+    knowledge_base_oauth: KnowledgeBaseOAuthSettings = KnowledgeBaseOAuthSettings()
 
     logfire_token: Optional[str] = None
 

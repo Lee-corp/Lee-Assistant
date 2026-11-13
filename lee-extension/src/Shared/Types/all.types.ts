@@ -67,33 +67,16 @@ export interface McpConnectionInfo {
 export interface User {
   id: string;
 
-  isConnectedToSF: boolean,
-  has_modjo_access?: boolean,
+  isConnectedToSF: boolean;
+  hasModjoAccess?: boolean;
 
   integrations?: IntegrationInfo[];
   hasCompletedOnboarding?: boolean;
   orgId?: string | null;
 
-  opportunities: Opportunity[];
+  SFInstanceUrl?: string | null;
 
-  SFInstanceUrl?: string;
-
-  account: Account;
-
-  createdAt: Date;
-
-  updatedAt: Date;
-}
-
-export interface Account {
-  id: string;
-  username: string;
-  hashedPassword: string;
-
-  user: User;
-
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date | string;
 }
 export interface Opportunity {
   id: string;

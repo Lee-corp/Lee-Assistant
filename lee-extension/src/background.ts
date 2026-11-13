@@ -174,12 +174,26 @@ chrome.alarms.create(REMINDER_SYNC_ALARM, { periodInMinutes: 30 })
 
 // --- Reminder scheduling ---
 
+async function clearReminderAlarms() {
+  try {
+    const alarms = await chrome.alarms.getAll()
+    await Promise.all(
+      alarms
+        .filter((alarm) => alarm.name.startsWith(REMINDER_ALARM_PREFIX))
+        .map((alarm) => chrome.alarms.clear(alarm.name))
+    )
+  } catch {}
+}
+
 async function scheduleReminderAlarms() {
   try {
     const accessToken = await storage.get(TOKEN_KEY)
-    if (!accessToken) return
+    if (!accessToken) {
+      await clearReminderAlarms()
+      return
+    }
 
-    const response = await fetch(`${BASE_URL}/reminders`, {
+    const response = await fetch(`${BASE_URL}/v2/reminders`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
     if (!response.ok) return
@@ -188,17 +202,20 @@ async function scheduleReminderAlarms() {
       id: string
       title: string
       description: string
-      reminderDate: string
+      reminder_date: string
+      is_dismissed: boolean
     }> = await response.json()
+
+    await clearReminderAlarms()
 
     const now = new Date()
 
-    for (const reminder of reminders) {
+    for (const reminder of reminders.filter((item) => !item.is_dismissed)) {
       const alarmName = `${REMINDER_ALARM_PREFIX}${reminder.id}`
-      const reminderDate = new Date(reminder.reminderDate)
+      const reminderDate = new Date(reminder.reminder_date)
       
       // If the string is just a date (like 'YYYY-MM-DD'), default to 9:00 AM local time
-      if (reminder.reminderDate.length <= 10) {
+      if (reminder.reminder_date.length <= 10) {
         reminderDate.setHours(9, 0, 0, 0)
       }
 
@@ -344,8 +361,12 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
 })
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (changes[TOKEN_KEY]?.newValue) {
+  if (!changes[TOKEN_KEY]) return
+
+  if (changes[TOKEN_KEY].newValue) {
     scheduleReminderAlarms()
+  } else {
+    clearReminderAlarms()
   }
 })
 
