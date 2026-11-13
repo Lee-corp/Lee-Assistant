@@ -6,6 +6,7 @@ import { OpportunityDetailCard } from './subComponents/OpportunityDetailCard';
 import { ReminderSection } from './subComponents/ReminderSection';
 import { MeddicSection } from './subComponents/MeddicSection';
 import { ModjoSection } from './subComponents/ModjoSection';
+import { EmailContextSection } from './subComponents/EmailContextSection';
 import { KnowledgeBaseSection } from './subComponents/KnowledgeBaseSection';
 import { OpportunityEdit } from './subComponents/OpportunityEdit';
 import { OpportunityDetailHeader } from './subComponents/OpportunityDetailHeader';
@@ -80,6 +81,10 @@ const OpportunityDetails = ({
           />
 
           <ModjoSection
+            opportunity={opportunity}
+          />
+
+          <EmailContextSection
             opportunity={opportunity}
           />
 

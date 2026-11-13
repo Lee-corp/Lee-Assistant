@@ -1,7 +1,7 @@
-import { client } from "./client.api";
+import { client, clientV2 } from "./client.api";
 
 export const getUserInfo = async () => {
-  const response = await client.get("/users/info");
+  const response = await clientV2.get("/v2/users/info");
   return response.data;
 }
 

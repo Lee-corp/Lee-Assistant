@@ -8,3 +8,4 @@ export * from './reminders.api';
 export * from './knowledgeBase.api';
 export * from './integrations.api';
 export * from './mcp.api';
+export * from './emailContext.api';

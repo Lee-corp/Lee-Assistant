@@ -111,6 +111,11 @@ class Settings(BaseSettings):
 
     modjo_secrets_path: str = "modjo_keys.json"
 
+    # Fernet key (urlsafe base64, 32 bytes) used to encrypt third-party OAuth
+    # refresh tokens at rest (Gmail). Generate with:
+    #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    token_encryption_key: Optional[str] = None
+
 
 default_settings = {
     "prompt": {

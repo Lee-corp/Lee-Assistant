@@ -59,6 +59,23 @@ async def exchange_code_for_tokens(code: str, code_verifier: str) -> dict:
         return response.json()
 
 
+async def refresh_access_token(refresh_token: str) -> dict:
+    """Exchange a Salesforce refresh token for a fresh access token."""
+    settings = get_settings()
+    async with httpx.AsyncClient(timeout=15) as client:
+        response = await client.post(
+            SF_TOKEN_ENDPOINT,
+            data={
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+                "client_id": settings.salesforce.client_id,
+                "client_secret": settings.salesforce.client_secret,
+            },
+        )
+        response.raise_for_status()
+        return response.json()
+
+
 # In-memory store for PKCE code verifiers, keyed by user_id.
 # Short-lived: entries are created at /auth/salesforce and consumed at the callback.
 _pkce_store: dict[str, str] = {}

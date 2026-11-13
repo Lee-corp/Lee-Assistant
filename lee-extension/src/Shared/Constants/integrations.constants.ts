@@ -33,7 +33,8 @@ export const INTEGRATION_DISPLAY: Record<string, IntegrationDisplayInfo> = {
   },
   email: {
     label: "Email",
-    description: "Add email context to your conversations with Lee."
+    description:
+      "Add recent emails with your opportunity contact to your conversations with Lee (from Salesforce, or from Gmail if connected)."
   },
   mcp: {
     label: "External AI Tools (MCP)",

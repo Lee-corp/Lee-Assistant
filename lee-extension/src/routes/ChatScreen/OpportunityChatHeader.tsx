@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Button, BackButton, Icons, AsyncActionButton } from '~Shared/UI';
 import type { Opportunity } from '~Shared/Types';
-import { useIntegrations, useModjoSync } from '~Shared/Hooks';
+import { useIntegrations, useModjoSync, useEmailContext } from '~Shared/Hooks';
 
 interface OpportunityChatHeaderProps {
   opportunity: Opportunity;
@@ -25,6 +25,22 @@ export const OpportunityChatHeader = ({
   const hasModjoSynced = !!opportunity.modjo_deal_id;
   const showModjo = hasModjoSynced && isIntegrationActive('modjo');
   const { sync, isPending, isSuccess, isError, isOnCooldown } = useModjoSync(opportunity, hasMessages);
+  const {
+    canUseEmailContext,
+    sync: syncEmail,
+    isPending: isEmailPending,
+    isSuccess: isEmailSuccess,
+    isError: isEmailError,
+    isOnCooldown: isEmailOnCooldown,
+  } = useEmailContext(opportunity);
+
+  const emailSyncButtonTitle = useMemo(() => {
+    if (isEmailPending) return 'Refreshing email context…';
+    if (isEmailSuccess) return 'Email context refreshed!';
+    if (isEmailError) return 'Email refresh failed';
+    if (isEmailOnCooldown) return 'Email context just refreshed';
+    return 'Refresh email context';
+  }, [isEmailPending, isEmailSuccess, isEmailError, isEmailOnCooldown]);
 
   const modjoSyncButtonTitle = useMemo(() => {
     if (isPending) return 'Syncing Modjo data…';
@@ -73,6 +89,19 @@ export const OpportunityChatHeader = ({
                       isError={isError}
                       disabled={isOnCooldown}
                       title={modjoSyncButtonTitle}
+                    />
+                  </div>
+                )}
+                {canUseEmailContext && (
+                  <div className="flex items-center shrink-0 border-l border-gray-200 pl-2">
+                    <AsyncActionButton
+                      icon={<Icons.Email className="w-4 h-4 text-brand-gray" />}
+                      onTrigger={syncEmail}
+                      isPending={isEmailPending}
+                      isSuccess={isEmailSuccess}
+                      isError={isEmailError}
+                      disabled={isEmailOnCooldown}
+                      title={emailSyncButtonTitle}
                     />
                   </div>
                 )}

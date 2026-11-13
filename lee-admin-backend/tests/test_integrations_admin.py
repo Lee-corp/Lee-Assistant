@@ -44,6 +44,7 @@ def test_list_integrations_defaults_to_enabled(mock_read, mock_flags):
     assert by_key["modjo"]["coming_soon"] is False
     assert by_key["attachments"]["coming_soon"] is False
     assert by_key["knowledge_base"]["coming_soon"] is False
+    assert by_key["email"]["coming_soon"] is False
     assert by_key["ringover"]["coming_soon"] is True
 
 

@@ -443,10 +443,49 @@ class OAuthAccount(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    # Gmail access (incremental consent, separate from plain Google sign-in).
+    # The refresh token is Fernet-encrypted; see lee_shared.core.crypto.
+    refresh_token_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    granted_scopes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    google_email: Mapped[str | None] = mapped_column(String, nullable=True)
+    gmail_connected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 'connected' | 'reauth_required' | None (never connected / disconnected)
+    gmail_status: Mapped[str | None] = mapped_column(String, nullable=True)
+
     account: Mapped["Account"] = relationship(back_populates="oauth_accounts")
 
     __table_args__ = (
         Index("idx_oauth_provider_account", "provider", "provider_account_id", unique=True),
+    )
+
+
+class OpportunityEmailContext(Base):
+    """Per-user snapshot of recent emails with an opportunity's contact.
+
+    Deliberately keyed by (user_id, opportunity_id) and NOT stored as an
+    opportunity-wide ``Document``: opportunities are shared between users and
+    email content is personal, so it must never be visible to other users.
+    """
+
+    __tablename__ = "opportunity_email_context"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid())
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    opportunity_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("opportunities.id", ondelete="CASCADE"), nullable=False
+    )
+    # 'salesforce' | 'gmail' | None when nothing could be loaded
+    source: Mapped[str | None] = mapped_column(String, nullable=True)
+    # 'ok' | 'no_contact' | 'no_emails' | 'unavailable' | 'reauth_required' | 'error'
+    status: Mapped[str] = mapped_column(String, nullable=False, default="ok")
+    contact_emails: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    messages: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    synced_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        Index("uq_opportunity_email_context_user_opp", "user_id", "opportunity_id", unique=True),
     )
 
 

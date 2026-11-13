@@ -31,6 +31,22 @@ export const useUserInfoState = () => {
     return raw.map(normalizeIntegration);
   }, [data]);
 
+  const hasGoogleAccount = useMemo(() => {
+    return data?.hasGoogleAccount ?? data?.has_google_account ?? false;
+  }, [data]);
+
+  const hasGmailAccess = useMemo(() => {
+    return data?.hasGmailAccess ?? data?.has_gmail_access ?? false;
+  }, [data]);
+
+  const gmailReauthRequired = useMemo(() => {
+    return data?.gmailReauthRequired ?? data?.gmail_reauth_required ?? false;
+  }, [data]);
+
+  const gmailAccount = useMemo(() => {
+    return data?.gmailAccount ?? data?.gmail_account ?? null;
+  }, [data]);
+
   const hasCompletedOnboarding = useMemo(() => {
     // Not loaded yet, or the field is absent (older backend / transient error):
     // treat the user as already onboarded so they aren't funneled through the
@@ -45,6 +61,10 @@ export const useUserInfoState = () => {
     SFInstanceUrl,
     orgId,
     integrations,
+    hasGoogleAccount,
+    hasGmailAccess,
+    gmailReauthRequired,
+    gmailAccount,
     hasCompletedOnboarding,
     isLoading,
     isFetching,
@@ -58,6 +78,10 @@ type UserContextData = {
   SFInstanceUrl: string | null;
   orgId: string | null;
   integrations: IntegrationInfo[];
+  hasGoogleAccount: boolean;
+  hasGmailAccess: boolean;
+  gmailReauthRequired: boolean;
+  gmailAccount: string | null;
   hasCompletedOnboarding: boolean;
   isLoading: boolean;
   isFetching: boolean;
@@ -70,6 +94,10 @@ const defaultUserContext: UserContextData = {
   SFInstanceUrl: null,
   orgId: null,
   integrations: [],
+  hasGoogleAccount: false,
+  hasGmailAccess: false,
+  gmailReauthRequired: false,
+  gmailAccount: null,
   hasCompletedOnboarding: false,
   isLoading: false,
   isFetching: false,

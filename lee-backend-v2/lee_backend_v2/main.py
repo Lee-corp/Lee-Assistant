@@ -24,6 +24,7 @@ from lee_backend_v2.routers.modjo import router as modjo_router
 from lee_backend_v2.routers.knowledge_base import router as knowledge_base_router
 from lee_backend_v2.routers.integrations import router as integrations_router
 from lee_backend_v2.routers.chat_attachments import router as chat_attachments_router
+from lee_backend_v2.routers.email_context import router as email_context_router
 from lee_backend_v2.routers.mcp import router as mcp_router
 from lee_backend_v2.services.mcp.auth import (
     MCP_MOUNT_PATH,
@@ -169,6 +170,7 @@ app.include_router(modjo_router)
 app.include_router(knowledge_base_router)
 app.include_router(integrations_router)
 app.include_router(chat_attachments_router)
+app.include_router(email_context_router)
 app.include_router(mcp_router)
 
 # Mount the remote MCP server (Streamable HTTP). Availability is governed by

@@ -51,7 +51,7 @@ def test_registry_availability_flags():
     assert INTEGRATIONS[IntegrationKey.modjo].coming_soon is False
     assert INTEGRATIONS[IntegrationKey.attachments].coming_soon is False
     assert INTEGRATIONS[IntegrationKey.ringover].coming_soon is True
-    assert INTEGRATIONS[IntegrationKey.email].coming_soon is True
+    assert INTEGRATIONS[IntegrationKey.email].coming_soon is False
 
 
 def test_global_flag_defaults_to_enabled_when_absent():

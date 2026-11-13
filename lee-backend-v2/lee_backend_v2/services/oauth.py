@@ -89,6 +89,86 @@ class OAuthService:
     async def get_userinfo(self, url: str, state: str) -> tuple[str, dict]:
         return await asyncio.to_thread(self._get_userinfo_sync, url, state)
 
+    # ── Gmail (incremental consent, separate from sign-in) ───────────────
+
+    GMAIL_SCOPES = SCOPES + ["https://www.googleapis.com/auth/gmail.readonly"]
+
+    def peek_state(self, state: str) -> dict:
+        """Verify and decode a signed OAuth state without consuming it."""
+        settings = get_settings()
+        try:
+            return jwt.decode(state, settings.session.secret, algorithms=["HS256"])
+        except JWTError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or expired state parameter",
+            )
+
+    def gmail_authorization_url(
+        self, account_id: str, ext_id: str, login_hint: str | None, expiration: int = 600
+    ) -> str:
+        settings = get_settings()
+        redirect_uri = f"{settings.app_url}/auth/google/callback"
+        flow = Flow.from_client_secrets_file(
+            settings.google_oauth.credentials_path,
+            scopes=self.GMAIL_SCOPES,
+            redirect_uri=redirect_uri,
+        )
+        code_verifier = secrets.token_urlsafe(48)
+        state_token = jwt.encode(
+            {
+                "purpose": "gmail",
+                "nonce": secrets.token_urlsafe(16),
+                "account_id": account_id,
+                "ext_id": ext_id,
+                "exp": time.time() + expiration,
+                "code_verifier": code_verifier,
+            },
+            settings.session.secret,
+            algorithm="HS256",
+        )
+        flow.code_verifier = code_verifier
+        kwargs = {"login_hint": login_hint} if login_hint else {}
+        # prompt=consent guarantees Google returns a refresh token.
+        authorization_url, _ = flow.authorization_url(
+            prompt="consent",
+            access_type="offline",
+            state=state_token,
+            **kwargs,
+        )
+        return authorization_url
+
+    def _complete_gmail_sync(self, url: str, state_payload: dict, state: str) -> dict:
+        import os
+
+        settings = get_settings()
+        # Google's granular consent lets users untick gmail.readonly; oauthlib
+        # would raise on the narrower scope, so relax it and verify ourselves.
+        os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
+        flow = Flow.from_client_secrets_file(
+            settings.google_oauth.credentials_path,
+            scopes=self.GMAIL_SCOPES,
+            redirect_uri=f"{settings.app_url}/auth/google/callback",
+        )
+        flow.code_verifier = state_payload["code_verifier"]
+        try:
+            flow.fetch_token(authorization_response=str(url), state=state)
+            credentials = flow.credentials
+            user_info = build("oauth2", "v2", credentials=credentials).userinfo().get().execute()
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Google authentication failed: {str(e)}",
+            )
+        return {
+            "user_info": user_info,
+            "refresh_token": credentials.refresh_token,
+            "scopes": sorted(credentials.scopes or []),
+        }
+
+    async def complete_gmail(self, url: str, state_payload: dict, state: str) -> dict:
+        return await asyncio.to_thread(self._complete_gmail_sync, url, state_payload, state)
+
     async def get_linked_account(self, account_id: str) -> OAuthAccount | None:
         async with get_db_read_session() as session:
             # Check if this Google account is already linked
