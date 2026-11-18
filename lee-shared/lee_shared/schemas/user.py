@@ -35,6 +35,10 @@ class UserInfoResponse(BaseModel):
     sf_instance_url: str | None = Field(None, serialization_alias="SFInstanceUrl")
     org_id: str | None = Field(None, serialization_alias="orgId")
     has_modjo_access: bool = Field(False, serialization_alias="hasModjoAccess")
+    has_google_account: bool = Field(False, serialization_alias="hasGoogleAccount")
+    has_gmail_access: bool = Field(False, serialization_alias="hasGmailAccess")
+    gmail_reauth_required: bool = Field(False, serialization_alias="gmailReauthRequired")
+    gmail_account: str | None = Field(None, serialization_alias="gmailAccount")
     integrations: list[IntegrationStatus] = Field(default_factory=list)
     has_completed_onboarding: bool = Field(False, serialization_alias="hasCompletedOnboarding")
     created_at: datetime

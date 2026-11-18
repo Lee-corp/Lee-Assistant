@@ -114,8 +114,10 @@ INTEGRATIONS: dict[IntegrationKey, IntegrationDefinition] = {
     IntegrationKey.email: IntegrationDefinition(
         key=IntegrationKey.email,
         label="Email",
-        description="Add email context to your conversations with Lee.",
-        coming_soon=True,
+        description=(
+            "Add recent emails with your opportunity contact to your conversations with Lee "
+            "(from Salesforce, or from Gmail if you connect it)."
+        ),
     ),
 }
 

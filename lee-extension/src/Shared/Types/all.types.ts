@@ -69,6 +69,10 @@ export interface User {
 
   isConnectedToSF: boolean,
   has_modjo_access?: boolean,
+  hasGoogleAccount?: boolean,
+  hasGmailAccess?: boolean,
+  gmailReauthRequired?: boolean,
+  gmailAccount?: string | null,
 
   integrations?: IntegrationInfo[];
   hasCompletedOnboarding?: boolean;

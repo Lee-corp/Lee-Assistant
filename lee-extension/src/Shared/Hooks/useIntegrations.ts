@@ -51,6 +51,7 @@ export const useIntegrations = (): IntegrationsLogic => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
       queryClient.invalidateQueries({ queryKey: ["userInfo"] })
       queryClient.invalidateQueries({ queryKey: ["modjo-summary"] })
+      queryClient.invalidateQueries({ queryKey: ["email-context"] })
     }
   })
 

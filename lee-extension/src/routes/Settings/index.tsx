@@ -2,6 +2,7 @@ import { useIntegrations } from "~Shared/Hooks"
 import { useRouting } from "~Shared/Context"
 import { Button, Icons } from "~Shared/UI"
 import { IntegrationCard } from "./subComponents/IntegrationCard"
+import { GmailAccessCard } from "./subComponents/GmailAccessCard"
 import { McpAccessCard } from "./subComponents/McpAccessCard"
 
 export const Settings = () => {
@@ -88,6 +89,8 @@ export const Settings = () => {
                 ))}
               </div>
             )}
+
+            <GmailAccessCard isActive={isIntegrationActive("email")} />
 
             <McpAccessCard isActive={isIntegrationActive("mcp")} />
           </section>

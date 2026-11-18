@@ -24,6 +24,7 @@ from lee_shared.services.integrations import get_enabled_integrations_with_org
 from lee_backend_v2.services.reminder import get_reminders_after_last_message
 
 from lee_backend_v2.services.modjo_sync import get_modjo_sync_service
+from lee_backend_v2.services.email_context.service import sync_email_context
 
 from lee_backend_v2.services.agent import handle_user_query, PipelineResult, AgentDeps
 from lee_backend_v2.services.agent.confirmations import ConfirmationRequest, build_confirmation
@@ -655,6 +656,14 @@ async def send_message(
                 logger.info(f"Skipping JIT Modjo sync: opportunity has no modjo_deal_id or Modjo is disabled")
         except Exception as e:
             logger.error(f"Failed to run Modjo JIT sync: {e}")
+
+        # Load the latest emails with the opportunity contact (Salesforce first,
+        # Gmail as fallback). Non-fatal: the chat must work even if this fails.
+        if "email" in enabled_integrations:
+            try:
+                await sync_email_context(user_id, opportunity_id)
+            except Exception as e:
+                logger.error(f"Failed to run email context sync: {e}", exc_info=True)
 
     # 3. Load message history for multi-turn context
     message_history = None

@@ -7,7 +7,8 @@ from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from lee_shared.core.config import get_settings
 from lee_shared.services.opportunity import get_opportunity
-from lee_shared.models import Document
+from lee_shared.models import Document, OpportunityEmailContext
+from lee_backend_v2.services.email_context.service import format_for_agent
 
 class SingleOppCapability(BaseCapability[AgentDeps]):
     @staticmethod
@@ -67,6 +68,20 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
             for doc in docs:
                 docs_str += f"    --- Document: {doc.title} ---\n    {doc.content}\n\n"
 
+        # Emails are personal: only this user's own snapshot is ever included.
+        emails_str = ""
+        if "email" in ctx.deps.enabled_integrations:
+            email_row = (
+                await ctx.deps.session.execute(
+                    select(OpportunityEmailContext).where(
+                        OpportunityEmailContext.user_id == ctx.deps.user_id,
+                        OpportunityEmailContext.opportunity_id == opportunity_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if email_row:
+                emails_str = format_for_agent(email_row)
+
         return f"""
     Use these as the starting information about the opportunity:
     - Opportunity name = {opp['name']}
@@ -83,6 +98,7 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
     The user's current local date and time is: {datetime.now(timezone.utc).isoformat()}.
     {raw_data_str}
     {docs_str}
+    {emails_str}
     """
 
 # TODO: its not the user timezone that is used, it is the server timezone we have to fix it later
