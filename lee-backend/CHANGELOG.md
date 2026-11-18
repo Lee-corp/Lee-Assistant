@@ -1,5 +1,11 @@
 # lee-backend
 
+## 2.5.0
+
+### Patch Changes
+
+- 2bad96b: Replaced deprecated o4-mini model with gpt-6-luna
+
 ## 2.4.0
 
 ## 2.3.2

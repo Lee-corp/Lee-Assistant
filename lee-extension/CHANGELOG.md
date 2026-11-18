@@ -1,5 +1,17 @@
 # lee-extension
 
+## 2.5.0
+
+### Minor Changes
+
+- e00b67d: Add a generic, per-organization Internal Knowledge Base integration. Organizations can configure one or more knowledge base providers from the admin app (`mcp` servers, whose tools are exposed directly to the agent, or an `http_prompt` endpoint). The agent retrieves context on the fly during the conversation, retrieved snippets are recorded, and they are shown in a Knowledge Base section on the opportunity details page. The provider is configured per organization and is not tied to any specific vendor.
+- 24d731f: Add an "External AI Tools (MCP)" integration: connect Claude, ChatGPT, Cursor
+  and other MCP clients to your Lee opportunity context (metadata, chat
+  transcript, documents) through a secure remote MCP server, with a Settings card
+  to view the connection URL and available tools.
+- 63a1ebe: Add per-user integration toggles (Settings page + onboarding step) for Modjo, chat file attachments, Ringover and email, plus admin runtime feature management to enable/disable and hide an integration for all users.
+- 67c416d: Add file attachments in chat — attach files to messages in the opportunity chat (text-extractable files + PDF). Availability is governed by the `attachments` integration: the global switch in the admin app (or the user's own setting) enables/disables it, with no separate deploy flag.
+
 ## 2.4.0
 
 ### Patch Changes

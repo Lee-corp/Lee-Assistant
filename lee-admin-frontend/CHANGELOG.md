@@ -1,5 +1,15 @@
 # lee-admin-frontend
 
+## 2.5.0
+
+### Minor Changes
+
+- 63a1ebe: Add per-user integration toggles (Settings page + onboarding step) for Modjo, chat file attachments, Ringover and email, plus admin runtime feature management to enable/disable and hide an integration for all users.
+
+### Patch Changes
+
+- 2bad96b: Replaced deprecated o4-mini model with gpt-6-luna
+
 ## 2.4.0
 
 ### Minor Changes
