@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, forwardRef, useImperativeHandle, useCallback } from 'react';
 import { useAudioRecorder } from '~Shared/Hooks';
 import { transcribeAudio } from '~Shared/Api';
 import { useToast } from '~Shared/Context/ToastContext';
@@ -17,6 +17,10 @@ import { ModeButton } from './ChatInputComponents/ModeButton';
 
 type Mode = 'discuss' | 'todo';
 
+export interface ChatInputHandle {
+  addFiles: (files: FileList | File[]) => void;
+}
+
 interface ChatInputProps {
   onSendMessage: (message: string, attachments?: PendingAttachment[]) => Promise<void>;
   onSwitchMode?: () => void;
@@ -26,14 +30,14 @@ interface ChatInputProps {
   mode?: Mode;
 }
 
-export const ChatInput = ({
+export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(({
   onSendMessage,
   onSwitchMode,
   mode = 'discuss',
   disabled,
   allowAttachments = false,
   allowModeSwitch = false,
-}: ChatInputProps) => {
+}, ref) => {
   const [input, setInput] = useState('');
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [inputHeight, setInputHeight] = useState(120);
@@ -64,7 +68,7 @@ export const ChatInput = ({
     setInput(event.target.value);
   };
 
-  const handleFilesSelected = (files: FileList) => {
+  const handleFilesSelected = useCallback((files: FileList | File[]) => {
     const { rejected } = addFiles(files);
     if (rejected.length > 0) {
       toast({
@@ -72,7 +76,11 @@ export const ChatInput = ({
         type: 'error',
       });
     }
-  };
+  }, [addFiles, toast]);
+
+  useImperativeHandle(ref, () => ({
+    addFiles: handleFilesSelected,
+  }), [handleFilesSelected]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -170,4 +178,6 @@ export const ChatInput = ({
       </div>
     </div>
   );
-};
+});
+
+ChatInput.displayName = 'ChatInput';

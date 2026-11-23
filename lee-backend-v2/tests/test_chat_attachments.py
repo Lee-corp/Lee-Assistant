@@ -8,6 +8,8 @@ following the same pattern as tests/test_modjo_router.py.
 
 import asyncio
 import io
+import struct
+import zipfile
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -97,10 +99,16 @@ def test_sanitize_filename_strips_paths():
 
 
 def test_validate_files_rejects_too_many_files():
-    files = [make_upload(f"f{i}.txt", b"x") for i in range(6)]
+    files = [make_upload(f"f{i}.txt", b"x") for i in range(11)]
     with pytest.raises(Exception) as exc:
         asyncio.run(validate_files(files, ATTACHMENTS_SETTINGS))
-    assert "maximum 5" in str(exc.value.detail)
+    assert "maximum 10" in str(exc.value.detail)
+
+
+def test_validate_files_accepts_up_to_ten_files():
+    files = [make_upload(f"f{i}.txt", b"hello") for i in range(10)]
+    validated = asyncio.run(validate_files(files, ATTACHMENTS_SETTINGS))
+    assert len(validated) == 10
 
 
 def test_validate_files_rejects_disallowed_extension():
@@ -111,7 +119,7 @@ def test_validate_files_rejects_disallowed_extension():
 
 
 def test_validate_files_rejects_oversize():
-    big = b"a" * (11 * 1024 * 1024)
+    big = b"a" * (26 * 1024 * 1024)
     files = [make_upload("big.txt", big)]
     with pytest.raises(Exception) as exc:
         asyncio.run(validate_files(files, ATTACHMENTS_SETTINGS))
@@ -159,6 +167,146 @@ def test_extract_text_rejects_binary_disguised_as_text():
     with pytest.raises(Exception) as exc:
         extract_text(att, max_chars=1000)
     assert "readable text" in str(exc.value.detail)
+
+
+def _make_zip_bytes(entries: dict[str, str | bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name, content in entries.items():
+            zf.writestr(name, content)
+    return buf.getvalue()
+
+
+def test_extract_text_docx_paragraphs_tables_and_headers():
+    docx_bytes = _make_zip_bytes({
+        "word/header1.xml": (
+            '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:p><w:r><w:t>Confidential Proposal</w:t></w:r></w:p>'
+            '</w:hdr>'
+        ),
+        "word/document.xml": (
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:body>'
+            '<w:p><w:r><w:t>Executive Summary</w:t></w:r></w:p>'
+            '<w:tbl><w:tr>'
+            '<w:tc><w:p><w:r><w:t>Tier</w:t></w:r></w:p></w:tc>'
+            '<w:tc><w:p><w:r><w:t>85k EUR</w:t></w:r></w:p></w:tc>'
+            '</w:tr></w:tbl>'
+            '</w:body></w:document>'
+        ),
+    })
+    att = ValidatedAttachment(
+        "proposal.docx",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        len(docx_bytes),
+        docx_bytes,
+        "docx",
+    )
+    text = extract_text(att, max_chars=5000)
+    assert "Confidential Proposal" in text
+    assert "Executive Summary" in text
+    assert "Tier | 85k EUR" in text
+
+
+def test_extract_text_pptx_slides_in_numeric_order_with_notes():
+    pptx_bytes = _make_zip_bytes({
+        "ppt/slides/slide10.xml": (
+            '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+            '<a:p><a:r><a:t>Next Steps</a:t></a:r></a:p></p:sld>'
+        ),
+        "ppt/slides/slide2.xml": (
+            '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+            '<a:p><a:r><a:t>ROI Breakdown</a:t></a:r></a:p></p:sld>'
+        ),
+        "ppt/notesSlides/notesSlide2.xml": (
+            '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+            '<a:p><a:r><a:t>Emphasize 3x payback</a:t></a:r></a:p></p:notes>'
+        ),
+    })
+    att = ValidatedAttachment(
+        "deck.pptx",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        len(pptx_bytes),
+        pptx_bytes,
+        "pptx",
+    )
+    text = extract_text(att, max_chars=5000)
+    assert "Slide 2:\nROI Breakdown" in text
+    assert "Notes:\nEmphasize 3x payback" in text
+    assert "Slide 10:\nNext Steps" in text
+    assert text.index("Slide 2:") < text.index("Slide 10:")
+
+
+def test_extract_text_xlsx_shared_strings_and_numbers():
+    xlsx_bytes = _make_zip_bytes({
+        "xl/workbook.xml": (
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<sheets><sheet name="Pricing" sheetId="1"/></sheets></workbook>'
+        ),
+        "xl/sharedStrings.xml": (
+            '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<si><t>Product</t></si><si><t>Enterprise</t></si></sst>'
+        ),
+        "xl/worksheets/sheet1.xml": (
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<sheetData>'
+            '<row r="1"><c t="s"><v>0</v></c><c t="inlineStr"><is><t>ARR</t></is></c></row>'
+            '<row r="2"><c t="s"><v>1</v></c><c><v>120000</v></c></row>'
+            '</sheetData></worksheet>'
+        ),
+    })
+    att = ValidatedAttachment(
+        "pricing.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        len(xlsx_bytes),
+        xlsx_bytes,
+        "xlsx",
+    )
+    text = extract_text(att, max_chars=5000)
+    assert "Sheet: Pricing" in text
+    assert "Product\tARR" in text
+    assert "Enterprise\t120000" in text
+
+
+def test_extract_text_odt_and_rtf_and_legacy_ppt():
+    odt_bytes = _make_zip_bytes({
+        "content.xml": (
+            '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+            'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">'
+            '<text:h>Contract Notes</text:h><text:p>Renewal in Q4</text:p></office:document-content>'
+        )
+    })
+    assert "Contract Notes\nRenewal in Q4" == extract_text(
+        ValidatedAttachment("notes.odt", None, len(odt_bytes), odt_bytes, "odt"),
+        max_chars=1000,
+    )
+
+    rtf_bytes = rb"{\rtf1\ansi{\fonttbl\f0 Arial;}Hello\par Second line}"
+    rtf_text = extract_text(
+        ValidatedAttachment("memo.rtf", "application/rtf", len(rtf_bytes), rtf_bytes, "rtf"),
+        max_chars=1000,
+    )
+    assert "Hello" in rtf_text
+    assert "Second line" in rtf_text
+    assert "Arial" not in rtf_text
+
+    ppt_payload = "Q3 Executive Deck".encode("utf-16le")
+    ppt_bytes = b"\x00\x00" + struct.pack("<HHI", 0x0000, 0x0FA0, len(ppt_payload)) + ppt_payload
+    ppt_text = extract_text(
+        ValidatedAttachment("legacy.ppt", "application/vnd.ms-powerpoint", len(ppt_bytes), ppt_bytes, "ppt"),
+        max_chars=1000,
+    )
+    assert "Q3 Executive Deck" in ppt_text
+
+
+def test_extract_text_rejects_corrupt_office_zip():
+    att = ValidatedAttachment("broken.docx", None, 12, b"not-a-zip-file", "docx")
+    with pytest.raises(Exception) as exc:
+        extract_text(att, max_chars=1000)
+    assert "corrupted or password-protected" in str(exc.value.detail)
 
 
 # ------------------------------------------------------------------
@@ -238,7 +386,7 @@ def test_send_rejects_disallowed_extension():
 
 
 def test_send_rejects_oversize_file():
-    big = b"a" * (11 * 1024 * 1024)
+    big = b"a" * (26 * 1024 * 1024)
     with patch.object(chat_attachments, "get_settings", return_value=make_settings()):
         response = client.post(
             "/chat/messages/opp-1/attachments",

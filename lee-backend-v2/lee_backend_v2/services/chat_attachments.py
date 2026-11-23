@@ -9,10 +9,15 @@ modifying them, so the feature can be enabled, disabled or removed
 independently of the existing chat pipeline.
 """
 
+import io
 import json
 import logging
 import os
+import re
+import struct
 import uuid
+import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -127,10 +132,43 @@ async def validate_files(
 # Text extraction
 # ------------------------------------------------------------------
 
+_MAX_UNCOMPRESSED_ZIP_BYTES = 50 * 1024 * 1024
+
+_OLE2_NOISE_PATTERNS = re.compile(
+    r"^(?:"
+    r"Root Entry|WordDocument|0Table|1Table|CompObj|ObjInfo|ObjectPool|"
+    r"PowerPoint Document|Current User|Pictures|Workbook|Book|"
+    r"(?:Document)?SummaryInformation|MsoDataStore|Macros|VBA|"
+    r"Microsoft\s+(?:Word|Office|PowerPoint|Excel).*|"
+    r"Normal\.dotm?|Times New Roman|Calibri|Cambria|Arial|Helvetica|Symbol|Wingdings"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def _local_tag(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _read_zip_xml(zf: zipfile.ZipFile, name: str, budget: List[int]) -> ET.Element:
+    info = zf.getinfo(name)
+    if info.file_size > budget[0]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Office archive exceeds maximum allowed uncompressed size.",
+        )
+    raw = zf.read(info)
+    if len(raw) > budget[0]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Office archive exceeds maximum allowed uncompressed size.",
+        )
+    budget[0] -= len(raw)
+    return ET.fromstring(raw)
+
+
 def _extract_pdf_text(data: bytes) -> str:
     """Extract text from a PDF. pypdf is an optional dependency (lazy import)."""
-    import io
-
     try:
         from pypdf import PdfReader
     except ImportError as exc:
@@ -144,6 +182,346 @@ def _extract_pdf_text(data: bytes) -> str:
     for page in reader.pages:
         pages.append(page.extract_text() or "")
     return "\n".join(pages)
+
+
+def _extract_docx_paragraph(paragraph: ET.Element) -> str:
+    parts: List[str] = []
+    for elem in paragraph.iter():
+        tag = _local_tag(elem.tag)
+        if tag == "t" and elem.text:
+            parts.append(elem.text)
+        elif tag == "tab":
+            parts.append("\t")
+        elif tag in ("br", "cr"):
+            parts.append("\n")
+    return "".join(parts).strip()
+
+
+def _extract_docx_container(container: ET.Element, lines: List[str]) -> None:
+    for child in container:
+        tag = _local_tag(child.tag)
+        if tag == "p":
+            text = _extract_docx_paragraph(child)
+            if text:
+                lines.append(text)
+        elif tag == "tbl":
+            for row in child:
+                if _local_tag(row.tag) != "tr":
+                    continue
+                cells: List[str] = []
+                for cell in row:
+                    if _local_tag(cell.tag) != "tc":
+                        continue
+                    cell_parts = [
+                        _extract_docx_paragraph(p)
+                        for p in cell.iter()
+                        if _local_tag(p.tag) == "p"
+                    ]
+                    cell_text = " ".join(p for p in cell_parts if p)
+                    if cell_text:
+                        cells.append(cell_text)
+                if cells:
+                    lines.append(" | ".join(cells))
+        elif tag in ("body", "sdt", "sdtContent", "hdr", "ftr"):
+            _extract_docx_container(child, lines)
+
+
+def _extract_docx_text(data: bytes) -> str:
+    """Extract text from a .docx Word document (headers, body, tables, footers)."""
+    budget = [_MAX_UNCOMPRESSED_ZIP_BYTES]
+    lines: List[str] = []
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        names = set(zf.namelist())
+        headers = sorted(n for n in names if re.fullmatch(r"word/header\d+\.xml", n))
+        footers = sorted(n for n in names if re.fullmatch(r"word/footer\d+\.xml", n))
+        ordered_parts = headers + (["word/document.xml"] if "word/document.xml" in names else []) + footers
+        for part in ordered_parts:
+            root = _read_zip_xml(zf, part, budget)
+            _extract_docx_container(root, lines)
+    return "\n".join(lines)
+
+
+def _extract_drawingml_paragraphs(root: ET.Element) -> List[str]:
+    lines: List[str] = []
+    for elem in root.iter():
+        if _local_tag(elem.tag) != "p":
+            continue
+        parts: List[str] = []
+        for child in elem.iter():
+            tag = _local_tag(child.tag)
+            if tag == "t" and child.text:
+                parts.append(child.text)
+            elif tag == "br":
+                parts.append("\n")
+        text = "".join(parts).strip()
+        if text:
+            lines.append(text)
+    return lines
+
+
+def _extract_pptx_text(data: bytes) -> str:
+    """Extract slide text and speaker notes from a .pptx PowerPoint deck."""
+    budget = [_MAX_UNCOMPRESSED_ZIP_BYTES]
+    sections: List[str] = []
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        names = set(zf.namelist())
+        slides: List[tuple[int, str]] = []
+        for name in names:
+            match = re.fullmatch(r"ppt/slides/slide(\d+)\.xml", name)
+            if match:
+                slides.append((int(match.group(1)), name))
+        slides.sort(key=lambda item: item[0])
+
+        for slide_num, slide_path in slides:
+            slide_root = _read_zip_xml(zf, slide_path, budget)
+            slide_lines = _extract_drawingml_paragraphs(slide_root)
+
+            notes_path = f"ppt/notesSlides/notesSlide{slide_num}.xml"
+            notes_lines: List[str] = []
+            if notes_path in names:
+                notes_root = _read_zip_xml(zf, notes_path, budget)
+                notes_lines = [
+                    line for line in _extract_drawingml_paragraphs(notes_root)
+                    if line != str(slide_num)
+                ]
+
+            if not slide_lines and not notes_lines:
+                continue
+
+            section_parts = [f"Slide {slide_num}:"]
+            if slide_lines:
+                section_parts.append("\n".join(slide_lines))
+            if notes_lines:
+                section_parts.append("Notes:\n" + "\n".join(notes_lines))
+            sections.append("\n".join(section_parts))
+
+    return "\n\n".join(sections)
+
+
+def _extract_xlsx_text(data: bytes) -> str:
+    """Extract cell values from a .xlsx Excel workbook."""
+    budget = [_MAX_UNCOMPRESSED_ZIP_BYTES]
+    sections: List[str] = []
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        names = set(zf.namelist())
+
+        shared_strings: List[str] = []
+        if "xl/sharedStrings.xml" in names:
+            ss_root = _read_zip_xml(zf, "xl/sharedStrings.xml", budget)
+            for si in ss_root:
+                if _local_tag(si.tag) != "si":
+                    continue
+                text = "".join(
+                    el.text for el in si.iter() if _local_tag(el.tag) == "t" and el.text
+                )
+                shared_strings.append(text)
+
+        sheet_names: List[str] = []
+        if "xl/workbook.xml" in names:
+            wb_root = _read_zip_xml(zf, "xl/workbook.xml", budget)
+            for elem in wb_root.iter():
+                if _local_tag(elem.tag) == "sheet":
+                    name = elem.attrib.get("name")
+                    if name:
+                        sheet_names.append(name)
+
+        worksheets: List[tuple[int, str]] = []
+        for name in names:
+            match = re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml", name)
+            if match:
+                worksheets.append((int(match.group(1)), name))
+        worksheets.sort(key=lambda item: item[0])
+
+        for idx, (sheet_num, sheet_path) in enumerate(worksheets):
+            ws_root = _read_zip_xml(zf, sheet_path, budget)
+            rows_out: List[str] = []
+            for row in ws_root.iter():
+                if _local_tag(row.tag) != "row":
+                    continue
+                values: List[str] = []
+                for cell in row:
+                    if _local_tag(cell.tag) != "c":
+                        continue
+                    cell_type = cell.attrib.get("t")
+                    val = ""
+                    if cell_type == "inlineStr":
+                        val = "".join(
+                            el.text for el in cell.iter()
+                            if _local_tag(el.tag) == "t" and el.text
+                        )
+                    else:
+                        v_el = next(
+                            (el for el in cell if _local_tag(el.tag) == "v"),
+                            None,
+                        )
+                        raw_val = (v_el.text or "") if v_el is not None else ""
+                        if cell_type == "s" and raw_val.isdigit():
+                            s_idx = int(raw_val)
+                            val = shared_strings[s_idx] if s_idx < len(shared_strings) else ""
+                        elif cell_type == "b":
+                            val = "TRUE" if raw_val == "1" else "FALSE"
+                        else:
+                            val = raw_val
+                    if val.strip():
+                        values.append(val.strip())
+                if values:
+                    rows_out.append("\t".join(values))
+
+            if rows_out:
+                title = sheet_names[idx] if idx < len(sheet_names) else f"Sheet {sheet_num}"
+                sections.append(f"Sheet: {title}\n" + "\n".join(rows_out))
+
+    return "\n\n".join(sections)
+
+
+def _extract_odf_text(data: bytes) -> str:
+    """Extract text from OpenDocument files (.odt, .odp, .ods)."""
+    budget = [_MAX_UNCOMPRESSED_ZIP_BYTES]
+    lines: List[str] = []
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        if "content.xml" not in zf.namelist():
+            return ""
+        root = _read_zip_xml(zf, "content.xml", budget)
+        for elem in root.iter():
+            if _local_tag(elem.tag) in ("p", "h"):
+                text = "".join(elem.itertext()).strip()
+                if text:
+                    lines.append(text)
+    return "\n".join(lines)
+
+
+def _extract_rtf_text(data: bytes) -> str:
+    """Extract plain text from an RTF document."""
+    raw = data.decode("latin-1", errors="replace")
+    skip_destinations = {
+        "fonttbl", "colortbl", "stylesheet", "info", "pict", "object",
+        "header", "footer", "headerl", "headerr", "headerf",
+        "footerl", "footerr", "footerf", "listtable", "listoverridetable",
+    }
+    out: List[str] = []
+    stack: List[bool] = []
+    skip = False
+    i = 0
+    n = len(raw)
+
+    while i < n:
+        ch = raw[i]
+        if ch == "{":
+            stack.append(skip)
+            i += 1
+            if i < n and raw[i] == "\\":
+                lookahead = raw[i:i + 25]
+                if lookahead.startswith("\\*"):
+                    skip = True
+                else:
+                    dest_match = re.match(r"\\([a-zA-Z]+)", lookahead)
+                    if dest_match and dest_match.group(1) in skip_destinations:
+                        skip = True
+        elif ch == "}":
+            skip = stack.pop() if stack else False
+            i += 1
+        elif ch == "\\":
+            i += 1
+            if i >= n:
+                break
+            nxt = raw[i]
+            if nxt in ("\\", "{", "}"):
+                if not skip:
+                    out.append(nxt)
+                i += 1
+            elif nxt == "'" and i + 2 < n:
+                hex_str = raw[i + 1:i + 3]
+                if not skip:
+                    try:
+                        out.append(bytes([int(hex_str, 16)]).decode("cp1252", errors="replace"))
+                    except ValueError:
+                        pass
+                i += 3
+            elif nxt == "~":
+                if not skip:
+                    out.append(" ")
+                i += 1
+            elif nxt in ("\r", "\n"):
+                if not skip:
+                    out.append("\n")
+                i += 1
+            else:
+                match = re.match(r"([a-zA-Z]+)(-?\d*) ?", raw[i:])
+                if match:
+                    word = match.group(1)
+                    if not skip:
+                        if word in ("par", "line"):
+                            out.append("\n")
+                        elif word == "tab":
+                            out.append("\t")
+                        elif word == "u" and match.group(2):
+                            code = int(match.group(2))
+                            if code < 0:
+                                code += 65536
+                            out.append(chr(code))
+                    i += match.end()
+                else:
+                    i += 1
+        else:
+            if not skip and ch not in ("\r", "\n"):
+                out.append(ch)
+            i += 1
+
+    text = "".join(out)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _extract_legacy_binary_office_text(data: bytes) -> str:
+    """Best-effort readable text extraction from legacy OLE2 .doc/.ppt/.xls files."""
+    chunks: List[str] = []
+    seen: set[str] = set()
+
+    # UTF-16LE printable runs (common in Word .doc and PowerPoint .ppt)
+    for match in re.finditer(rb"(?:[\x20-\x7e\r\n\t]\x00){4,}", data):
+        decoded = match.group(0).decode("utf-16le", errors="ignore").strip()
+        if decoded and not _OLE2_NOISE_PATTERNS.match(decoded) and decoded not in seen:
+            seen.add(decoded)
+            chunks.append(decoded)
+
+    # Fallback ASCII printable runs when UTF-16LE yields very little
+    if sum(len(c) for c in chunks) < 20:
+        for match in re.finditer(rb"[\x20-\x7e]{6,}", data):
+            decoded = match.group(0).decode("latin-1", errors="ignore").strip()
+            if decoded and not _OLE2_NOISE_PATTERNS.match(decoded) and decoded not in seen:
+                seen.add(decoded)
+                chunks.append(decoded)
+
+    return "\n".join(chunks)
+
+
+def _extract_legacy_ppt_text(data: bytes) -> str:
+    """Extract text from legacy binary .ppt files via TextCharsAtom/TextBytesAtom records."""
+    chunks: List[str] = []
+    seen: set[str] = set()
+    n = len(data)
+    i = 0
+
+    while i + 8 <= n:
+        rec_ver_inst, rec_type, rec_len = struct.unpack_from("<HHI", data, i)
+        rec_ver = rec_ver_inst & 0x000F
+        if rec_ver == 0 and rec_type in (0x0FA0, 0x0FA8) and 0 < rec_len <= 1_000_000 and i + 8 + rec_len <= n:
+            payload = data[i + 8:i + 8 + rec_len]
+            if rec_type == 0x0FA0 and rec_len % 2 == 0:
+                decoded = payload.decode("utf-16le", errors="ignore")
+            else:
+                decoded = payload.decode("latin-1", errors="ignore")
+            decoded = decoded.replace("\r", "\n").strip()
+            if decoded and _is_mostly_printable(decoded) and decoded not in seen:
+                seen.add(decoded)
+                chunks.append(decoded)
+            i += 8 + rec_len
+        else:
+            i += 1
+
+    if chunks:
+        return "\n".join(chunks)
+    return _extract_legacy_binary_office_text(data)
 
 
 def _is_mostly_printable(text: str) -> bool:
@@ -163,14 +541,37 @@ def _is_mostly_printable(text: str) -> bool:
 
 def extract_text(attachment: ValidatedAttachment, max_chars: int) -> str:
     """Extract text from an attachment, capped at `max_chars` per file."""
+    ext = attachment.extension
     try:
-        if attachment.extension == "pdf":
+        if ext == "pdf":
             text = _extract_pdf_text(attachment.data)
+        elif ext == "docx":
+            text = _extract_docx_text(attachment.data)
+        elif ext == "pptx":
+            text = _extract_pptx_text(attachment.data)
+        elif ext == "xlsx":
+            text = _extract_xlsx_text(attachment.data)
+        elif ext in ("odt", "odp", "ods"):
+            text = _extract_odf_text(attachment.data)
+        elif ext == "rtf":
+            text = _extract_rtf_text(attachment.data)
+        elif ext == "ppt":
+            text = _extract_legacy_ppt_text(attachment.data)
+        elif ext in ("doc", "xls"):
+            text = _extract_legacy_binary_office_text(attachment.data)
         else:
             # Text-like files: decode as UTF-8, replacing undecodable bytes.
             text = attachment.data.decode("utf-8", errors="replace")
     except HTTPException:
         raise
+    except (zipfile.BadZipFile, ET.ParseError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                f"Could not read Office file '{attachment.filename}': "
+                "file appears corrupted or password-protected."
+            ),
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -179,9 +580,14 @@ def extract_text(attachment: ValidatedAttachment, max_chars: int) -> str:
 
     text = text.strip()
     if not text or not _is_mostly_printable(text):
+        hint = (
+            " Try saving it as .docx, .pptx, .xlsx, or .pdf."
+            if ext in ("doc", "ppt", "xls")
+            else ""
+        )
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=f"Could not extract any readable text from '{attachment.filename}'.",
+            detail=f"Could not extract any readable text from '{attachment.filename}'.{hint}",
         )
 
     if len(text) > max_chars:
