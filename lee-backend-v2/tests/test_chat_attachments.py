@@ -23,6 +23,7 @@ from lee_backend_v2.services.chat_attachments import (
     ValidatedAttachment,
     build_agent_text,
     extract_text,
+    format_conversation_attachments_for_agent,
     sanitize_filename,
     validate_files,
 )
@@ -456,3 +457,99 @@ def test_download_attachment_not_found(mock_db_read, mock_get_settings, mock_ena
 
     response = client.get("/chat/attachments/file/att-404")
     assert response.status_code == 404
+
+
+# ------------------------------------------------------------------
+# Service + Capability: persistent attachment context across turns
+# ------------------------------------------------------------------
+
+def test_format_conversation_attachments_for_agent_renders_and_caps():
+    older = SimpleNamespace(filename="old.pdf", size_bytes=100, extracted_text="x" * 600)
+    newer = SimpleNamespace(filename="new.pdf", size_bytes=50, extracted_text="Latest deal terms")
+    empty = SimpleNamespace(filename="empty.pdf", size_bytes=10, extracted_text="   ")
+
+    block = format_conversation_attachments_for_agent(
+        [older, empty, newer], max_total_chars=300
+    )
+    assert "<attached_files>" in block
+    assert "new.pdf" in block
+    assert "Latest deal terms" in block
+    assert "empty.pdf" not in block
+    # Budget truncates the older attachment while preserving the newest intact
+    assert "truncated" in block
+
+
+async def test_single_opp_capability_injects_attachments_when_enabled():
+    from lee_backend_v2.services.agent.capabilities.single_opp import SingleOppCapability
+    from lee_backend_v2.services.agent.dependencies import AgentDeps
+
+    statements = []
+    att = SimpleNamespace(
+        filename="proposal.pdf",
+        size_bytes=420,
+        extracted_text="Pricing tier: Enterprise 85k EUR",
+    )
+
+    async def execute(stmt):
+        sql = str(stmt)
+        statements.append(sql)
+        r = MagicMock()
+        if "chat_attachments" in sql:
+            r.scalars.return_value.all.return_value = [att]
+        else:
+            r.scalars.return_value.all.return_value = []
+        r.scalar_one_or_none.return_value = None
+        return r
+
+    session = MagicMock()
+    session.execute = execute
+    opp = {
+        k: None
+        for k in (
+            "name", "description", "stage", "type", "client_name",
+            "amount", "probability", "lead_source", "creation_date", "close_date",
+        )
+    }
+    opp["raw_data"] = {}
+
+    # 1) Enabled -> includes attachment instructions and extracted content
+    deps_on = AgentDeps(
+        session=session,
+        settings=make_settings(),
+        user_id="user-1",
+        opportunity_id="opp-1",
+        enabled_integrations=frozenset({"attachments"}),
+    )
+    with patch(
+        "lee_backend_v2.services.agent.capabilities.single_opp.get_opportunity",
+        AsyncMock(return_value=opp),
+    ):
+        instructions = await SingleOppCapability().get_opportunity_details(
+            SimpleNamespace(deps=deps_on)
+        )
+
+    assert any("chat_attachments" in s for s in statements)
+    assert "proposal.pdf" in instructions
+    assert "Pricing tier: Enterprise 85k EUR" in instructions
+    assert "never claim you cannot open or access an attached file" in instructions
+
+    # 2) Disabled -> skips chat_attachments query and omits block
+    statements.clear()
+    deps_off = AgentDeps(
+        session=session,
+        settings=make_settings(),
+        user_id="user-1",
+        opportunity_id="opp-1",
+        enabled_integrations=frozenset({"modjo"}),
+    )
+    with patch(
+        "lee_backend_v2.services.agent.capabilities.single_opp.get_opportunity",
+        AsyncMock(return_value=opp),
+    ):
+        instructions_off = await SingleOppCapability().get_opportunity_details(
+            SimpleNamespace(deps=deps_off)
+        )
+
+    assert not any("chat_attachments" in s for s in statements)
+    assert "proposal.pdf" not in instructions_off
+

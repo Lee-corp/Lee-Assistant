@@ -7,7 +7,8 @@ from .base import BaseCapability
 from ..dependencies import AgentContext, AgentDeps
 from lee_shared.core.config import get_settings
 from lee_shared.services.opportunity import get_opportunity
-from lee_shared.models import Document, OpportunityEmailContext
+from lee_shared.models import ChatAttachment, Document, OpportunityEmailContext, UserOpportunity
+from lee_backend_v2.services.chat_attachments import format_conversation_attachments_for_agent
 from lee_backend_v2.services.email_context.service import format_for_agent
 
 class SingleOppCapability(BaseCapability[AgentDeps]):
@@ -82,6 +83,40 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
             if email_row:
                 emails_str = format_for_agent(email_row)
 
+        # Conversation file attachments: scoped strictly to this user's conversation.
+        attachments_str = ""
+        if "attachments" in ctx.deps.enabled_integrations:
+            att_rows = (
+                await ctx.deps.session.execute(
+                    select(ChatAttachment)
+                    .join(
+                        UserOpportunity,
+                        UserOpportunity.conversation_id == ChatAttachment.conversation_id,
+                    )
+                    .where(
+                        UserOpportunity.user_id == ctx.deps.user_id,
+                        UserOpportunity.opportunity_id == opportunity_id,
+                    )
+                    .order_by(ChatAttachment.created_at.asc())
+                )
+            ).scalars().all()
+            max_total_chars = getattr(
+                getattr(ctx.deps.settings, "chat_attachments", None),
+                "max_extract_chars_total",
+                80_000,
+            )
+            rendered_attachments = format_conversation_attachments_for_agent(
+                list(att_rows), max_total_chars=max_total_chars
+            )
+            attachments_str = (
+                "\n    File attachments: When the user attaches files (PDF, TXT, MD, CSV, etc.), "
+                "their text is already extracted server-side and provided directly either in the user's "
+                "message ('--- Attached files ...') or in the <attached_files> block below. "
+                "Always read and use that extracted text directly — never claim you cannot open or "
+                "access an attached file when extracted text is present."
+                + rendered_attachments
+            )
+
         return f"""
     Use these as the starting information about the opportunity:
     - Opportunity name = {opp['name']}
@@ -99,6 +134,7 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
     {raw_data_str}
     {docs_str}
     {emails_str}
+    {attachments_str}
     """
 
 # TODO: its not the user timezone that is used, it is the server timezone we have to fix it later
