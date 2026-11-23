@@ -9,3 +9,4 @@ export * from './knowledgeBase.api';
 export * from './integrations.api';
 export * from './mcp.api';
 export * from './emailContext.api';
+export * from './weeklyDigest.api';
