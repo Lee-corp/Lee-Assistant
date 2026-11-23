@@ -537,6 +537,16 @@ export const Icons = {
     </svg>
   ),
 
+  Gmail: ({ className = "w-4 h-4", ...props }: IconProps) => (
+    <svg className={className} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <path fill="#4285F4" d="M2 18.5A1.5 1.5 0 0 0 3.5 20H6v-8.1L2 8.9v9.6z" />
+      <path fill="#34A853" d="M18 20h2.5a1.5 1.5 0 0 0 1.5-1.5V8.9l-4 3V20z" />
+      <path fill="#FBBC05" d="M18 6v5.9l4-3V7a2.5 2.5 0 0 0-4-2V6z" />
+      <path fill="#EA4335" d="M6 11.9V6l6 4.5L18 6v5.9L12 16.4 6 11.9z" />
+      <path fill="#C5221F" d="M2 7v1.9l4 3V6a2.5 2.5 0 0 0-4 1z" />
+    </svg>
+  ),
+
   Sparkles: ({ className = "w-4 h-4", ...props }: IconProps) => (
     <svg
       className={className}
