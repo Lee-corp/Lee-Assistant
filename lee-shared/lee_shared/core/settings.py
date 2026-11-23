@@ -53,13 +53,14 @@ class ChatAttachmentsSettings(BaseModel):
     Availability is governed by the ``attachments`` integration (global admin
     flag + the user's own preference); only the file limits live here.
     """
-    max_files: int = 5
-    max_file_size_mb: int = 10
+    max_files: int = 10
+    max_file_size_mb: int = 25
     allowed_extensions: str = (
-        "txt,md,csv,json,log,xml,html,htm,py,js,ts,tsx,jsx,yaml,yml,sql,pdf"
+        "txt,md,csv,json,log,xml,html,htm,py,js,ts,tsx,jsx,yaml,yml,sql,"
+        "pdf,doc,docx,ppt,pptx,xls,xlsx,rtf,odt,odp,ods"
     )
     max_extract_chars_per_file: int = 30_000
-    max_extract_chars_total: int = 80_000
+    max_extract_chars_total: int = 120_000
 
 
 class McpSettings(BaseModel):

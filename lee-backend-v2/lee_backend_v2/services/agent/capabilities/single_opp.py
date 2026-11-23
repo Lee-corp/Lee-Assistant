@@ -109,7 +109,8 @@ class SingleOppCapability(BaseCapability[AgentDeps]):
                 list(att_rows), max_total_chars=max_total_chars
             )
             attachments_str = (
-                "\n    File attachments: When the user attaches files (PDF, TXT, MD, CSV, etc.), "
+                "\n    File attachments: When the user attaches files "
+                "(PDF, Word/DOCX, PowerPoint/PPTX, Excel/XLSX, TXT, MD, CSV, etc.), "
                 "their text is already extracted server-side and provided directly either in the user's "
                 "message ('--- Attached files ...') or in the <attached_files> block below. "
                 "Always read and use that extracted text directly — never claim you cannot open or "
