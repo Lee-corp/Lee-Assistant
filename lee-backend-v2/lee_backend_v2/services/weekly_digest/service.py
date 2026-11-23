@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, desc, or_, select, text
+from sqlalchemy import and_, desc, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -48,6 +48,18 @@ class WeeklyDigestCooldownError(Exception):
         self.retry_after = retry_after
         super().__init__(
             f"Weekly summary was just sent. Please wait {retry_after}s before sending again."
+        )
+
+
+class WeeklyDigestQuotaExceededError(Exception):
+    """Raised when a user has exhausted their weekly manual send quota."""
+
+    def __init__(self, *, limit: int, used: int, retry_after: int) -> None:
+        self.limit = limit
+        self.used = used
+        self.retry_after = retry_after
+        super().__init__(
+            f"You have reached the limit of {limit} manual weekly summaries for this week."
         )
 
 
@@ -122,6 +134,45 @@ def _to_task_item(reminder: Reminder, *, date_value: datetime | None) -> DigestT
 def iso_week_key(dt: datetime) -> str:
     iso = dt.isocalendar()
     return f"{iso.year}-W{iso.week:02d}"
+
+
+def _current_week_bounds_utc(
+    now_aware: datetime, config: WeeklyDigestConfig
+) -> tuple[datetime, datetime]:
+    """Return [Monday 00:00, next Monday 00:00) in UTC for the user's schedule timezone."""
+    if now_aware.tzinfo is None:
+        now_aware = now_aware.replace(tzinfo=timezone.utc)
+    local_now = now_aware.astimezone(config.resolve_tz())
+    week_start_local = (local_now - timedelta(days=local_now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    next_week_start_local = week_start_local + timedelta(days=7)
+    return (
+        week_start_local.astimezone(timezone.utc),
+        next_week_start_local.astimezone(timezone.utc),
+    )
+
+
+async def count_manual_sends_this_week(
+    session: AsyncSession,
+    user_id: str,
+    now_aware: datetime,
+    config: WeeklyDigestConfig,
+) -> int:
+    """Count successful manual sends already logged in ``weekly_digest_logs`` this week."""
+    week_start_utc, next_week_start_utc = _current_week_bounds_utc(now_aware, config)
+    count = (
+        await session.execute(
+            select(func.count(WeeklyDigestLog.id)).where(
+                WeeklyDigestLog.user_id == user_id,
+                WeeklyDigestLog.week_key.like("manual-%"),
+                WeeklyDigestLog.status == "sent",
+                WeeklyDigestLog.sent_at >= week_start_utc,
+                WeeklyDigestLog.sent_at < next_week_start_utc,
+            )
+        )
+    ).scalar()
+    return int(count or 0)
 
 
 def partition_reminders(
@@ -213,6 +264,10 @@ async def get_user_settings_view(
         )
     ).scalar_one_or_none()
 
+    manual_sends_used = await count_manual_sends_this_week(
+        session, user_id, datetime.now(timezone.utc), cfg
+    )
+
     enabled = bool(pref.enabled) if pref is not None else cfg.default_enabled
     return {
         "enabled": enabled,
@@ -222,6 +277,8 @@ async def get_user_settings_view(
         "schedule_hour": cfg.hour,
         "schedule_timezone": cfg.timezone_name,
         "last_sent_at": last_sent.sent_at if last_sent else None,
+        "manual_sends_used": manual_sends_used,
+        "manual_sends_limit": cfg.manual_weekly_limit,
     }
 
 
@@ -315,6 +372,19 @@ async def send_digest_for_user(
             return UserDigestOutcome(
                 user_id=user_id, week_key=resolved_week_key, status="skipped_no_email"
             )
+
+        if is_manual and not force:
+            used_this_week = await count_manual_sends_this_week(
+                session, user_id, now_aware, cfg
+            )
+            if used_this_week >= cfg.manual_weekly_limit:
+                _, next_week_start_utc = _current_week_bounds_utc(now_aware, cfg)
+                retry_after = max(1, int((next_week_start_utc - now_aware).total_seconds()))
+                raise WeeklyDigestQuotaExceededError(
+                    limit=cfg.manual_weekly_limit,
+                    used=used_this_week,
+                    retry_after=retry_after,
+                )
 
         if is_manual and cfg.manual_send_cooldown_seconds > 0 and not force:
             last_manual = (

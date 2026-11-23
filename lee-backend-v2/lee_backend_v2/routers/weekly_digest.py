@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from lee_backend_v2.services.weekly_digest.mailer import WeeklyDigestMailerError
 from lee_backend_v2.services.weekly_digest.service import (
     WeeklyDigestCooldownError,
+    WeeklyDigestQuotaExceededError,
     WeeklyDigestRecipientError,
     get_user_settings_view,
     send_digest_for_user,
@@ -32,6 +33,8 @@ class WeeklyDigestSettingsResponse(BaseModel):
     schedule_hour: int = Field(serialization_alias="scheduleHour")
     schedule_timezone: str = Field(serialization_alias="scheduleTimezone")
     last_sent_at: datetime | None = Field(default=None, serialization_alias="lastSentAt")
+    manual_sends_used: int = Field(default=0, serialization_alias="manualSendsUsed")
+    manual_sends_limit: int = Field(default=3, serialization_alias="manualSendsLimit")
 
 
 class WeeklyDigestToggleRequest(BaseModel):
@@ -73,7 +76,7 @@ async def send_weekly_digest_now(current_user: dict = Depends(get_current_user))
     user_id = current_user["user_id"]
     try:
         outcome = await send_digest_for_user(user_id, is_manual=True)
-    except WeeklyDigestCooldownError as exc:
+    except (WeeklyDigestQuotaExceededError, WeeklyDigestCooldownError) as exc:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=str(exc),

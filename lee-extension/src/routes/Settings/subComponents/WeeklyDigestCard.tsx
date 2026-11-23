@@ -55,6 +55,11 @@ export const WeeklyDigestCard = () => {
 
   const lastSentLabel = formatLastSent(settings.lastSentAt)
   const scheduleLabel = `Every ${settings.scheduleDay} at ${formatHour(settings.scheduleHour)} (${settings.scheduleTimezone})`
+  const remainingManualSends = Math.max(
+    0,
+    settings.manualSendsLimit - settings.manualSendsUsed
+  )
+  const quotaReached = remainingManualSends === 0
 
   return (
     <div className="p-4 rounded-2xl border border-gray-200/60 bg-white/60 backdrop-blur-md shadow-sm transition-all duration-300">
@@ -107,14 +112,20 @@ export const WeeklyDigestCard = () => {
       {settings.enabled && (
         <div className="mt-3 pt-3 border-t border-gray-200/50 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-[11px] text-brand-gray/80 font-medium">
-            Want to preview your current recap right now?
+            {quotaReached
+              ? `Weekly manual send limit reached (${settings.manualSendsUsed}/${settings.manualSendsLimit}).`
+              : `Want to preview your recap now? (${remainingManualSends}/${settings.manualSendsLimit} left this week)`}
           </span>
           <Button
             variant="outlined-secondary"
             size="sm"
             onClick={sendNow}
-            disabled={isSending || isToggling}>
-            {isSending ? "Sending…" : "Send now"}
+            disabled={isSending || isToggling || quotaReached}>
+            {isSending
+              ? "Sending…"
+              : quotaReached
+                ? "Limit reached"
+                : "Send now"}
           </Button>
         </div>
       )}

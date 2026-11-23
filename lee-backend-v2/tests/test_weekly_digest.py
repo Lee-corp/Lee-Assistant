@@ -22,6 +22,7 @@ from lee_backend_v2.services.weekly_digest.mailer import (
 from lee_backend_v2.services.weekly_digest.scheduler import is_within_send_window
 from lee_backend_v2.services.weekly_digest.service import (
     WeeklyDigestCooldownError,
+    WeeklyDigestQuotaExceededError,
     WeeklyDigestRecipientError,
     iso_week_key,
     partition_reminders,
@@ -504,3 +505,77 @@ def test_router_send_now_success_cooldown_and_errors():
     ):
         r4 = c.post("/weekly-digest/send-now")
     assert r4.status_code == 503
+
+    # Weekly manual quota exceeded -> 429
+    with patch(
+        "lee_backend_v2.routers.weekly_digest.send_digest_for_user",
+        AsyncMock(side_effect=WeeklyDigestQuotaExceededError(limit=3, used=3, retry_after=3600)),
+    ):
+        r5 = c.post("/weekly-digest/send-now")
+    assert r5.status_code == 429
+    assert r5.headers["retry-after"] == "3600"
+    assert "3 manual weekly summaries" in r5.json()["detail"]
+
+
+async def test_manual_send_enforces_three_per_week_quota_from_log_history():
+    now = datetime(2026, 11, 23, 15, 0, tzinfo=timezone.utc)
+    account = SimpleNamespace(email="rep@lee.com", user=SimpleNamespace(first_name="Jane"))
+
+    # 3 manual sends already recorded in weekly_digest_logs this week -> blocked
+    read_session = AsyncMock()
+    read_session.execute.side_effect = [
+        _scalar(account),  # Account lookup
+        _scalar(3),        # count_manual_sends_this_week -> 3
+    ]
+    mailer = MagicMock()
+    mailer.send = AsyncMock()
+
+    with patch(
+        "lee_backend_v2.services.weekly_digest.service.get_db_read_session",
+        return_value=_ctx(read_session),
+    ):
+        with pytest.raises(WeeklyDigestQuotaExceededError) as exc_info:
+            await send_digest_for_user(
+                "u1",
+                now_utc=now,
+                config=WeeklyDigestConfig(manual_weekly_limit=3),
+                mailer=mailer,
+                is_manual=True,
+            )
+
+    assert exc_info.value.limit == 3
+    assert exc_info.value.used == 3
+    assert exc_info.value.retry_after > 0
+    mailer.send.assert_not_awaited()
+
+    # 2 manual sends recorded -> 3rd manual send succeeds
+    read_session2 = AsyncMock()
+    read_session2.execute.side_effect = [
+        _scalar(account),  # Account lookup
+        _scalar(2),        # count_manual_sends_this_week -> 2 (< 3)
+        _scalar(None),     # last manual cooldown check
+    ]
+    record_log = AsyncMock()
+    with (
+        patch(
+            "lee_backend_v2.services.weekly_digest.service.get_db_read_session",
+            return_value=_ctx(read_session2),
+        ),
+        patch(
+            "lee_backend_v2.services.weekly_digest.service.get_reminders_for_user",
+            AsyncMock(return_value=[]),
+        ),
+        patch("lee_backend_v2.services.weekly_digest.service._record_log", record_log),
+    ):
+        outcome = await send_digest_for_user(
+            "u1",
+            now_utc=now,
+            config=WeeklyDigestConfig(manual_weekly_limit=3),
+            mailer=mailer,
+            is_manual=True,
+        )
+
+    assert outcome.status == "sent"
+    mailer.send.assert_awaited_once()
+    record_log.assert_awaited_once()
+

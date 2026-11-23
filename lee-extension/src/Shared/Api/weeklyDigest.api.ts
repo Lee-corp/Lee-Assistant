@@ -8,6 +8,8 @@ export interface WeeklyDigestSettings {
   scheduleHour: number;
   scheduleTimezone: string;
   lastSentAt: string | null;
+  manualSendsUsed: number;
+  manualSendsLimit: number;
 }
 
 export interface WeeklyDigestSendNowResult {
@@ -31,6 +33,10 @@ interface RawWeeklyDigestSettings {
   schedule_timezone?: string;
   lastSentAt?: string | null;
   last_sent_at?: string | null;
+  manualSendsUsed?: number;
+  manual_sends_used?: number;
+  manualSendsLimit?: number;
+  manual_sends_limit?: number;
 }
 
 interface RawSendNowResult {
@@ -54,6 +60,8 @@ const normalizeSettings = (
   scheduleTimezone:
     raw.scheduleTimezone ?? raw.schedule_timezone ?? "Europe/Paris",
   lastSentAt: raw.lastSentAt ?? raw.last_sent_at ?? null,
+  manualSendsUsed: raw.manualSendsUsed ?? raw.manual_sends_used ?? 0,
+  manualSendsLimit: raw.manualSendsLimit ?? raw.manual_sends_limit ?? 3,
 });
 
 export const getWeeklyDigestSettings =

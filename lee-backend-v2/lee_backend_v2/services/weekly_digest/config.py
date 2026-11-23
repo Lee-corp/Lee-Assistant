@@ -93,6 +93,7 @@ class WeeklyDigestConfig:
     default_enabled: bool = True
     skip_when_empty: bool = True
     manual_send_cooldown_seconds: int = 60
+    manual_weekly_limit: int = 3
 
     @property
     def day_name(self) -> str:
@@ -122,5 +123,8 @@ def load_weekly_digest_config() -> WeeklyDigestConfig:
         skip_when_empty=_env_bool("WEEKLY_DIGEST_SKIP_WHEN_EMPTY", True),
         manual_send_cooldown_seconds=_env_int(
             "WEEKLY_DIGEST_MANUAL_COOLDOWN_SECONDS", 60, min_val=0, max_val=3600
+        ),
+        manual_weekly_limit=_env_int(
+            "WEEKLY_DIGEST_MANUAL_WEEKLY_LIMIT", 3, min_val=1, max_val=100
         ),
     )
