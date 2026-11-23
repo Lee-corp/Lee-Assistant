@@ -52,7 +52,7 @@ export const EmailContextSection = ({
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-1.5">
           <div className="w-6 h-6 rounded-full bg-gray-900/5 flex items-center justify-center border border-gray-900/10">
-            <Icons.Email className="w-3.5 h-3.5" />
+            <Icons.Gmail className="w-3.5 h-3.5" />
           </div>
           <h3 className="text-[10px] font-bold uppercase tracking-widest text-brand-gray">
             Email Context
@@ -81,7 +81,7 @@ export const EmailContextSection = ({
         {!isLoading && !hasEmails && (
           <div className="flex flex-col items-center justify-center py-7 px-6 text-center">
             <div className="w-11 h-11 bg-gray-50 rounded-full flex items-center justify-center mb-3">
-              <Icons.Email className="w-5 h-5 text-gray-400" />
+              <Icons.Gmail className="w-6 h-6" />
             </div>
             <p className="text-sm text-gray-500 font-medium mb-4">
               {status === 'no_contact' &&

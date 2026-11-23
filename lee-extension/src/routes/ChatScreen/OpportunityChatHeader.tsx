@@ -95,7 +95,7 @@ export const OpportunityChatHeader = ({
                 {canUseEmailContext && (
                   <div className="flex items-center shrink-0 border-l border-gray-200 pl-2">
                     <AsyncActionButton
-                      icon={<Icons.Email className="w-4 h-4 text-brand-gray" />}
+                      icon={<Icons.Gmail className="w-4 h-4" />}
                       onTrigger={syncEmail}
                       isPending={isEmailPending}
                       isSuccess={isEmailSuccess}

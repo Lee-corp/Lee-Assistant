@@ -4,6 +4,7 @@ import { Button, Icons } from "~Shared/UI"
 import { IntegrationCard } from "./subComponents/IntegrationCard"
 import { GmailAccessCard } from "./subComponents/GmailAccessCard"
 import { McpAccessCard } from "./subComponents/McpAccessCard"
+import { WeeklyDigestCard } from "./subComponents/WeeklyDigestCard"
 
 export const Settings = () => {
   const { dashboardNav } = useRouting()
@@ -93,6 +94,19 @@ export const Settings = () => {
             <GmailAccessCard isActive={isIntegrationActive("email")} />
 
             <McpAccessCard isActive={isIntegrationActive("mcp")} />
+          </section>
+
+          <section className="mt-8">
+            <div className="mb-4">
+              <h2 className="text-[10px] font-bold uppercase tracking-widest text-brand-gray">
+                Notifications
+              </h2>
+              <p className="text-xs text-brand-gray font-medium mt-1">
+                Control automated email summaries sent by Lee.
+              </p>
+            </div>
+
+            <WeeklyDigestCard />
           </section>
         </div>
       </div>

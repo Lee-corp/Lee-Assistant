@@ -25,7 +25,12 @@ from lee_backend_v2.routers.knowledge_base import router as knowledge_base_route
 from lee_backend_v2.routers.integrations import router as integrations_router
 from lee_backend_v2.routers.chat_attachments import router as chat_attachments_router
 from lee_backend_v2.routers.email_context import router as email_context_router
+from lee_backend_v2.routers.weekly_digest import router as weekly_digest_router
 from lee_backend_v2.routers.mcp import router as mcp_router
+from lee_backend_v2.services.weekly_digest import (
+    start_weekly_digest_scheduler,
+    stop_weekly_digest_scheduler,
+)
 from lee_backend_v2.services.mcp.auth import (
     MCP_MOUNT_PATH,
     MCP_OAUTH_STORAGE_TABLE,
@@ -120,6 +125,8 @@ async def lifespan(app: FastAPI):
 
     await _check_mcp_storage()
 
+    weekly_digest_task = start_weekly_digest_scheduler()
+
     logger.info("Application startup complete")
 
     try:
@@ -131,6 +138,8 @@ async def lifespan(app: FastAPI):
             yield
     finally:
         # Shutdown
+        await stop_weekly_digest_scheduler(weekly_digest_task)
+
         logfire.shutdown()
 
         await disconnect_db()
@@ -171,6 +180,7 @@ app.include_router(knowledge_base_router)
 app.include_router(integrations_router)
 app.include_router(chat_attachments_router)
 app.include_router(email_context_router)
+app.include_router(weekly_digest_router)
 app.include_router(mcp_router)
 
 # Mount the remote MCP server (Streamable HTTP). Availability is governed by
