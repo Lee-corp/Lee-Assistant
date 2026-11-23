@@ -259,3 +259,84 @@ def test_users_info_exposes_google_and_gmail_flags():
     assert body["gmailReauthRequired"] is False
     assert body["gmailAccount"] == "me@gmail.com"
 
+
+def test_google_login_callback_activates_gmail_for_new_and_existing_users():
+    from lee_backend_v2.services.oauth import OAuthService
+
+    assert GMAIL_READONLY_SCOPE in OAuthService.SCOPES
+
+    # 1) Existing Google-linked user signing in gets Gmail activated automatically
+    existing_oauth = SimpleNamespace(
+        id="oa-existing",
+        account=SimpleNamespace(id="acc1", email="me@gmail.com"),
+        refresh_token_enc=None,
+        granted_scopes=None,
+        google_email=None,
+        gmail_status=None,
+        gmail_connected_at=None,
+    )
+    oauth_svc = MagicMock()
+    oauth_svc.peek_state.return_value = {"ext_id": "ext1"}
+    oauth_svc.get_userinfo = AsyncMock(
+        return_value=(
+            "ext1",
+            {
+                "id": "sub-1",
+                "email": "me@gmail.com",
+                "given_name": "Jane",
+                "family_name": "Doe",
+                "refresh_token": "login-refresh-token",
+                "scopes": ["openid", GMAIL_READONLY_SCOPE],
+            },
+        )
+    )
+    oauth_svc.get_linked_account = AsyncMock(return_value=existing_oauth)
+
+    auth_svc = MagicMock()
+    auth_svc.generate_tokens = AsyncMock(
+        return_value={"access_token": "at", "refresh_token": "rt"}
+    )
+
+    session = AsyncMock()
+    session.add = MagicMock()
+    session.execute.return_value = _scalar(existing_oauth)
+
+    with (
+        patch("lee_backend_v2.routers.auth.get_oauth_service", return_value=oauth_svc),
+        patch("lee_backend_v2.routers.auth.get_auth_service", return_value=auth_svc),
+        patch("lee_backend_v2.routers.auth.get_db_transaction_session", return_value=_ctx(session)),
+        patch("lee_backend_v2.routers.auth.encrypt_token", return_value="ENC-LOGIN-RT"),
+    ):
+        res = _client().get("/auth/google/callback?state=st", follow_redirects=False)
+
+    assert res.status_code == 307
+    assert "oauth-complete" in res.headers["location"]
+    assert existing_oauth.refresh_token_enc == "ENC-LOGIN-RT"
+    assert existing_oauth.gmail_status == "connected"
+    assert existing_oauth.google_email == "me@gmail.com"
+    assert GMAIL_READONLY_SCOPE in (existing_oauth.granted_scopes or "")
+
+    # 2) First-time Google login creates OAuthAccount with Gmail already connected
+    oauth_svc.get_linked_account = AsyncMock(return_value=None)
+    account = SimpleNamespace(id="acc-new", email="me@gmail.com", email_verified=False)
+    auth_svc.get_user = AsyncMock(return_value=account)
+    added_objects = []
+    session2 = AsyncMock()
+    session2.add = MagicMock(side_effect=added_objects.append)
+
+    with (
+        patch("lee_backend_v2.routers.auth.get_oauth_service", return_value=oauth_svc),
+        patch("lee_backend_v2.routers.auth.get_auth_service", return_value=auth_svc),
+        patch("lee_backend_v2.routers.auth.get_db_transaction_session", return_value=_ctx(session2)),
+        patch("lee_backend_v2.routers.auth.encrypt_token", return_value="ENC-NEW-RT"),
+    ):
+        res2 = _client().get("/auth/google/callback?state=st", follow_redirects=False)
+
+    assert res2.status_code == 307
+    created_oauth = next(obj for obj in added_objects if hasattr(obj, "gmail_status"))
+    assert created_oauth.refresh_token_enc == "ENC-NEW-RT"
+    assert created_oauth.gmail_status == "connected"
+    assert created_oauth.google_email == "me@gmail.com"
+    assert GMAIL_READONLY_SCOPE in (created_oauth.granted_scopes or "")
+
+
