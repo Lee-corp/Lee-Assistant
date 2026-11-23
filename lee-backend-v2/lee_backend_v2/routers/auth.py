@@ -311,6 +311,35 @@ async def reset_password_page():
     return HTMLResponse(content=template_path.read_text())
 
 
+def _apply_gmail_grant(
+    oauth: OAuthAccount,
+    *,
+    email: str | None,
+    refresh_token: str | None,
+    scopes: list[str] | None,
+) -> None:
+    """Persist Gmail credentials on a Google OAuthAccount when granted during sign-in."""
+    if email:
+        oauth.google_email = email
+
+    granted = list(scopes or [])
+    if GMAIL_READONLY_SCOPE not in granted or not refresh_token:
+        return
+
+    try:
+        oauth.refresh_token_enc = encrypt_token(refresh_token)
+    except TokenCryptoError:
+        logger.warning(
+            "Google sign-in: token encryption unavailable; Gmail access not stored",
+            exc_info=True,
+        )
+        return
+
+    oauth.granted_scopes = " ".join(granted)
+    oauth.gmail_status = "connected"
+    oauth.gmail_connected_at = datetime.now(timezone.utc)
+
+
 @router.get("/google/callback")
 async def google_callback(request: Request, state: str = Query(...)):
     auth_service = get_auth_service()
@@ -327,11 +356,27 @@ async def google_callback(request: Request, state: str = Query(...)):
     email = user_info.get("email", "")
     first_name = user_info.get("given_name", "")
     last_name = user_info.get("family_name", "")
+    refresh_token = user_info.get("refresh_token")
+    scopes = user_info.get("scopes")
 
     existing_link = await oauth_service.get_linked_account(google_sub)
 
     if existing_link:
         account = existing_link.account
+        async with get_db_transaction_session() as session:
+            oauth_row = (
+                await session.execute(
+                    select(OAuthAccount).where(OAuthAccount.id == existing_link.id)
+                )
+            ).scalar_one_or_none()
+            if oauth_row is not None:
+                _apply_gmail_grant(
+                    oauth_row,
+                    email=email or account.email,
+                    refresh_token=refresh_token,
+                    scopes=scopes,
+                )
+                session.add(oauth_row)
         tokens = await auth_service.generate_tokens(account)
         redirect_url = (
             f"https://{ext_id}.chromiumapp.org/oauth-complete"
@@ -364,6 +409,13 @@ async def google_callback(request: Request, state: str = Query(...)):
             provider=OAuthProvider.google,
             provider_account_id=google_sub,
             account_id=account.id,
+            google_email=email,
+        )
+        _apply_gmail_grant(
+            oauth_account,
+            email=email,
+            refresh_token=refresh_token,
+            scopes=scopes,
         )
         session.add(oauth_account)
         if not account.email_verified:

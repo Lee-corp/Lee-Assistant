@@ -18,7 +18,8 @@ class OAuthService:
     SCOPES = [
         "openid",
         "https://www.googleapis.com/auth/userinfo.profile",
-        "https://www.googleapis.com/auth/userinfo.email"
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/gmail.readonly",
     ]
 
 
@@ -58,7 +59,13 @@ class OAuthService:
         return authorization_url
 
     def _get_userinfo_sync(self, url: str, state: str) -> tuple[str, dict]:
+        import os
+
         settings = get_settings()
+        # Google's granular consent lets users untick gmail.readonly; relax
+        # scope enforcement so sign-in still succeeds and we can inspect the
+        # actually granted scopes ourselves.
+        os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
         flow = self._get_auth_flow()
         try:
             payload = jwt.decode(state, settings.session.secret, algorithms=["HS256"])
@@ -77,6 +84,8 @@ class OAuthService:
 
             oauth2_service = build("oauth2", "v2", credentials=credentials)
             user_info = oauth2_service.userinfo().get().execute()
+            user_info["refresh_token"] = credentials.refresh_token
+            user_info["scopes"] = sorted(credentials.scopes or [])
 
             return ext_id, user_info
         except Exception as e:
@@ -89,9 +98,9 @@ class OAuthService:
     async def get_userinfo(self, url: str, state: str) -> tuple[str, dict]:
         return await asyncio.to_thread(self._get_userinfo_sync, url, state)
 
-    # ── Gmail (incremental consent, separate from sign-in) ───────────────
+    # ── Gmail (incremental consent / reconnect from Settings) ────────────
 
-    GMAIL_SCOPES = SCOPES + ["https://www.googleapis.com/auth/gmail.readonly"]
+    GMAIL_SCOPES = list(SCOPES)
 
     def peek_state(self, state: str) -> dict:
         """Verify and decode a signed OAuth state without consuming it."""
