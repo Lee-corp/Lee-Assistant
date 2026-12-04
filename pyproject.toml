@@ -2,6 +2,7 @@
 name = "lee-corp"
 version = "0.1.0"
 description = "Lee Corp monorepo"
+license = "Apache-2.0"
 requires-python = ">=3.14"
 dependencies = []
 

@@ -4,6 +4,7 @@
   "version": "2.5.2",
   "description": "Ai agent for your opportunities",
   "author": "Lee Corp",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "plasmo dev",
     "dev:firefox": "plasmo dev --target=firefox-mv2",
